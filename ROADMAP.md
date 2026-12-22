@@ -1,0 +1,88 @@
+# RecApp — Roadmap di Sviluppo Parallelo (4 Track Concorrenti)
+
+> Le fasi sono organizzate per massimizzare il parallelismo tra 4 sviluppatori senza conflitti di merge, mantenendo la **struttura standard Laravel 13** (`Controllers/`, `Services/`, `Models/`, `views/`, `routes/<area>.php`) e il coordinamento tramite `node scripts/dev.mjs claim/complete`. Ogni fase (dopo la Fase 0) è suddivisa in **4 Track indipendenti**.
+
+---
+
+## Fase 0 — Fondamenta Comuni (Sequenziale / Pair iniziale)
+**Obiettivo:** rendere il repository eseguibile da tutti e 4 i PC (Linux e Windows) con un solo comando e fissare i contratti condivisi.
+- [ ] **F0.1** Setup Docker multi-stage (`PHP 8.4`, `PostgreSQL 17`, `Redis 7`, `Silo`, `Nginx`) + `scripts/dev.mjs` + `scripts/step-tracker.mjs` + `.gitattributes` + `.editorconfig` + `.env.example` + branch `coordination`.
+- [ ] **F0.2** Installazione **Laravel 13**, Pest, Pint, Larastan + file di rotte separati (`routes/identity.php`, `materials.php`, `study-plans.php`, `community.php`, `gamification.php`, `admin.php`) inclusi in `routes/web.php`.
+- [ ] **F0.3** Creazione contratti condivisi (`app/Contracts/`), Domain Events (`app/Events/`), Backed Enums (`app/Enums/`), binding base in `AppServiceProvider` e layout Blade in `resources/views/layouts/`.
+- [ ] **F0.4** Pipeline CI/CD GitHub Actions (`.github/workflows/ci.yml`) + protezione branch `main`.
+- [ ] **F0.5** ADR iniziali (`ADR-001` .. `ADR-004`).
+
+---
+
+## Fase 1 — Core Domain, Models & Services Base (4 Track Paralleli)
+*Avviabile non appena Fase 0 è su `main`. Ogni track crea i propri file in `database/migrations/`, `app/Models/` e `app/Services/<Area>/` senza toccare quelli degli altri.*
+
+### Track A — Area `Identity` & `Admin`
+- [ ] **F1-A1** Migrazioni e modelli (`app/Models/`): `User` (con ruolo `student`/`admin`), `StudentProfile`, `AccessLog`.
+- [ ] **F1-A2** Migrazioni e modelli: `SystemParameter`, `SystemEventLog` + `app/Services/Admin/SystemParameterService` (implementa `SystemParameterContract` con cache Redis).
+- [ ] **F1-A3** Seeder account Admin pre-configurato e parametri default (RNF-7.1).
+
+### Track B — Area `Materials`
+- [ ] **F1-B1** Migrazioni e modelli (`app/Models/`): `DegreeProgram`, `Course`, `CourseEnrollment` + `app/Services/Materials/EnrollmentService` (implementa `EnrollmentCheckerContract`).
+- [ ] **F1-B2** Migrazioni e modelli: `StoredFile`, `Material` (con enum `MaterialType`, `FileFormat`).
+- [ ] **F1-B3** `app/Services/Materials/SiloFileStorageService` (implementa `FileStorageContract`): validazione MIME/magic bytes, limite 100MB, sanitizzazione nome, quota giornaliera.
+
+### Track C — Area `StudyPlans`
+- [ ] **F1-C1** Migrazioni e modelli (`app/Models/`): `StudyPlan`, `StudyPlanItem`, `StudyPlanProgress`, `StudyPlanItemState`.
+- [ ] **F1-C2** Migrazioni e modelli: `Quiz`, `Question`, `QuizAttempt`, `QuestionReport`.
+- [ ] **F1-C3** `app/Services/StudyPlans/ManualQuizGenerator` (`QuizGeneratorInterface`) e `SpacedRetrievalService` (`SpacedRetrievalStrategyInterface`, algoritmo deterministico + unit test).
+
+### Track D — Area `Community` & `Gamification`
+- [ ] **F1-D1** Migrazioni e modelli `Community` (`app/Models/`): `Thread`, `Reply` (con riferimento opzionale a `stored_file_id`).
+- [ ] **F1-D2** Migrazioni e modelli `Gamification`: `Badge`, `BadgeRule`, `UserBadge`, `UserEventCounter` + Seeder catalogo badge MVP.
+- [ ] **F1-D3** `app/Services/Gamification/GamificationEngineService` (valutazione regole, punti atomici, streak) + unit test con eventi finti.
+
+---
+
+## Fase 2 — Controllers, Business Logic & Integrazione Blade (4 Track Paralleli)
+*Ogni Track costruisce i propri flussi end-to-end in `app/Http/Controllers/<Area>/`, `routes/<area>.php` e integra i file `.blade.php` in `resources/views/<area>/`.*
+
+### Track A — `Identity` & `Admin`
+- [ ] **F2-A1** Registrazione con validazione dominio `@studenti.poliba.it` + iscrizione automatica ai corsi del proprio CdL.
+- [ ] **F2-A2** Login/Logout con sessioni Redis, registrazione `AccessLog`, rate limiting, dispatch `UserLoggedIn`.
+- [ ] **F2-A3** Profilo utente, cancellazione account GDPR (RNF-3.6) e pannello Admin (log eventi + modifica `SystemParameter`).
+
+### Track B — `Materials`
+- [ ] **F2-B1** Catalogo CdL/Corsi e iscrizione a corsi aggiuntivi (esami a scelta).
+- [ ] **F2-B2** Upload transazionale materiale su Silo + rate limiting + dispatch `MaterialUploaded`.
+- [ ] **F2-B3** Lista materiali per corso, filtri combinati (data, anno accademico, autore, titolo, tipologia) e download autenticato via Silo.
+
+### Track C — `StudyPlans`
+- [ ] **F2-C1** Creazione transazionale `StudyPlan` (con quiz opzionali e toggle Spaced Retrieval) + importazione/copia piani altrui.
+- [ ] **F2-C2** Fruizione piano: viewer PDF (integrazione Blade + PDF.js), verifica sblocco lato server, completamento file + sblocco sequenziale + dispatch `StudyFileCompleted`.
+- [ ] **F2-C3** Svolgimento quiz (MCQ + auto-verifica aperte), valutazione `<1s`, ricalcolo `next_review_date`, segnalazione errori (`QuestionReport`) + dispatch `QuizCompleted`.
+
+### Track D — `Community` & `Gamification`
+- [ ] **F2-D1** Creazione thread e risposte per corso, con allegato opzionale tramite `FileStorageContract` (errore isolato all'allegato se invalido) + sezione quesiti irrisolti.
+- [ ] **F2-D2** Chiusura thread da parte dell'autore + pin risposta corretta + dispatch eventi `Community`.
+- [ ] **F2-D3** Collegamento Listener in `app/Listeners/Gamification/` a tutti gli eventi di `app/Events/`, pagine profilo badge/punti, Classifica Generale e Classifica Piano di Studio.
+
+---
+
+## Fase 3 — Integrazione Cross-Area, Qualità & Rilascio MVP (4 Track Paralleli)
+
+### Track A — Sicurezza & Audit
+- [ ] **F3-A1** Test trasversali di autorizzazione (`app/Policies/` check su ogni area), GDPR deletion cascade, verifica log Admin.
+
+### Track B — Performance & Storage
+- [ ] **F3-B1** Benchmark e indicizzazione query di ricerca materiali (RNF-1.1 <2s), verifica pulizia file orfani su Silo e quote giornaliere.
+
+### Track C — End-to-End Study Flow & Dashboard
+- [ ] **F3-C1** Dashboard stato di apprendimento con indicatori/grafici (RF-3.4, RNF-4.3) e test di integrazione completi (upload → piano → PDF → quiz → ripasso).
+
+### Track D — Gamification E2E & Produzione
+- [ ] **F3-D1** Test E2E catena eventi → punti/badge/streak → classifiche (RNF-1.3 <2s) + verifica build immagine produzione su GHCR e deploy.
+
+---
+
+## Backlog — Release 2 (Post-MVP, fuori scope iniziale)
+- Recensioni e valutazioni dei materiali didattici (Gantt F10).
+- Missioni giornaliere automatiche (RF-6.6).
+- Archiviazione corsi con sola lettura storica (RNF-2.5).
+- Implementazione `AiQuizGenerator` dietro `QuizGeneratorInterface`.
+- *(Dichiarati fuori scope v1: Gruppi di studio virtuali ed esercizi a indizi progressivi/Fading Scaffolding).*
