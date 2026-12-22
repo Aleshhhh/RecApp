@@ -1,0 +1,46 @@
+# RecApp — Stato del Progetto & Step Tracker
+
+> **File unico di coordinamento** gestito automaticamente da `node scripts/dev.mjs` (`scripts/step-tracker.mjs`) sul branch dedicato `coordination`.
+> **NON modificare manualmente questo file sui branch di feature** per evitare conflitti di merge.
+> Stati ammessi: `Da iniziare` | `In lavorazione` | `Completato`
+
+**Release target:** v1.0 (MVP)
+**Stack:** Laravel 13 | PHP 8.4 | PostgreSQL 17 | Redis 7 | Silo (S3) | Blade + Alpine.js
+
+## Stato Fasi e Sottofasi (Roadmap)
+
+| Step | Fase | Track / Area | Stato | Assegnatario | Branch | Ultimo Aggiornamento |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| F0.1 | Fase 0 — Fondamenta | Infra / Docker | Da iniziare | - | - | - |
+| F0.2 | Fase 0 — Fondamenta | Laravel 13 & Rotte | Da iniziare | - | - | - |
+| F0.3 | Fase 0 — Fondamenta | Core Contracts & Events | Da iniziare | - | - | - |
+| F0.4 | Fase 0 — Fondamenta | CI/CD GitHub Actions | Da iniziare | - | - | - |
+| F0.5 | Fase 0 — Fondamenta | ADR Iniziali | Da iniziare | - | - | - |
+| F1-A1 | Fase 1 — Core Domain | Track A (`Identity`) | Da iniziare | - | - | - |
+| F1-A2 | Fase 1 — Core Domain | Track A (`Admin`) | Da iniziare | - | - | - |
+| F1-A3 | Fase 1 — Core Domain | Track A (`Admin` Seeder) | Da iniziare | - | - | - |
+| F1-B1 | Fase 1 — Core Domain | Track B (`Materials` Corsi) | Da iniziare | - | - | - |
+| F1-B2 | Fase 1 — Core Domain | Track B (`Materials` File) | Da iniziare | - | - | - |
+| F1-B3 | Fase 1 — Core Domain | Track B (`Materials` Silo) | Da iniziare | - | - | - |
+| F1-C1 | Fase 1 — Core Domain | Track C (`StudyPlans`) | Da iniziare | - | - | - |
+| F1-C2 | Fase 1 — Core Domain | Track C (`Quiz`) | Da iniziare | - | - | - |
+| F1-C3 | Fase 1 — Core Domain | Track C (`SpacedRetrieval`) | Da iniziare | - | - | - |
+| F1-D1 | Fase 1 — Core Domain | Track D (`Community`) | Da iniziare | - | - | - |
+| F1-D2 | Fase 1 — Core Domain | Track D (`Gamification`) | Da iniziare | - | - | - |
+| F1-D3 | Fase 1 — Core Domain | Track D (`GamificationEngine`) | Da iniziare | - | - | - |
+| F2-A1 | Fase 2 — Logica & Blade | Track A (`Identity` Reg) | Da iniziare | - | - | - |
+| F2-A2 | Fase 2 — Logica & Blade | Track A (`Identity` Auth) | Da iniziare | - | - | - |
+| F2-A3 | Fase 2 — Logica & Blade | Track A (`Admin` & GDPR) | Da iniziare | - | - | - |
+| F2-B1 | Fase 2 — Logica & Blade | Track B (`Materials` Corsi) | Da iniziare | - | - | - |
+| F2-B2 | Fase 2 — Logica & Blade | Track B (`Materials` Upload) | Da iniziare | - | - | - |
+| F2-B3 | Fase 2 — Logica & Blade | Track B (`Materials` Ricerca) | Da iniziare | - | - | - |
+| F2-C1 | Fase 2 — Logica & Blade | Track C (`StudyPlans` CRUD) | Da iniziare | - | - | - |
+| F2-C2 | Fase 2 — Logica & Blade | Track C (`StudyPlans` Viewer) | Da iniziare | - | - | - |
+| F2-C3 | Fase 2 — Logica & Blade | Track C (`Quiz` & Report) | Da iniziare | - | - | - |
+| F2-D1 | Fase 2 — Logica & Blade | Track D (`Community` Forum) | Da iniziare | - | - | - |
+| F2-D2 | Fase 2 — Logica & Blade | Track D (`Community` Close) | Da iniziare | - | - | - |
+| F2-D3 | Fase 2 — Logica & Blade | Track D (`Gamification` UI) | Da iniziare | - | - | - |
+| F3-A1 | Fase 3 — Qualità & MVP | Track A (Sicurezza & Audit) | Da iniziare | - | - | - |
+| F3-B1 | Fase 3 — Qualità & MVP | Track B (Performance & Silo) | Da iniziare | - | - | - |
+| F3-C1 | Fase 3 — Qualità & MVP | Track C (Dashboard & E2E) | Da iniziare | - | - | - |
+| F3-D1 | Fase 3 — Qualità & MVP | Track D (Gamification & CD) | Da iniziare | - | - | - |
