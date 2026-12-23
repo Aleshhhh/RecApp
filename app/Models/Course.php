@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Carbon\CarbonImmutable;
+use Database\Factories\CourseFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * @property int $id
+ * @property int $degree_program_id
+ * @property string $code
+ * @property string $name
+ * @property string $slug
+ * @property string|null $description
+ * @property int $credits
+ * @property int $year_of_study
+ * @property int $semester
+ * @property string|null $professor_name
+ * @property bool $is_active
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+#[Fillable([
+    'degree_program_id',
+    'code',
+    'name',
+    'slug',
+    'description',
+    'credits',
+    'year_of_study',
+    'semester',
+    'professor_name',
+    'is_active',
+])]
+class Course extends Model
+{
+    /** @use HasFactory<CourseFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'degree_program_id' => 'integer',
+            'credits' => 'integer',
+            'year_of_study' => 'integer',
+            'semester' => 'integer',
+            'is_active' => 'boolean',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<DegreeProgram, $this>
+     */
+    public function degreeProgram(): BelongsTo
+    {
+        return $this->belongsTo(DegreeProgram::class);
+    }
+
+    /**
+     * @return HasMany<CourseEnrollment, $this>
+     */
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(CourseEnrollment::class);
+    }
+
+    /**
+     * @param  Builder<Course>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    /**
+     * @param  Builder<Course>  $query
+     */
+    #[Scope]
+    protected function forDegreeProgram(Builder $query, int $degreeProgramId): void
+    {
+        $query->where('degree_program_id', $degreeProgramId);
+    }
+}
