@@ -12,13 +12,14 @@ use App\Contracts\SystemParameterContract;
 use App\Services\Admin\SystemParameterService;
 use App\Services\Materials\EnrollmentService;
 use App\Services\Materials\SiloFileStorageService;
+use App\Services\StudyPlans\ManualQuizGenerator;
+use App\Services\StudyPlans\SpacedRetrievalService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use LogicException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -62,29 +63,14 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register concrete contract bindings (with fail-fast guards for pending Fase 1 tracks).
+     * Register all concrete cross-area contract bindings.
      */
     private function registerContractBindings(): void
     {
         $this->app->singleton(SystemParameterContract::class, SystemParameterService::class);
         $this->app->singleton(EnrollmentCheckerContract::class, EnrollmentService::class);
         $this->app->singleton(FileStorageContract::class, SiloFileStorageService::class);
-
-        $unimplemented = [
-            QuizGeneratorInterface::class => 'App\Services\StudyPlans\ManualQuizGenerator (Fase 1 - Track C)',
-            SpacedRetrievalStrategyInterface::class => 'App\Services\StudyPlans\SpacedRetrievalService (Fase 1 - Track C)',
-        ];
-
-        foreach ($unimplemented as $contract => $plannedImplementation) {
-            $this->app->bind($contract, static function () use ($contract, $plannedImplementation): never {
-                throw new LogicException(
-                    sprintf(
-                        'Il contratto [%s] non ha ancora un\'implementazione concreta bindata (prevista: %s).',
-                        $contract,
-                        $plannedImplementation,
-                    )
-                );
-            });
-        }
+        $this->app->singleton(QuizGeneratorInterface::class, ManualQuizGenerator::class);
+        $this->app->singleton(SpacedRetrievalStrategyInterface::class, SpacedRetrievalService::class);
     }
 }

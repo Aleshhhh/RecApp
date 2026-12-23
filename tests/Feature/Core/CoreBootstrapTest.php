@@ -17,6 +17,8 @@ use App\Events\UserLoggedIn;
 use App\Services\Admin\SystemParameterService;
 use App\Services\Materials\EnrollmentService;
 use App\Services\Materials\SiloFileStorageService;
+use App\Services\StudyPlans\ManualQuizGenerator;
+use App\Services\StudyPlans\SpacedRetrievalService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -55,32 +57,15 @@ test('AppServiceProvider enables Eloquent strict fail-fast rules in non-producti
     expect(Model::preventsAccessingMissingAttributes())->toBeTrue();
 });
 
-test('SystemParameterContract resolves to concrete SystemParameterService', function (): void {
-    expect(app()->bound(SystemParameterContract::class))->toBeTrue();
-    expect(app()->make(SystemParameterContract::class))
-        ->toBeInstanceOf(SystemParameterService::class);
-});
-
-test('EnrollmentCheckerContract resolves to concrete EnrollmentService', function (): void {
-    expect(app()->bound(EnrollmentCheckerContract::class))->toBeTrue();
-    expect(app()->make(EnrollmentCheckerContract::class))
-        ->toBeInstanceOf(EnrollmentService::class);
-});
-
-test('FileStorageContract resolves to concrete SiloFileStorageService', function (): void {
-    expect(app()->bound(FileStorageContract::class))->toBeTrue();
-    expect(app()->make(FileStorageContract::class))
-        ->toBeInstanceOf(SiloFileStorageService::class);
-});
-
-test('pending Fase 1 contract bindings fail fast with LogicException until their track lands', function (string $contract): void {
+test('all five shared domain contracts resolve to their concrete implementations', function (string $contract, string $implementation): void {
     expect(app()->bound($contract))->toBeTrue();
-
-    expect(fn () => app()->make($contract))
-        ->toThrow(LogicException::class);
+    expect(app()->make($contract))->toBeInstanceOf($implementation);
 })->with([
-    QuizGeneratorInterface::class,
-    SpacedRetrievalStrategyInterface::class,
+    'SystemParameterContract' => [SystemParameterContract::class, SystemParameterService::class],
+    'EnrollmentCheckerContract' => [EnrollmentCheckerContract::class, EnrollmentService::class],
+    'FileStorageContract' => [FileStorageContract::class, SiloFileStorageService::class],
+    'QuizGeneratorInterface' => [QuizGeneratorInterface::class, ManualQuizGenerator::class],
+    'SpacedRetrievalStrategyInterface' => [SpacedRetrievalStrategyInterface::class, SpacedRetrievalService::class],
 ]);
 
 test('all domain events can be dispatched and captured via Event::fake()', function (): void {
