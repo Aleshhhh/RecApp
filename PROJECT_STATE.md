@@ -17,7 +17,7 @@
 | F0.4 | Fase 0 — Fondamenta | CI/CD GitHub Actions | Completato | aleh | track/identity-admin | 2026-12-23 19:17:00 |
 | F0.5 | Fase 0 — Fondamenta | ADR Iniziali | Completato | aleh | track/identity-admin | 2026-12-23 19:17:11 |
 | F1-A1 | Fase 1 — Core Domain | Track A (`Identity`) | Completato | aleh | track/identity-admin | 2026-12-23 19:19:15 |
-| F1-A2 | Fase 1 — Core Domain | Track A (`Admin`) | Da iniziare | - | - | - |
+| F1-A2 | Fase 1 — Core Domain | Track A (`Admin`) | In lavorazione | aleh | track/identity-admin | 2026-12-23 19:19:17 |
 | F1-A3 | Fase 1 — Core Domain | Track A (`Admin` Seeder) | Da iniziare | - | - | - |
 | F1-B1 | Fase 1 — Core Domain | Track B (`Materials` Corsi) | Da iniziare | - | - | - |
 | F1-B2 | Fase 1 — Core Domain | Track B (`Materials` File) | Da iniziare | - | - | - |
