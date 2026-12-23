@@ -10,6 +10,7 @@ use App\Contracts\QuizGeneratorInterface;
 use App\Contracts\SpacedRetrievalStrategyInterface;
 use App\Contracts\SystemParameterContract;
 use App\Services\Admin\SystemParameterService;
+use App\Services\Materials\EnrollmentService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
@@ -46,9 +47,9 @@ class AppServiceProvider extends ServiceProvider
     private function registerContractBindings(): void
     {
         $this->app->singleton(SystemParameterContract::class, SystemParameterService::class);
+        $this->app->singleton(EnrollmentCheckerContract::class, EnrollmentService::class);
 
         $unimplemented = [
-            EnrollmentCheckerContract::class => 'App\Services\Materials\EnrollmentService (Fase 1 - Track B)',
             FileStorageContract::class => 'App\Services\Materials\SiloFileStorageService (Fase 1 - Track B)',
             QuizGeneratorInterface::class => 'App\Services\StudyPlans\ManualQuizGenerator (Fase 1 - Track C)',
             SpacedRetrievalStrategyInterface::class => 'App\Services\StudyPlans\SpacedRetrievalService (Fase 1 - Track C)',

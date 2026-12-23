@@ -15,6 +15,7 @@ use App\Events\StudyFileCompleted;
 use App\Events\ThreadCreated;
 use App\Events\UserLoggedIn;
 use App\Services\Admin\SystemParameterService;
+use App\Services\Materials\EnrollmentService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -59,13 +60,18 @@ test('SystemParameterContract resolves to concrete SystemParameterService', func
         ->toBeInstanceOf(SystemParameterService::class);
 });
 
+test('EnrollmentCheckerContract resolves to concrete EnrollmentService', function (): void {
+    expect(app()->bound(EnrollmentCheckerContract::class))->toBeTrue();
+    expect(app()->make(EnrollmentCheckerContract::class))
+        ->toBeInstanceOf(EnrollmentService::class);
+});
+
 test('pending Fase 1 contract bindings fail fast with LogicException until their track lands', function (string $contract): void {
     expect(app()->bound($contract))->toBeTrue();
 
     expect(fn () => app()->make($contract))
         ->toThrow(LogicException::class);
 })->with([
-    EnrollmentCheckerContract::class,
     FileStorageContract::class,
     QuizGeneratorInterface::class,
     SpacedRetrievalStrategyInterface::class,
