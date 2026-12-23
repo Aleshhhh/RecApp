@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AdminController;
+use Illuminate\Support\Facades\Route;
+
 /*
 |--------------------------------------------------------------------------
 | Admin Routes (Track A)
@@ -10,3 +13,11 @@ declare(strict_types=1);
 | System event logs, system parameters management, and administrative tools.
 |
 */
+
+Route::middleware(['auth', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(static function (): void {
+        Route::get('/', [AdminController::class, 'index'])->name('dashboard');
+        Route::patch('/parameters/{parameter}', [AdminController::class, 'updateParameter'])->name('parameters.update');
+    });

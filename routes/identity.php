@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Frontend\PrototypeController;
 use App\Http\Controllers\Identity\AuthenticatedSessionController;
+use App\Http\Controllers\Identity\ProfileController;
 use App\Http\Controllers\Identity\RegisterController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,9 +40,14 @@ Route::post('/reset-password', [PrototypeController::class, 'handleDemoPost'])
     ->middleware('honeypot')
     ->name('identity.reset-password.submit');
 
-Route::get('/profile', [PrototypeController::class, 'profile'])->name('identity.profile');
-Route::post('/profile', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
-    ->name('identity.profile.update');
+Route::middleware('auth')->group(static function (): void {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('identity.profile');
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->middleware('honeypot')
+        ->name('identity.profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->middleware('honeypot')
+        ->name('identity.profile.destroy');
 
-Route::get('/settings', [PrototypeController::class, 'settings'])->name('identity.settings');
+    Route::get('/settings', [ProfileController::class, 'settings'])->name('identity.settings');
+});
