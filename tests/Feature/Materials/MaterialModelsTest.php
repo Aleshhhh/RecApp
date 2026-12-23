@@ -52,15 +52,23 @@ test('stored file casts enum, converts to DTO, and filters via scopes', function
         ->toBe([$pdf->id]);
 });
 
-test('stored file enforces unique uuid and storage_path and survives uploader deletion', function (): void {
-    $uploader = User::factory()->create();
-    $file = StoredFile::factory()->create(['uploader_id' => $uploader->id]);
+test('stored file enforces unique uuid constraint at database level', function (): void {
+    $file = StoredFile::factory()->create();
 
     expect(fn () => StoredFile::factory()->create(['uuid' => $file->uuid]))
         ->toThrow(QueryException::class);
+});
+
+test('stored file enforces unique storage_path constraint at database level', function (): void {
+    $file = StoredFile::factory()->create();
 
     expect(fn () => StoredFile::factory()->create(['storage_path' => $file->storage_path]))
         ->toThrow(QueryException::class);
+});
+
+test('stored file survives uploader deletion with null uploader_id', function (): void {
+    $uploader = User::factory()->create();
+    $file = StoredFile::factory()->create(['uploader_id' => $uploader->id]);
 
     $uploader->delete();
 
@@ -101,7 +109,23 @@ test('material casts enum, exposes relations, and filters via scopes', function 
     expect($storedFile->material()->first()?->id)->toBe($handout->id);
 });
 
-test('material enforces DB integrity constraints on stored file, author, and course', function (): void {
+test('material enforces unique stored_file_id constraint at database level', function (): void {
+    $storedFile = StoredFile::factory()->create();
+    Material::factory()->create(['stored_file_id' => $storedFile->id]);
+
+    expect(fn () => Material::factory()->create(['stored_file_id' => $storedFile->id]))
+        ->toThrow(QueryException::class);
+});
+
+test('stored file cannot be deleted while referenced by a material', function (): void {
+    $storedFile = StoredFile::factory()->create();
+    Material::factory()->create(['stored_file_id' => $storedFile->id]);
+
+    expect(fn () => $storedFile->delete())
+        ->toThrow(QueryException::class);
+});
+
+test('material survives author deletion with null author_id and cascades on course deletion', function (): void {
     $course = Course::factory()->create();
     $author = User::factory()->create();
     $storedFile = StoredFile::factory()->create(['uploader_id' => $author->id]);
@@ -111,12 +135,6 @@ test('material enforces DB integrity constraints on stored file, author, and cou
         'author_id' => $author->id,
         'stored_file_id' => $storedFile->id,
     ]);
-
-    expect(fn () => Material::factory()->create(['stored_file_id' => $storedFile->id]))
-        ->toThrow(QueryException::class);
-
-    expect(fn () => $storedFile->delete())
-        ->toThrow(QueryException::class);
 
     $author->delete();
     expect(Material::query()->findOrFail($material->id)->author_id)->toBeNull();
