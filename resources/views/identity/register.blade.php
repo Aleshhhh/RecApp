@@ -2,11 +2,32 @@
 
 @section('title', 'Crea il tuo account')
 @section('auth_title', 'Crea il tuo account')
-@section('auth_description', 'Registrazione simulata. Usa dati fittizi e non inserire una password reale.')
+@section('auth_description', 'Registrati con la tua email istituzionale @' . $allowedDomain . ' per accedere ai corsi del Politecnico di Bari.')
 
 @section('content')
-    <div x-data="recappRegister({ universities: @js($universities) })">
-        <div class="mb-4 grid grid-cols-2 gap-2">
+    @php
+        $programsData = $degreePrograms->map(static fn ($program): array => [
+            'id' => $program->id,
+            'code' => $program->code,
+            'name' => $program->name,
+            'department' => $program->department,
+        ])->values()->all();
+    @endphp
+
+    <div x-data="recappRegister({
+        allowedDomain: @js($allowedDomain),
+        degreePrograms: @js($programsData),
+        initial: {
+            first: @js(old('first', '')),
+            last: @js(old('last', '')),
+            username: @js(old('username', '')),
+            email: @js(old('email', '')),
+            degree_program_id: @js((string) old('degree_program_id', (string) ($programsData[0]['id'] ?? ''))),
+            enrollment_year: @js((int) old('enrollment_year', (int) date('Y'))),
+            matriculation_number: @js(old('matriculation_number', '')),
+        }
+    })">
+        <div class="mb-4 grid grid-cols-3 gap-2">
             <template x-for="(label, i) in steps" :key="label">
                 <button
                     type="button"
@@ -21,81 +42,71 @@
             </template>
         </div>
 
-        <form method="POST" action="{{ route('identity.register.submit') }}" class="grid gap-3" x-on:submit.prevent="next($event)">
+        <form method="POST" action="{{ route('identity.register.submit') }}" class="grid gap-3" x-on:submit="handleSubmit($event)">
             @csrf
             <x-ui.honeypot />
 
-            <template x-if="step === 0">
-                <div class="grid gap-3">
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <x-ui.label title="Nome">
-                            <x-ui.input name="first" required maxlength="40" x-model="p.first" />
-                        </x-ui.label>
-                        <x-ui.label title="Cognome">
-                            <x-ui.input name="last" required maxlength="50" x-model="p.last" />
-                        </x-ui.label>
-                    </div>
-                    <x-ui.label title="Username">
-                        <x-ui.input
-                            name="username"
-                            required
-                            pattern="[a-zA-Z0-9._]{3,30}"
-                            title="Da 3 a 30 caratteri: lettere, numeri, punti o trattini bassi"
-                            x-model="p.username"
-                        />
-                    </x-ui.label>
-                    <x-ui.label title="Email universitaria">
-                        <x-ui.input name="email" required type="email" x-model="p.email" />
-                    </x-ui.label>
-                    <x-ui.password-field label="Password" name="password" model="password" :min-length="8" />
-                    <x-ui.password-field label="Conferma password" name="password_confirmation" model="confirm" :min-length="8" />
-                </div>
-            </template>
+            {{-- Hidden fields ensure all wizard values are submitted to the server on the final step --}}
+            <input type="hidden" name="first" x-model="p.first">
+            <input type="hidden" name="last" x-model="p.last">
+            <input type="hidden" name="username" x-model="p.username">
+            <input type="hidden" name="email" x-model="p.email">
+            <input type="hidden" name="password" x-model="password">
+            <input type="hidden" name="password_confirmation" x-model="confirm">
+            <input type="hidden" name="degree_program_id" x-model="p.degree_program_id">
+            <input type="hidden" name="enrollment_year" x-model="p.enrollment_year">
+            <input type="hidden" name="matriculation_number" x-model="p.matriculation_number">
 
-            <template x-if="step === 1">
-                <div class="grid gap-3">
-                    <x-ui.label title="Università">
-                        <x-ui.select name="university" x-model="p.university" x-on:change="syncDegree()">
-                            <template x-for="uni in universities" :key="uni.id">
-                                <option :value="uni.id" x-text="`${uni.name} (${uni.short})`"></option>
-                            </template>
-                        </x-ui.select>
+            <div x-show="step === 0" class="grid gap-3">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <x-ui.label title="Nome">
+                        <x-ui.input id="register_first" required maxlength="40" x-model="p.first" />
                     </x-ui.label>
-                    <label class="grid gap-1.5 font-bold">
-                        <span x-text="`Email autorizzata: @${currentUni.domain}`"></span>
-                        <x-ui.input name="email_verify" required type="email" x-model="p.email" />
-                    </label>
+                    <x-ui.label title="Cognome">
+                        <x-ui.input id="register_last" required maxlength="50" x-model="p.last" />
+                    </x-ui.label>
                 </div>
-            </template>
+                <x-ui.label title="Username">
+                    <x-ui.input
+                        id="register_username"
+                        required
+                        pattern="[a-zA-Z0-9._]{3,30}"
+                        title="Da 3 a 30 caratteri: lettere, numeri, punti o trattini bassi"
+                        x-model="p.username"
+                    />
+                </x-ui.label>
+                <x-ui.label title="Email universitaria (@{{ $allowedDomain }})">
+                    <x-ui.input id="register_email" required type="email" placeholder="m.rossi{{ '@' . $allowedDomain }}" x-model="p.email" />
+                </x-ui.label>
+                <x-ui.password-field label="Password" name="password_visible" model="password" :min-length="8" />
+                <x-ui.password-field label="Conferma password" name="password_confirmation_visible" model="confirm" :min-length="8" />
+            </div>
 
-            <template x-if="step === 2">
-                <div class="grid gap-3">
-                    <x-ui.label title="Università">
-                        <x-ui.select name="university_step2" x-model="p.university" x-on:change="syncDegree()">
-                            <template x-for="uni in universities" :key="uni.id">
-                                <option :value="uni.id" x-text="uni.name"></option>
-                            </template>
-                        </x-ui.select>
-                    </x-ui.label>
-                    <x-ui.label title="Corso di laurea">
-                        <x-ui.select name="degree" x-model="p.degree">
-                            <template x-for="d in currentUni.degrees" :key="d">
-                                <option :value="d" x-text="d"></option>
-                            </template>
-                        </x-ui.select>
-                    </x-ui.label>
-                    <x-ui.label title="Anno accademico di immatricolazione">
-                        <x-ui.select name="enrollment" x-model.number="p.enrollment">
-                            <template x-for="y in years" :key="y">
-                                <option :value="y" x-text="academicLabel(y)"></option>
-                            </template>
-                        </x-ui.select>
-                    </x-ui.label>
-                    <p class="text-muted" x-text="`${yearLabel(p)} · Anno accademico corrente ${academicLabel(currentAcademicYear)}`"></p>
-                </div>
-            </template>
+            <div x-show="step === 1" x-cloak class="grid gap-3">
+                <x-ui.label title="Corso di Laurea (Politecnico di Bari)">
+                    <x-ui.select id="register_degree_program" x-model="p.degree_program_id">
+                        @forelse ($degreePrograms as $program)
+                            <option value="{{ $program->id }}">
+                                {{ $program->name }} ({{ $program->code }})
+                            </option>
+                        @empty
+                            <option value="">Nessun Corso di Laurea disponibile</option>
+                        @endforelse
+                    </x-ui.select>
+                </x-ui.label>
+                <x-ui.label title="Anno accademico di immatricolazione">
+                    <x-ui.select id="register_enrollment_year" x-model.number="p.enrollment_year">
+                        <template x-for="y in years" :key="y">
+                            <option :value="y" x-text="academicLabel(y)"></option>
+                        </template>
+                    </x-ui.select>
+                </x-ui.label>
+                <x-ui.label title="Matricola (facoltativa)">
+                    <x-ui.input id="register_matriculation_number" maxlength="32" x-model="p.matriculation_number" />
+                </x-ui.label>
+            </div>
 
-            <template x-if="step === 3">
+            <div x-show="step === 2" x-cloak>
                 <dl class="grid gap-2 rounded-xl bg-surface p-4">
                     <template x-for="[k, v] in summaryRows" :key="k">
                         <div class="break-words">
@@ -104,7 +115,7 @@
                         </div>
                     </template>
                 </dl>
-            </template>
+            </div>
 
             <p x-show="error" x-cloak role="alert" class="text-red-800" x-text="error"></p>
 
@@ -115,7 +126,7 @@
                     </x-ui.button>
                 </template>
                 <x-ui.button type="submit" variant="primary">
-                    <span x-text="step === 3 ? 'Completa registrazione' : 'Continua'"></span>
+                    <span x-text="step === 2 ? 'Completa registrazione' : 'Continua'"></span>
                     <x-ui.icon name="arrow-right" :size="16" />
                 </x-ui.button>
             </div>
@@ -130,97 +141,84 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('recappRegister', ({ universities }) => {
+    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, initial }) => {
         const h = window.RecAppHelpers;
-        const currYear = h.academicYear();
-        const initialUni = universities[0];
+        const currYear = h ? h.academicYear() : new Date().getFullYear();
+
         return {
-            universities,
-            steps: ['Dati personali', 'Università', 'Percorso', 'Riepilogo'],
+            allowedDomain,
+            degreePrograms,
+            steps: ['Dati personali', 'Percorso', 'Riepilogo'],
             step: 0,
             furthest: 0,
             error: '',
             password: '',
             confirm: '',
-            currentAcademicYear: currYear,
             years: Array.from({ length: 14 }, (_, i) => currYear - i),
             p: {
-                id: '',
-                first: '',
-                last: '',
-                username: '',
-                email: '',
-                university: initialUni.id,
-                degree: initialUni.degrees[0],
-                enrollment: currYear,
+                first: initial.first || '',
+                last: initial.last || '',
+                username: initial.username || '',
+                email: initial.email || '',
+                degree_program_id: initial.degree_program_id || (degreePrograms[0] ? String(degreePrograms[0].id) : ''),
+                enrollment_year: initial.enrollment_year || currYear,
+                matriculation_number: initial.matriculation_number || '',
             },
-            get currentUni() {
-                return this.universities.find((u) => u.id === this.p.university) || this.universities[0];
+            get selectedProgramName() {
+                const match = this.degreePrograms.find((d) => String(d.id) === String(this.p.degree_program_id));
+                return match ? `${match.name} (${match.code})` : 'Non selezionato';
             },
             get summaryRows() {
                 return [
-                    ['Nome', `${this.p.first} ${this.p.last}`],
+                    ['Nome', `${this.p.first} ${this.p.last}`.trim()],
                     ['Username', this.p.username],
                     ['Email', this.p.email],
-                    ['Password', 'Impostata (nascosta)'],
-                    ['Università', this.currentUni.name],
-                    ['Corso', this.p.degree],
-                    ['Immatricolazione', h.academicLabel(this.p.enrollment)],
-                    ['Anno teorico', h.yearLabel(this.p)],
+                    ['Corso di Laurea', this.selectedProgramName],
+                    ['Immatricolazione', this.academicLabel(this.p.enrollment_year)],
                 ];
             },
             academicLabel(y) {
-                return h.academicLabel(y);
+                return h ? h.academicLabel(y) : `${y}/${String(y + 1).slice(-2)}`;
             },
-            yearLabel(profile) {
-                return h.yearLabel(profile);
-            },
-            syncDegree() {
-                this.p.degree = this.currentUni.degrees[0];
-            },
-            next(e) {
-                const check = window.RecAppSecurity.guardForm(e.target);
-                if (!check.ok) {
-                    this.error = check.message;
-                    return;
-                }
+            handleSubmit(e) {
                 this.error = '';
-                const first = window.RecAppSecurity.sanitizeText(this.p.first).trim();
-                const last = window.RecAppSecurity.sanitizeText(this.p.last).trim();
-                const username = window.RecAppSecurity.sanitizeText(this.p.username).trim();
-                const email = window.RecAppSecurity.sanitizeText(this.p.email).trim().toLowerCase();
-                const basic = !first || !last || !username || this.password.length < 8 || this.password !== this.confirm;
-                const duplicate = this.$store.recapp.state.people.some(
-                    (x) => x.email === email || x.username.toLowerCase() === username.toLowerCase()
-                );
-                if (basic || duplicate) {
-                    this.step = 0;
-                    this.error = basic
-                        ? 'Completa tutti i campi e verifica che le password coincidano.'
-                        : 'Email o username già presenti nella demo.';
-                    return;
-                }
-                const domain = email.split('@')[1];
-                if (this.step >= 1 && domain !== this.currentUni.domain) {
+
+                if (this.step === 0) {
+                    const email = this.p.email.trim().toLowerCase();
+                    const domain = email.split('@')[1] || '';
+
+                    if (!this.p.first.trim() || !this.p.last.trim() || !this.p.username.trim() || this.password.length < 8 || this.password !== this.confirm) {
+                        e.preventDefault();
+                        this.error = 'Completa tutti i campi e verifica che le password coincidano (minimo 8 caratteri).';
+                        return;
+                    }
+
+                    if (domain !== this.allowedDomain) {
+                        e.preventDefault();
+                        this.error = `È consentita esclusivamente la registrazione con email @${this.allowedDomain}.`;
+                        return;
+                    }
+
+                    e.preventDefault();
                     this.step = 1;
-                    this.error = `Usa un indirizzo @${this.currentUni.domain}.`;
+                    this.furthest = Math.max(this.furthest, 1);
                     return;
                 }
-                if (this.step < 3) {
-                    this.step = this.step + 1;
-                    this.furthest = Math.max(this.furthest, this.step);
+
+                if (this.step === 1) {
+                    if (!this.p.degree_program_id) {
+                        e.preventDefault();
+                        this.error = 'Seleziona il tuo Corso di Laurea.';
+                        return;
+                    }
+
+                    e.preventDefault();
+                    this.step = 2;
+                    this.furthest = Math.max(this.furthest, 2);
                     return;
                 }
-                const person = { ...this.p, id: h.uid(), email, first, last, username };
-                this.$store.recapp.mutate((s) => ({
-                    ...s,
-                    people: [...s.people, person],
-                    passwords: { ...s.passwords, [person.id]: this.password },
-                    active: person.id,
-                    remember: true,
-                }));
-                this.$store.recapp.toast('Account dimostrativo creato.');
-                window.location.replace('{{ route('dashboard') }}');
+
+                // Step 2: allow native HTTP POST submission to Laravel RegisterController
             },
         };
     });

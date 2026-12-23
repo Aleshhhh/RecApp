@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Admin;
+
+use App\Enums\AccessStatus;
+use App\Enums\UserRole;
+use App\Models\AccessLog;
+use App\Models\SystemEventLog;
+use App\Models\SystemParameter;
+use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+
+final class AdminDashboardService
+{
+    /**
+     * @return array{
+     *     total_users: int,
+     *     active_students: int,
+     *     total_parameters: int,
+     *     total_event_logs: int,
+     *     denied_accesses_24h: int
+     * }
+     */
+    public function stats(): array
+    {
+        return [
+            'total_users' => User::query()->count(),
+            'active_students' => User::query()
+                ->where('role', UserRole::Student->value)
+                ->where('is_active', true)
+                ->count(),
+            'total_parameters' => SystemParameter::query()->count(),
+            'total_event_logs' => SystemEventLog::query()->count(),
+            'denied_accesses_24h' => AccessLog::query()
+                ->where('status', AccessStatus::Denied->value)
+                ->where('created_at', '>=', now()->subDay())
+                ->count(),
+        ];
+    }
+
+    /**
+     * @return Collection<int, SystemParameter>
+     */
+    public function parameters(): Collection
+    {
+        return SystemParameter::query()
+            ->with('updatedBy')
+            ->orderBy('key')
+            ->get();
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, SystemEventLog>
+     */
+    public function eventLogs(?string $eventType = null, ?string $level = null, ?string $search = null, int $perPage = 20): LengthAwarePaginator
+    {
+        $query = SystemEventLog::query()
+            ->with('actor')
+            ->latest('id');
+
+        if ($eventType !== null && trim($eventType) !== '') {
+            $query->where('event_type', trim($eventType));
+        }
+
+        if ($level !== null && trim($level) !== '') {
+            $query->where('level', trim($level));
+        }
+
+        if ($search !== null && trim($search) !== '') {
+            $term = '%'.trim($search).'%';
+            $query->where(static function ($q) use ($term): void {
+                $q->where('description', 'ilike', $term)
+                    ->orWhere('event_type', 'ilike', $term);
+            });
+        }
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * @return Collection<int, AccessLog>
+     */
+    public function recentAccessLogs(int $limit = 20): Collection
+    {
+        return AccessLog::query()
+            ->with('user')
+            ->latest('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function distinctEventTypes(): array
+    {
+        $types = SystemEventLog::query()
+            ->select('event_type')
+            ->distinct()
+            ->orderBy('event_type')
+            ->pluck('event_type')
+            ->all();
+
+        $result = [];
+        foreach ($types as $type) {
+            if (is_string($type)) {
+                $result[] = $type;
+            }
+        }
+
+        return $result;
+    }
+}
