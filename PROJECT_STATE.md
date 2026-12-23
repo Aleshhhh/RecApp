@@ -18,7 +18,7 @@
 | F0.5 | Fase 0 — Fondamenta | ADR Iniziali | Completato | aleh | track/identity-admin | 2026-12-23 19:17:11 |
 | F1-A1 | Fase 1 — Core Domain | Track A (`Identity`) | Completato | aleh | track/identity-admin | 2026-12-23 19:19:15 |
 | F1-A2 | Fase 1 — Core Domain | Track A (`Admin`) | Completato | aleh | track/identity-admin | 2026-12-23 19:20:48 |
-| F1-A3 | Fase 1 — Core Domain | Track A (`Admin` Seeder) | In lavorazione | aleh | track/identity-admin | 2026-12-23 19:20:50 |
+| F1-A3 | Fase 1 — Core Domain | Track A (`Admin` Seeder) | Completato | aleh | track/identity-admin | 2026-12-23 19:21:56 |
 | F1-B1 | Fase 1 — Core Domain | Track B (`Materials` Corsi) | Da iniziare | - | - | - |
 | F1-B2 | Fase 1 — Core Domain | Track B (`Materials` File) | Da iniziare | - | - | - |
 | F1-B3 | Fase 1 — Core Domain | Track B (`Materials` Silo) | Da iniziare | - | - | - |
