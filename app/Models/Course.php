@@ -79,6 +79,14 @@ class Course extends Model
     }
 
     /**
+     * @return HasMany<Material, $this>
+     */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(Material::class);
+    }
+
+    /**
      * @param  Builder<Course>  $query
      */
     #[Scope]
