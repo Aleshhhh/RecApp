@@ -29,7 +29,7 @@
 | F1-D2 | Fase 1 — Core Domain | Track D (`Gamification`) | Da iniziare | - | - | - |
 | F1-D3 | Fase 1 — Core Domain | Track D (`GamificationEngine`) | Da iniziare | - | - | - |
 | F2-A1 | Fase 2 — Logica & Blade | Track A (`Identity` Reg) | Completato | aleh | track/identity-admin | 2026-12-23 20:58:37 |
-| F2-A2 | Fase 2 — Logica & Blade | Track A (`Identity` Auth) | In lavorazione | aleh | track/identity-admin | 2026-12-23 20:58:40 |
+| F2-A2 | Fase 2 — Logica & Blade | Track A (`Identity` Auth) | Completato | aleh | track/identity-admin | 2026-12-23 20:59:51 |
 | F2-A3 | Fase 2 — Logica & Blade | Track A (`Admin` & GDPR) | Da iniziare | - | - | - |
 | F2-B1 | Fase 2 — Logica & Blade | Track B (`Materials` Corsi) | Da iniziare | - | - | - |
 | F2-B2 | Fase 2 — Logica & Blade | Track B (`Materials` Upload) | Da iniziare | - | - | - |
