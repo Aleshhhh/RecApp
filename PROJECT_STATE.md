@@ -40,7 +40,7 @@
 | F2-D1 | Fase 2 — Logica & Blade | Track D (`Community` Forum) | Da iniziare | - | - | - |
 | F2-D2 | Fase 2 — Logica & Blade | Track D (`Community` Close) | Da iniziare | - | - | - |
 | F2-D3 | Fase 2 — Logica & Blade | Track D (`Gamification` UI) | Da iniziare | - | - | - |
-| F3-A1 | Fase 3 — Qualità & MVP | Track A (Sicurezza & Audit) | In lavorazione | aleh | track/identity-admin | 2026-12-23 21:07:10 |
+| F3-A1 | Fase 3 — Qualità & MVP | Track A (Sicurezza & Audit) | Completato | aleh | track/identity-admin | 2026-12-23 21:08:21 |
 | F3-B1 | Fase 3 — Qualità & MVP | Track B (Performance & Silo) | Da iniziare | - | - | - |
 | F3-C1 | Fase 3 — Qualità & MVP | Track C (Dashboard & E2E) | Da iniziare | - | - | - |
 | F3-D1 | Fase 3 — Qualità & MVP | Track D (Gamification & CD) | Da iniziare | - | - | - |
