@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Frontend\PrototypeController;
+use App\Http\Controllers\Identity\AuthenticatedSessionController;
 use App\Http\Controllers\Identity\RegisterController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,10 +17,15 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/login', [PrototypeController::class, 'login'])->name('identity.login');
-Route::post('/login', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
+Route::get('/login', [AuthenticatedSessionController::class, 'create'])
+    ->middleware('guest')
+    ->name('identity.login');
+Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+    ->middleware(['guest', 'honeypot', 'throttle:identity.login'])
     ->name('identity.login.submit');
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('identity.logout');
 
 Route::get('/register', [RegisterController::class, 'create'])
     ->middleware('guest')

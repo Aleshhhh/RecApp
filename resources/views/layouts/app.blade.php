@@ -17,7 +17,7 @@
     class="min-h-dvh bg-surface font-sans text-sm text-ink antialiased"
     x-data
     x-init="
-        if (!$store.recapp.me && !@js(request()->is('login', 'register', 'reset-password'))) {
+        if (!@js(auth()->check()) && !$store.recapp.me && !@js(request()->is('login', 'register', 'reset-password'))) {
             window.location.replace('{{ route('identity.login') }}');
         }
     "
