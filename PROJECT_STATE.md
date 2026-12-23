@@ -11,7 +11,7 @@
 
 | Step | Fase | Track / Area | Stato | Assegnatario | Branch | Ultimo Aggiornamento |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| F0.1 | Fase 0 — Fondamenta | Infra / Docker | Da iniziare | - | - | - |
+| F0.1 | Fase 0 — Fondamenta | Infra / Docker | In lavorazione | Antigravity | track/identity-admin | 2026-12-23 18:40:23 |
 | F0.2 | Fase 0 — Fondamenta | Laravel 13 & Rotte | Da iniziare | - | - | - |
 | F0.3 | Fase 0 — Fondamenta | Core Contracts & Events | Da iniziare | - | - | - |
 | F0.4 | Fase 0 — Fondamenta | CI/CD GitHub Actions | Da iniziare | - | - | - |
