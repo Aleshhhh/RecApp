@@ -42,5 +42,5 @@
 | F2-D3 | Fase 2 — Logica & Blade | Track D (`Gamification` UI) | Da iniziare | - | - | - |
 | F3-A1 | Fase 3 — Qualità & MVP | Track A (Sicurezza & Audit) | Completato | aleh | track/identity-admin | 2026-12-23 21:08:21 |
 | F3-B1 | Fase 3 — Qualità & MVP | Track B (Performance & Silo) | Da iniziare | - | - | - |
-| F3-C1 | Fase 3 — Qualità & MVP | Track C (Dashboard & E2E) | In lavorazione | aleh | track/study-plans | 2026-12-23 21:31:19 |
+| F3-C1 | Fase 3 — Qualità & MVP | Track C (Dashboard & E2E) | Completato | aleh | track/study-plans | 2026-12-23 21:37:29 |
 | F3-D1 | Fase 3 — Qualità & MVP | Track D (Gamification & CD) | Da iniziare | - | - | - |
