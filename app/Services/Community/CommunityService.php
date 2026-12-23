@@ -1,0 +1,347 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Community;
+
+use App\Contracts\DTO\StoredFileData;
+use App\Contracts\EnrollmentCheckerContract;
+use App\Contracts\FileStorageContract;
+use App\Enums\ThreadStatus;
+use App\Events\ReplyCreated;
+use App\Events\ThreadCreated;
+use App\Models\Course;
+use App\Models\Reply;
+use App\Models\StoredFile;
+use App\Models\Thread;
+use App\Models\User;
+use DateTimeImmutable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+final class CommunityService
+{
+    public function __construct(
+        private readonly EnrollmentCheckerContract $enrollmentChecker,
+        private readonly FileStorageContract $fileStorage,
+    ) {}
+
+    /**
+     * @return Collection<int, Course>
+     */
+    public function accessibleCourses(User $user): Collection
+    {
+        $query = Course::query()->active()->orderBy('name');
+
+        if (! $user->isAdmin()) {
+            $enrolledIds = $this->enrollmentChecker->enrolledCourseIds($user->id);
+
+            if ($enrolledIds === []) {
+                return new Collection;
+            }
+
+            $query->whereIn('id', $enrolledIds);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, Thread>
+     */
+    public function listThreads(
+        User $user,
+        ?int $courseId = null,
+        string $filter = 'all',
+        ?string $search = null,
+    ): LengthAwarePaginator {
+        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $courseId);
+
+        if ($accessibleCourseIds === []) {
+            return Thread::query()
+                ->whereRaw('1 = 0')
+                ->paginate(15);
+        }
+
+        $query = Thread::query()
+            ->whereIn('course_id', $accessibleCourseIds)
+            ->with(['course', 'author', 'storedFile', 'correctReply'])
+            ->withCount('replies');
+
+        match ($filter) {
+            'unresolved' => $query->unresolved(),
+            'resolved' => $query->whereHas('replies', static fn (Builder $q): Builder => $q->where('is_correct', true)),
+            'closed' => $query->closed(),
+            'open' => $query->open(),
+            default => null,
+        };
+
+        $trimmedSearch = $search !== null ? trim($search) : '';
+
+        if ($trimmedSearch !== '') {
+            $pattern = '%'.$trimmedSearch.'%';
+            $query->where(static function (Builder $subQuery) use ($pattern): void {
+                $subQuery->where('title', 'ilike', $pattern)
+                    ->orWhere('body', 'ilike', $pattern);
+            });
+        }
+
+        return $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+    }
+
+    /**
+     * @return Collection<int, Thread>
+     */
+    public function unresolvedThreads(User $user, ?int $courseId = null, int $limit = 6): Collection
+    {
+        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $courseId);
+
+        if ($accessibleCourseIds === []) {
+            return new Collection;
+        }
+
+        return Thread::query()
+            ->whereIn('course_id', $accessibleCourseIds)
+            ->unresolved()
+            ->with(['course', 'author'])
+            ->withCount('replies')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Persist a new Thread while isolating optional attachment validation errors (UML 3.5).
+     *
+     * @param  list<string>|string|null  $tags
+     * @return array{thread: Thread, attachment_error: string|null}
+     */
+    public function createThread(
+        User $author,
+        Course $course,
+        string $title,
+        string $body,
+        array|string|null $tags = null,
+        ?UploadedFile $attachment = null,
+    ): array {
+        if (! $author->isAdmin() && ! $this->enrollmentChecker->isEnrolled($author->id, $course->id)) {
+            abort(403, 'Devi essere iscritto al corso per aprire una discussione.');
+        }
+
+        [$storedFileData, $attachmentError] = $this->storeOptionalAttachment($attachment, $author->id);
+        $normalizedTags = $this->normalizeTags($tags);
+
+        try {
+            $thread = DB::transaction(function () use ($author, $course, $title, $body, $normalizedTags, $storedFileData): Thread {
+                $storedFileId = $this->persistStoredFile($storedFileData, $author->id);
+
+                return Thread::query()->create([
+                    'course_id' => $course->id,
+                    'author_id' => $author->id,
+                    'stored_file_id' => $storedFileId,
+                    'title' => trim($title),
+                    'body' => trim($body),
+                    'tags' => $normalizedTags,
+                    'status' => ThreadStatus::Open,
+                    'views_count' => 0,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($storedFileData !== null) {
+                $this->fileStorage->delete($storedFileData->storagePath);
+            }
+
+            throw $exception;
+        }
+
+        ThreadCreated::dispatch(
+            $thread->id,
+            $course->id,
+            $author->id,
+            new DateTimeImmutable,
+        );
+
+        return [
+            'thread' => $thread->fresh(['course', 'author', 'storedFile']) ?? $thread,
+            'attachment_error' => $attachmentError,
+        ];
+    }
+
+    /**
+     * Persist a new Reply while isolating optional attachment validation errors (UML 3.6).
+     *
+     * @return array{reply: Reply, attachment_error: string|null}
+     */
+    public function createReply(
+        User $author,
+        Thread $thread,
+        string $body,
+        ?UploadedFile $attachment = null,
+    ): array {
+        if (! $thread->isOpen()) {
+            abort(403, 'Non è possibile rispondere a una discussione chiusa.');
+        }
+
+        if (! $author->isAdmin() && ! $this->enrollmentChecker->isEnrolled($author->id, $thread->course_id)) {
+            abort(403, 'Devi essere iscritto al corso per rispondere a questa discussione.');
+        }
+
+        [$storedFileData, $attachmentError] = $this->storeOptionalAttachment($attachment, $author->id);
+
+        try {
+            $reply = DB::transaction(function () use ($author, $thread, $body, $storedFileData): Reply {
+                $lockedThread = Thread::query()
+                    ->whereKey($thread->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (! $lockedThread->isOpen()) {
+                    abort(403, 'Non è possibile rispondere a una discussione chiusa.');
+                }
+
+                $storedFileId = $this->persistStoredFile($storedFileData, $author->id);
+
+                return Reply::query()->create([
+                    'thread_id' => $lockedThread->id,
+                    'author_id' => $author->id,
+                    'stored_file_id' => $storedFileId,
+                    'body' => trim($body),
+                    'is_correct' => false,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($storedFileData !== null) {
+                $this->fileStorage->delete($storedFileData->storagePath);
+            }
+
+            throw $exception;
+        }
+
+        ReplyCreated::dispatch(
+            $reply->id,
+            $thread->id,
+            $thread->author_id ?? 0,
+            $author->id,
+            new DateTimeImmutable,
+        );
+
+        return [
+            'reply' => $reply->fresh(['author', 'storedFile']) ?? $reply,
+            'attachment_error' => $attachmentError,
+        ];
+    }
+
+    public function attachmentUrl(StoredFile $storedFile, int $expirationMinutes = 15): string
+    {
+        return $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function resolveAccessibleCourseIds(User $user, ?int $courseId): array
+    {
+        $accessibleIds = $this->accessibleCourses($user)
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        if ($courseId === null) {
+            return $accessibleIds;
+        }
+
+        if (! in_array($courseId, $accessibleIds, true)) {
+            abort(403, 'Non sei iscritto al corso selezionato.');
+        }
+
+        return [$courseId];
+    }
+
+    /**
+     * Only ValidationException is caught so invalid attachments never block thread/reply creation
+     * while infrastructure failures still surface manifestly (Fail-Fast).
+     *
+     * @return array{0: StoredFileData|null, 1: string|null}
+     */
+    private function storeOptionalAttachment(?UploadedFile $attachment, int $uploaderId): array
+    {
+        if ($attachment === null) {
+            return [null, null];
+        }
+
+        try {
+            return [$this->fileStorage->store($attachment, $uploaderId, 'community'), null];
+        } catch (ValidationException $exception) {
+            $message = implode(' ', $exception->validator->errors()->all());
+
+            return [null, $message !== '' ? $message : 'Allegato non valido.'];
+        }
+    }
+
+    private function persistStoredFile(?StoredFileData $data, int $uploaderId): ?int
+    {
+        if ($data === null) {
+            return null;
+        }
+
+        $storedFile = StoredFile::query()->create([
+            'uuid' => $data->uuid,
+            'uploader_id' => $uploaderId,
+            'disk' => $data->disk,
+            'storage_path' => $data->storagePath,
+            'original_name' => $data->originalName,
+            'mime_type' => $data->mimeType,
+            'format' => $data->format,
+            'size_bytes' => $data->sizeBytes,
+        ]);
+
+        return $storedFile->id;
+    }
+
+    /**
+     * @param  list<string>|string|null  $tags
+     * @return list<string>
+     */
+    private function normalizeTags(array|string|null $tags): array
+    {
+        $rawItems = is_string($tags)
+            ? explode(',', $tags)
+            : ($tags ?? []);
+
+        $normalized = [];
+        $seen = [];
+
+        foreach ($rawItems as $item) {
+            $clean = mb_substr(trim($item), 0, 30);
+
+            if ($clean === '') {
+                continue;
+            }
+
+            $key = mb_strtolower($clean);
+
+            if (array_key_exists($key, $seen)) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $normalized[] = $clean;
+
+            if (count($normalized) >= 5) {
+                break;
+            }
+        }
+
+        return $normalized;
+    }
+}

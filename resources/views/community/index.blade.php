@@ -1,0 +1,173 @@
+@extends('layouts.app')
+
+@section('title', 'Community')
+
+@section('content')
+    <div class="space-y-6">
+        <x-ui.title title="Community Q&A" description="Confrontati con i colleghi dei tuoi corsi, consulta i quesiti irrisolti e condividi soluzioni utili.">
+            <x-slot:action>
+                <x-ui.button variant="primary" :href="route('community.create', array_filter(['course' => $selectedCourseId]))">
+                    <x-ui.icon name="plus" :size="16" />
+                    Nuova discussione
+                </x-ui.button>
+            </x-slot:action>
+        </x-ui.title>
+
+        {{-- Filtri ricerca e stato --}}
+        <x-ui.panel class="p-4">
+            <form method="GET" action="{{ route('community.index') }}" class="grid gap-3 md:grid-cols-[1fr_220px_200px_auto] md:items-end">
+                <x-ui.label title="Cerca nelle discussioni">
+                    <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Titolo o contenuto della domanda..." />
+                </x-ui.label>
+
+                <x-ui.label title="Insegnamento">
+                    <x-ui.select name="course">
+                        <option value="">Tutti i tuoi corsi</option>
+                        @foreach ($courses as $course)
+                            <option value="{{ $course->id }}" @selected($selectedCourseId === $course->id)>
+                                {{ $course->code }} · {{ $course->name }}
+                            </option>
+                        @endforeach
+                    </x-ui.select>
+                </x-ui.label>
+
+                <x-ui.label title="Stato">
+                    <x-ui.select name="filter">
+                        <option value="all" @selected($activeFilter === 'all')>Tutte</option>
+                        <option value="unresolved" @selected($activeFilter === 'unresolved')>Quesiti irrisolti</option>
+                        <option value="resolved" @selected($activeFilter === 'resolved')>Risolte</option>
+                        <option value="open" @selected($activeFilter === 'open')>Aperte</option>
+                        <option value="closed" @selected($activeFilter === 'closed')>Chiuse</option>
+                    </x-ui.select>
+                </x-ui.label>
+
+                <div class="flex gap-2">
+                    <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
+                    @if ($selectedCourseId !== null || $activeFilter !== 'all' || $search !== '')
+                        <x-ui.button variant="secondary" :href="route('community.index')">Reset</x-ui.button>
+                    @endif
+                </div>
+            </form>
+        </x-ui.panel>
+
+        {{-- Sezione Quesiti irrisolti --}}
+        @if ($unresolvedThreads->isNotEmpty() && $activeFilter !== 'closed' && $activeFilter !== 'resolved')
+            <section aria-label="Quesiti irrisolti" class="rounded-2xl border border-[#f5d5a7] bg-[#fffaf2] p-5">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="grid size-9 place-items-center rounded-xl bg-[#ffecd1] text-[#8e4c13]">
+                            <x-ui.icon name="circle-help" :size="18" />
+                        </span>
+                        <div>
+                            <h2 class="font-display text-lg font-extrabold text-ink">Quesiti irrisolti</h2>
+                            <p class="text-xs text-muted">Discussioni aperte che attendono ancora una risposta segnata come soluzione.</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('community.index', array_filter(['course' => $selectedCourseId, 'filter' => 'unresolved'])) }}" class="text-xs font-bold text-[#8e4c13] hover:underline">
+                        Vedi tutti →
+                    </a>
+                </div>
+
+                <div class="grid gap-3 md:grid-cols-2">
+                    @foreach ($unresolvedThreads as $unresolved)
+                        <article class="flex items-start justify-between gap-3 rounded-xl border border-[#f2dec0] bg-white p-3.5">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-[#8e4c13]">
+                                    {{ $unresolved->course?->code }} · {{ $unresolved->course?->name }}
+                                </p>
+                                <a href="{{ route('community.show', $unresolved) }}" class="mt-0.5 block truncate font-display text-[15px] font-extrabold text-ink hover:text-brand">
+                                    {{ $unresolved->title }}
+                                </a>
+                                <p class="mt-1 text-xs text-muted">
+                                    {{ $unresolved->author?->name ?? 'Utente eliminato' }}
+                                    &middot; {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) }} risposte
+                                    &middot; {{ $unresolved->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
+                                </p>
+                            </div>
+                            <a href="{{ route('community.show', $unresolved) }}" class="inline-flex min-h-9 shrink-0 items-center rounded-xl bg-[#ffecd1] px-3 text-xs font-bold text-[#8e4c13] hover:opacity-90">
+                                Rispondi
+                            </a>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- Elenco discussioni --}}
+        <section aria-label="Elenco discussioni" class="space-y-3">
+            @forelse ($threads as $thread)
+                @php
+                    $isResolved = $thread->correctReply !== null;
+                    $repliesCount = (int) ($thread->getAttribute('replies_count') ?? 0);
+                @endphp
+                <article class="rounded-2xl border border-line bg-white p-4 transition hover:border-[#afa6fa] sm:p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="mb-2 flex flex-wrap items-center gap-2">
+                                <x-ui.pill>{{ $thread->course?->code }} · {{ $thread->course?->name }}</x-ui.pill>
+
+                                @if ($thread->isClosed())
+                                    <span class="inline-flex items-center rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-muted">
+                                        Chiusa
+                                    </span>
+                                @elseif ($isResolved)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#dff6ef] px-2.5 py-1 text-xs font-bold text-[#146b56]">
+                                        <x-ui.icon name="check" :size="13" />
+                                        Risolta
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center rounded-full bg-[#e8f1ff] px-2.5 py-1 text-xs font-bold text-[#2459a6]">
+                                        Aperta
+                                    </span>
+                                @endif
+
+                                @if ($thread->storedFile !== null)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted">
+                                        <x-ui.icon name="paperclip" :size="13" />
+                                        Allegato
+                                    </span>
+                                @endif
+                            </div>
+
+                            <h2 class="font-display text-lg font-extrabold tracking-[-.02em] text-ink">
+                                <a href="{{ route('community.show', $thread) }}" class="hover:text-brand">
+                                    {{ $thread->title }}
+                                </a>
+                            </h2>
+                            <p class="mt-1 line-clamp-2 text-sm text-muted">
+                                {{ \Illuminate\Support\Str::limit($thread->body, 180) }}
+                            </p>
+
+                            @if (! empty($thread->tags))
+                                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                                    @foreach ($thread->tags as $tag)
+                                        <span class="rounded-md bg-surface px-2 py-0.5 text-xs font-semibold text-muted">#{{ $tag }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="flex shrink-0 flex-row items-center gap-4 text-right text-xs text-muted sm:flex-col sm:items-end sm:gap-1">
+                            <span class="font-bold text-ink">{{ $repliesCount }} {{ $repliesCount === 1 ? 'risposta' : 'risposte' }}</span>
+                            <span>{{ $thread->views_count }} visualizzazioni</span>
+                            <span>{{ $thread->author?->name ?? 'Utente eliminato' }}</span>
+                            <span>{{ $thread->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span>
+                        </div>
+                    </div>
+                </article>
+            @empty
+                <x-ui.empty title="Nessuna discussione trovata" description="Non ci sono ancora discussioni corrispondenti ai filtri selezionati.">
+                    <x-slot:action>
+                        <x-ui.button variant="primary" :href="route('community.create')">Apri la prima discussione</x-ui.button>
+                    </x-slot:action>
+                </x-ui.empty>
+            @endforelse
+        </section>
+
+        @if ($threads->hasPages())
+            <div class="pt-2">
+                {{ $threads->links() }}
+            </div>
+        @endif
+    </div>
+@endsection

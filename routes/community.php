@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Frontend\PrototypeController;
+use App\Http\Controllers\Community\ThreadController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,14 +15,21 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::redirect('/community', '/subjects')->name('community.index');
+Route::middleware('auth')->group(static function (): void {
+    Route::get('/community', [ThreadController::class, 'index'])->name('community.index');
 
-Route::get('/threads/create', [PrototypeController::class, 'threadCreate'])->name('community.create');
-Route::post('/threads/create', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
-    ->name('community.store');
+    Route::get('/threads/create', [ThreadController::class, 'create'])->name('community.create');
+    Route::post('/threads/create', [ThreadController::class, 'store'])
+        ->middleware('honeypot')
+        ->name('community.store');
 
-Route::get('/threads/{id}', [PrototypeController::class, 'threadShow'])->name('community.show');
-Route::post('/threads/{id}/reply', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
-    ->name('community.reply');
+    Route::get('/threads/{thread}', [ThreadController::class, 'show'])->name('community.show');
+    Route::post('/threads/{thread}/reply', [ThreadController::class, 'reply'])
+        ->middleware('honeypot')
+        ->name('community.reply');
+
+    Route::get('/threads/{thread}/attachment', [ThreadController::class, 'threadAttachment'])
+        ->name('community.threads.attachment');
+    Route::get('/threads/{thread}/replies/{reply}/attachment', [ThreadController::class, 'replyAttachment'])
+        ->name('community.replies.attachment');
+});
