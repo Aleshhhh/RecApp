@@ -1,0 +1,3 @@
+{
+  "install": "git config core.autocrlf input && git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*' && git fetch --quiet origin && if [ -f docker/php/Dockerfile ]; then if [ ! -f .env ] && [ -f .env.example ]; then cp .env.example .env; fi && node scripts/dev.mjs up && if [ -f composer.json ]; then node scripts/dev.mjs composer install --no-interaction --prefer-dist && if [ -f .env ] && grep -q '^APP_KEY=$' .env; then node scripts/dev.mjs artisan key:generate --ansi; fi && node scripts/dev.mjs artisan migrate --force; fi; fi"
+}
