@@ -20,18 +20,37 @@ ARG WWWGROUP=1000
 RUN apk add --no-cache git unzip nodejs npm shadow \
     && groupmod -o -g "${WWWGROUP}" www-data \
     && usermod -o -u "${WWWUSER}" -g "${WWWGROUP}" www-data \
-    && mkdir -p /home/www-data/.composer \
+    && mkdir -p /home/www-data/.composer /home/www-data/.npm \
     && chown -R www-data:www-data /home/www-data
 ENV HOME=/home/www-data
 COPY docker/php/php-dev.ini /usr/local/etc/php/conf.d/99-recapp.ini
 USER www-data
 
+# --- Production PHP Dependencies ---
+FROM base AS vendor
+COPY composer.json composer.lock ./
+RUN --mount=type=cache,target=/root/.composer/cache \
+    composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+
+# --- Production Frontend Assets (Vite + Tailwind 4 + SCSS + Alpine.js) ---
+FROM node:22-alpine AS assets
+WORKDIR /app
+RUN --mount=type=bind,source=package.json,target=package.json \
+    --mount=type=bind,source=package-lock.json,target=package-lock.json \
+    --mount=type=cache,target=/root/.npm \
+    npm ci
+COPY package.json vite.config.js ./
+COPY resources ./resources
+COPY --from=vendor /var/www/html/vendor/laravel/framework/src/Illuminate/Pagination/resources/views ./vendor/laravel/framework/src/Illuminate/Pagination/resources/views
+RUN mkdir -p storage/framework/views \
+    && npm run build
+
 # --- Production ---
 FROM base AS prod
 COPY docker/php/php-prod.ini /usr/local/etc/php/conf.d/99-recapp.ini
-COPY --chown=www-data:www-data composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+COPY --from=vendor --chown=www-data:www-data /var/www/html/vendor ./vendor
 COPY --chown=www-data:www-data . .
+COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
 RUN composer dump-autoload --optimize \
     && php artisan config:clear \
     && chown -R www-data:www-data storage bootstrap/cache

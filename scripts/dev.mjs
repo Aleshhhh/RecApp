@@ -13,6 +13,8 @@
  *   node scripts/dev.mjs check
  *   node scripts/dev.mjs artisan migrate
  *   node scripts/dev.mjs composer install
+ *   node scripts/dev.mjs npm ci
+ *   node scripts/dev.mjs build
  *   node scripts/dev.mjs claim F1-A1
  *   node scripts/dev.mjs complete F1-A1
  *   node scripts/dev.mjs release F1-A1
@@ -50,6 +52,8 @@ switch (cmd) {
     break;
   case 'setup':
     dockerApp(['composer', 'install']);
+    dockerApp(['npm', 'ci']);
+    dockerApp(['npm', 'run', 'build']);
     dockerApp(['php', 'artisan', 'key:generate', '--ansi']);
     dockerApp(['php', 'artisan', 'migrate', '--seed']);
     break;
@@ -58,6 +62,12 @@ switch (cmd) {
     break;
   case 'composer':
     dockerApp(['composer', ...args]);
+    break;
+  case 'npm':
+    dockerApp(['npm', ...args]);
+    break;
+  case 'build':
+    dockerApp(['npm', 'run', 'build']);
     break;
   case 'lint':
     dockerApp(['./vendor/bin/pint', '--test']);
@@ -84,6 +94,6 @@ switch (cmd) {
     break;
   default:
     console.error(`Comando non riconosciuto: '${cmd ?? ''}'.
-Comandi disponibili: up, down, setup, artisan, composer, lint, lint-fix, stan, test, check, claim, complete, release, status`);
+Comandi disponibili: up, down, setup, artisan, composer, npm, build, lint, lint-fix, stan, test, check, claim, complete, release, status`);
     process.exit(1);
 }
