@@ -13,6 +13,7 @@ use App\Services\Admin\AdminDashboardService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class AdminController extends Controller
 {
@@ -23,6 +24,8 @@ final class AdminController extends Controller
 
     public function index(Request $request): View
     {
+        Gate::authorize('viewAny', SystemParameter::class);
+
         $eventType = is_string($request->query('event_type')) ? $request->query('event_type') : null;
         $level = is_string($request->query('level')) ? $request->query('level') : null;
         $search = is_string($request->query('q')) ? $request->query('q') : null;

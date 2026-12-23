@@ -16,8 +16,11 @@ class UpdateSystemParameterRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
+        $parameter = $this->route('parameter');
 
-        return $user instanceof User && $user->isAdmin() && $user->is_active;
+        return $user instanceof User
+            && $parameter instanceof SystemParameter
+            && $user->can('update', $parameter);
     }
 
     /**
