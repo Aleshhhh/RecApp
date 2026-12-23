@@ -34,7 +34,7 @@
 | F2-B1 | Fase 2 — Logica & Blade | Track B (`Materials` Corsi) | Da iniziare | - | - | - |
 | F2-B2 | Fase 2 — Logica & Blade | Track B (`Materials` Upload) | Da iniziare | - | - | - |
 | F2-B3 | Fase 2 — Logica & Blade | Track B (`Materials` Ricerca) | Da iniziare | - | - | - |
-| F2-C1 | Fase 2 — Logica & Blade | Track C (`StudyPlans` CRUD) | Da iniziare | - | - | - |
+| F2-C1 | Fase 2 — Logica & Blade | Track C (`StudyPlans` CRUD) | In lavorazione | aleh | track/study-plans | 2026-12-23 21:19:01 |
 | F2-C2 | Fase 2 — Logica & Blade | Track C (`StudyPlans` Viewer) | Da iniziare | - | - | - |
 | F2-C3 | Fase 2 — Logica & Blade | Track C (`Quiz` & Report) | Da iniziare | - | - | - |
 | F2-D1 | Fase 2 — Logica & Blade | Track D (`Community` Forum) | Da iniziare | - | - | - |
