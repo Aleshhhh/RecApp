@@ -9,6 +9,7 @@ use App\Contracts\FileStorageContract;
 use App\Contracts\QuizGeneratorInterface;
 use App\Contracts\SpacedRetrievalStrategyInterface;
 use App\Contracts\SystemParameterContract;
+use App\Services\Admin\SystemParameterService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
@@ -36,12 +37,13 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Base fail-fast contract bindings replaced by concrete implementations in Fase 1.
+     * Register concrete contract bindings (with fail-fast guards for pending Fase 1 tracks).
      */
     private function registerContractBindings(): void
     {
+        $this->app->singleton(SystemParameterContract::class, SystemParameterService::class);
+
         $unimplemented = [
-            SystemParameterContract::class => 'App\Services\Admin\SystemParameterService (Fase 1 - Track A)',
             EnrollmentCheckerContract::class => 'App\Services\Materials\EnrollmentService (Fase 1 - Track B)',
             FileStorageContract::class => 'App\Services\Materials\SiloFileStorageService (Fase 1 - Track B)',
             QuizGeneratorInterface::class => 'App\Services\StudyPlans\ManualQuizGenerator (Fase 1 - Track C)',

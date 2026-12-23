@@ -14,6 +14,7 @@ use App\Events\ReplyMarkedCorrect;
 use App\Events\StudyFileCompleted;
 use App\Events\ThreadCreated;
 use App\Events\UserLoggedIn;
+use App\Services\Admin\SystemParameterService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -52,13 +53,18 @@ test('AppServiceProvider enables Eloquent strict fail-fast rules in non-producti
     expect(Model::preventsAccessingMissingAttributes())->toBeTrue();
 });
 
-test('base contract bindings are registered and fail fast with LogicException until Fase 1', function (string $contract): void {
+test('SystemParameterContract resolves to concrete SystemParameterService', function (): void {
+    expect(app()->bound(SystemParameterContract::class))->toBeTrue();
+    expect(app()->make(SystemParameterContract::class))
+        ->toBeInstanceOf(SystemParameterService::class);
+});
+
+test('pending Fase 1 contract bindings fail fast with LogicException until their track lands', function (string $contract): void {
     expect(app()->bound($contract))->toBeTrue();
 
     expect(fn () => app()->make($contract))
         ->toThrow(LogicException::class);
 })->with([
-    SystemParameterContract::class,
     EnrollmentCheckerContract::class,
     FileStorageContract::class,
     QuizGeneratorInterface::class,
