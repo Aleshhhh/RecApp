@@ -1,0 +1,52 @@
+@use 'variables' as *;
+
+html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+html:has(dialog[data-onboarding][open]) {
+    overflow: hidden;
+}
+
+body {
+    background-color: $recapp-surface;
+    font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    color: $recapp-ink;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+h1,
+h2,
+h3 {
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+button:not(:disabled) {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+:where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

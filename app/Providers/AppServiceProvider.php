@@ -11,6 +11,7 @@ use App\Contracts\SpacedRetrievalStrategyInterface;
 use App\Contracts\SystemParameterContract;
 use App\Services\Admin\SystemParameterService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
 
@@ -34,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading($shouldBeStrict);
         Model::preventSilentlyDiscardingAttributes($shouldBeStrict);
         Model::preventAccessingMissingAttributes($shouldBeStrict);
+
+        Blade::directive('script', static fn (): string => "<?php \$__env->startPush('scripts'); ?><script>");
+        Blade::directive('endscript', static fn (): string => '</script><?php $__env->stopPush(); ?>');
     }
 
     /**
