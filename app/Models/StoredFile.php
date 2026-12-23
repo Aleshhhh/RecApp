@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Contracts\DTO\StoredFileData;
+use App\Enums\FileFormat;
+use Carbon\CarbonImmutable;
+use Database\Factories\StoredFileFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property int|null $uploader_id
+ * @property string $disk
+ * @property string $storage_path
+ * @property string $original_name
+ * @property string $mime_type
+ * @property FileFormat $format
+ * @property int $size_bytes
+ * @property int|null $page_count
+ * @property string|null $sha256_hash
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+#[Fillable([
+    'uuid',
+    'uploader_id',
+    'disk',
+    'storage_path',
+    'original_name',
+    'mime_type',
+    'format',
+    'size_bytes',
+    'page_count',
+    'sha256_hash',
+])]
+class StoredFile extends Model
+{
+    /** @use HasFactory<StoredFileFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'uploader_id' => 'integer',
+            'format' => FileFormat::class,
+            'size_bytes' => 'integer',
+            'page_count' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploader_id');
+    }
+
+    /**
+     * @return HasOne<Material, $this>
+     */
+    public function material(): HasOne
+    {
+        return $this->hasOne(Material::class);
+    }
+
+    public function toDto(): StoredFileData
+    {
+        return new StoredFileData(
+            uuid: $this->uuid,
+            storagePath: $this->storage_path,
+            originalName: $this->original_name,
+            mimeType: $this->mime_type,
+            format: $this->format,
+            sizeBytes: $this->size_bytes,
+            disk: $this->disk,
+        );
+    }
+
+    /**
+     * @param  Builder<StoredFile>  $query
+     */
+    #[Scope]
+    protected function ofFormat(Builder $query, FileFormat $format): void
+    {
+        $query->where('format', $format->value);
+    }
+
+    /**
+     * @param  Builder<StoredFile>  $query
+     */
+    #[Scope]
+    protected function uploadedBy(Builder $query, int $userId): void
+    {
+        $query->where('uploader_id', $userId);
+    }
+}

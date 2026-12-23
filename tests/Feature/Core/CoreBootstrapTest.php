@@ -16,6 +16,7 @@ use App\Events\ThreadCreated;
 use App\Events\UserLoggedIn;
 use App\Services\Admin\SystemParameterService;
 use App\Services\Materials\EnrollmentService;
+use App\Services\Materials\SiloFileStorageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -66,13 +67,18 @@ test('EnrollmentCheckerContract resolves to concrete EnrollmentService', functio
         ->toBeInstanceOf(EnrollmentService::class);
 });
 
+test('FileStorageContract resolves to concrete SiloFileStorageService', function (): void {
+    expect(app()->bound(FileStorageContract::class))->toBeTrue();
+    expect(app()->make(FileStorageContract::class))
+        ->toBeInstanceOf(SiloFileStorageService::class);
+});
+
 test('pending Fase 1 contract bindings fail fast with LogicException until their track lands', function (string $contract): void {
     expect(app()->bound($contract))->toBeTrue();
 
     expect(fn () => app()->make($contract))
         ->toThrow(LogicException::class);
 })->with([
-    FileStorageContract::class,
     QuizGeneratorInterface::class,
     SpacedRetrievalStrategyInterface::class,
 ]);
