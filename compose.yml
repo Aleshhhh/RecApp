@@ -4,6 +4,9 @@ services:
       context: .
       dockerfile: docker/php/Dockerfile
       target: dev
+      args:
+        WWWUSER: ${WWWUSER:-1000}
+        WWWGROUP: ${WWWGROUP:-1000}
     container_name: recapp-app
     working_dir: /var/www/html
     volumes:
@@ -36,6 +39,9 @@ services:
       context: .
       dockerfile: docker/php/Dockerfile
       target: dev
+      args:
+        WWWUSER: ${WWWUSER:-1000}
+        WWWGROUP: ${WWWGROUP:-1000}
     container_name: recapp-queue
     working_dir: /var/www/html
     command: php artisan queue:work --tries=1 --timeout=90
@@ -60,6 +66,7 @@ services:
       - "${FORWARD_DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/01-init-test-db.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-recapp} -d ${DB_DATABASE:-recapp}"]
       interval: 5s
@@ -81,9 +88,9 @@ services:
     networks:
       - recapp-net
 
-  # Silo (fork S3-compatibile di MinIO) — sostituire tag immagine se usate un registry interno
+  # Silo (fork community S3-compatibile di MinIO mantenuto da Pigsty)
   silo:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: recapp-silo
     command: server /data --console-address ":9001"
     environment:
@@ -103,7 +110,7 @@ services:
       - recapp-net
 
   silo-init:
-    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    image: pgsty/mc:latest
     depends_on:
       silo:
         condition: service_healthy
