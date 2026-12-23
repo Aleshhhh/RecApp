@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminUserSeeder::class,
             SystemParameterSeeder::class,
+            BadgeSeeder::class,
         ]);
     }
 }
