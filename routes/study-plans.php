@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Frontend\PrototypeController;
+use App\Http\Controllers\StudyPlans\DashboardController;
 use App\Http\Controllers\StudyPlans\QuizController;
 use App\Http\Controllers\StudyPlans\StudyPlanController;
 use App\Http\Controllers\StudyPlans\StudyPlanPlayerController;
@@ -13,15 +13,15 @@ use Illuminate\Support\Facades\Route;
 | Study Plans Routes (Track C)
 |--------------------------------------------------------------------------
 |
-| Study plan CRUD, import/clone, PDF viewer progress, sequential unlock,
-| quizzes, spaced retrieval scheduling, and question reports.
+| Learning dashboard, study plan CRUD, import/clone, PDF viewer progress,
+| sequential unlock, quizzes, spaced retrieval scheduling, and question reports.
 |
 */
 
-Route::get('/dashboard', [PrototypeController::class, 'dashboard'])->name('dashboard');
 Route::redirect('/plans', '/subjects')->name('study-plans.index');
 
 Route::middleware('auth')->group(static function (): void {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/plans/create', [StudyPlanController::class, 'create'])->name('study-plans.create');
     Route::post('/plans/create', [StudyPlanController::class, 'store'])
         ->middleware('honeypot')
