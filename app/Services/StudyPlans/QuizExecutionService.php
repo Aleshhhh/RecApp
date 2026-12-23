@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\StudyPlans;
+
+use App\Contracts\SpacedRetrievalStrategyInterface;
+use App\Enums\QuestionType;
+use App\Events\QuizCompleted;
+use App\Models\Question;
+use App\Models\QuestionReport;
+use App\Models\QuizAttempt;
+use App\Models\StudyPlan;
+use App\Models\StudyPlanItem;
+use App\Models\StudyPlanItemState;
+use App\Models\StudyPlanProgress;
+use App\Models\SystemEventLog;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
+
+final class QuizExecutionService
+{
+    public function __construct(
+        private readonly StudyProgressService $progressService,
+        private readonly SpacedRetrievalStrategyInterface $spacedRetrieval,
+    ) {}
+
+    /**
+     * Evaluate MCQ and self-verified open-ended answers, persist QuizAttempt,
+     * recalculate Spaced Retrieval next_review_date & plan average score, and dispatch QuizCompleted.
+     *
+     * @param  array<int|string, mixed>  $rawAnswers
+     * @return array{
+     *     attempt: QuizAttempt,
+     *     next_review_date: CarbonImmutable|null,
+     *     results: list<array{
+     *         question_id: int,
+     *         type: string,
+     *         submitted: string,
+     *         correct_answer: string,
+     *         is_correct: bool,
+     *         explanation: string|null
+     *     }>
+     * }
+     */
+    public function submitAttempt(User $student, StudyPlan $plan, StudyPlanItem $item, array $rawAnswers): array
+    {
+        $state = $this->progressService->assertItemAccessible($student, $plan, $item);
+
+        $item->loadMissing('quiz.questions');
+        $quiz = $item->quiz;
+
+        if ($quiz === null || $quiz->questions->isEmpty()) {
+            abort(404, 'Nessun quiz disponibile per questo passaggio.');
+        }
+
+        $totalQuestions = $quiz->questions->count();
+        $correctAnswers = 0;
+        $results = [];
+
+        foreach ($quiz->questions as $question) {
+            $submittedRaw = $rawAnswers[$question->id] ?? $rawAnswers[(string) $question->id] ?? null;
+
+            [$submittedText, $isCorrect] = $this->evaluateQuestion($question, $submittedRaw);
+
+            if ($isCorrect) {
+                $correctAnswers++;
+            }
+
+            $results[] = [
+                'question_id' => $question->id,
+                'type' => $question->type->value,
+                'submitted' => $submittedText,
+                'correct_answer' => $question->correct_answer,
+                'is_correct' => $isCorrect,
+                'explanation' => $question->explanation,
+            ];
+        }
+
+        $scorePercentage = round(($correctAnswers / $totalQuestions) * 100, 2);
+        $passed = $this->spacedRetrieval->isPassingScore($scorePercentage, $quiz->pass_threshold_percent);
+        $completedAt = new DateTimeImmutable;
+
+        $persisted = DB::transaction(function () use (
+            $student,
+            $plan,
+            $quiz,
+            $state,
+            $totalQuestions,
+            $correctAnswers,
+            $scorePercentage,
+            $passed,
+            $results,
+            $completedAt,
+        ): array {
+            $attempt = QuizAttempt::query()->create([
+                'quiz_id' => $quiz->id,
+                'user_id' => $student->id,
+                'total_questions' => $totalQuestions,
+                'correct_answers' => $correctAnswers,
+                'score_percentage' => $scorePercentage,
+                'passed' => $passed,
+                'answers' => $results,
+                'completed_at' => $completedAt,
+            ]);
+
+            $lockedState = StudyPlanItemState::query()
+                ->whereKey($state->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $newConsecutivePasses = $passed ? ($lockedState->consecutive_quiz_passes + 1) : 0;
+            $nextReviewDate = null;
+
+            if ($plan->spaced_retrieval_enabled) {
+                $calculatedDate = $this->spacedRetrieval->calculateNextReviewDate(
+                    scorePercentage: $scorePercentage,
+                    consecutivePasses: $newConsecutivePasses,
+                    completedAt: $completedAt,
+                    passThreshold: $quiz->pass_threshold_percent,
+                );
+                $nextReviewDate = CarbonImmutable::instance($calculatedDate);
+            }
+
+            $lockedState->update([
+                'consecutive_quiz_passes' => $newConsecutivePasses,
+                'next_review_date' => $nextReviewDate,
+            ]);
+
+            $this->recalculateAverageQuizScore($lockedState->study_plan_progress_id, $plan->id, $student->id);
+
+            return [
+                'attempt' => $attempt,
+                'next_review_date' => $nextReviewDate,
+            ];
+        });
+
+        QuizCompleted::dispatch(
+            $student->id,
+            $plan->id,
+            $quiz->id,
+            $persisted['attempt']->id,
+            $scorePercentage,
+            $passed,
+            $completedAt,
+        );
+
+        return [
+            'attempt' => $persisted['attempt'],
+            'next_review_date' => $persisted['next_review_date'],
+            'results' => $results,
+        ];
+    }
+
+    public function reportQuestion(User $student, StudyPlan $plan, Question $question, string $reason, ?string $details = null): QuestionReport
+    {
+        $question->loadMissing('quiz.studyPlanItem');
+
+        if ($question->quiz?->studyPlanItem?->study_plan_id !== $plan->id) {
+            abort(404, 'Domanda non appartenente a questo piano di studio.');
+        }
+
+        return DB::transaction(function () use ($student, $plan, $question, $reason, $details): QuestionReport {
+            $report = QuestionReport::query()->create([
+                'question_id' => $question->id,
+                'reporter_id' => $student->id,
+                'reason' => trim($reason),
+                'details' => $details !== null && trim($details) !== '' ? trim($details) : null,
+                'status' => 'open',
+            ]);
+
+            SystemEventLog::query()->create([
+                'actor_user_id' => $student->id,
+                'event_type' => 'study_plans.question_reported',
+                'level' => 'warning',
+                'description' => sprintf('Segnalazione inviata sulla domanda #%d del piano #%d.', $question->id, $plan->id),
+                'context' => [
+                    'question_report_id' => $report->id,
+                    'question_id' => $question->id,
+                    'study_plan_id' => $plan->id,
+                    'reason' => $report->reason,
+                ],
+            ]);
+
+            return $report;
+        });
+    }
+
+    /**
+     * @return array{0: string, 1: bool}
+     */
+    private function evaluateQuestion(Question $question, mixed $submittedRaw): array
+    {
+        if ($question->type === QuestionType::OpenEnded) {
+            if (is_array($submittedRaw)) {
+                $response = isset($submittedRaw['response']) && is_string($submittedRaw['response'])
+                    ? trim($submittedRaw['response'])
+                    : '';
+                $selfVerified = filter_var(
+                    $submittedRaw['self_verified_correct'] ?? false,
+                    FILTER_VALIDATE_BOOLEAN,
+                );
+
+                return [$response, $selfVerified];
+            }
+
+            return [is_string($submittedRaw) ? trim($submittedRaw) : '', false];
+        }
+
+        $submitted = is_string($submittedRaw) ? trim($submittedRaw) : '';
+        $isCorrect = $submitted !== ''
+            && mb_strtolower($submitted) === mb_strtolower(trim($question->correct_answer));
+
+        return [$submitted, $isCorrect];
+    }
+
+    private function recalculateAverageQuizScore(int $progressId, int $planId, int $userId): void
+    {
+        $bestScoresByQuiz = QuizAttempt::query()
+            ->selectRaw('quiz_id, MAX(score_percentage) as best_score')
+            ->where('user_id', $userId)
+            ->whereHas('quiz.studyPlanItem', static fn ($q) => $q->where('study_plan_id', $planId))
+            ->groupBy('quiz_id')
+            ->pluck('best_score')
+            ->all();
+
+        $average = null;
+
+        if ($bestScoresByQuiz !== []) {
+            $numericScores = array_map(static fn (mixed $v): float => (float) $v, $bestScoresByQuiz);
+            $average = round(array_sum($numericScores) / count($numericScores), 2);
+        }
+
+        StudyPlanProgress::query()
+            ->whereKey($progressId)
+            ->update([
+                'average_quiz_score' => $average,
+                'last_activity_at' => now(),
+            ]);
+    }
+}

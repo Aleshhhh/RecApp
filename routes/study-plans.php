@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Frontend\PrototypeController;
+use App\Http\Controllers\StudyPlans\QuizController;
+use App\Http\Controllers\StudyPlans\StudyPlanController;
+use App\Http\Controllers\StudyPlans\StudyPlanPlayerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,12 +21,31 @@ use Illuminate\Support\Facades\Route;
 Route::get('/dashboard', [PrototypeController::class, 'dashboard'])->name('dashboard');
 Route::redirect('/plans', '/subjects')->name('study-plans.index');
 
-Route::get('/plans/create', [PrototypeController::class, 'planCreate'])->name('study-plans.create');
-Route::post('/plans/create', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
-    ->name('study-plans.store');
+Route::middleware('auth')->group(static function (): void {
+    Route::get('/plans/create', [StudyPlanController::class, 'create'])->name('study-plans.create');
+    Route::post('/plans/create', [StudyPlanController::class, 'store'])
+        ->middleware('honeypot')
+        ->name('study-plans.store');
+    Route::get('/plans/{studyPlan}', [StudyPlanPlayerController::class, 'show'])->name('study-plans.show');
+    Route::patch('/plans/{studyPlan}', [StudyPlanController::class, 'update'])
+        ->middleware('honeypot')
+        ->name('study-plans.update');
+    Route::delete('/plans/{studyPlan}', [StudyPlanController::class, 'destroy'])
+        ->name('study-plans.destroy');
+    Route::post('/plans/{studyPlan}/clone', [StudyPlanController::class, 'clone'])
+        ->middleware('honeypot')
+        ->name('study-plans.clone');
 
-Route::get('/plans/{id}', [PrototypeController::class, 'planShow'])->name('study-plans.show');
-Route::post('/plans/{id}/complete', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
-    ->name('study-plans.complete');
+    Route::get('/plans/{studyPlan}/items/{item}/pdf-url', [StudyPlanPlayerController::class, 'pdfUrl'])
+        ->name('study-plans.items.pdf-url');
+    Route::post('/plans/{studyPlan}/items/{item}/page', [StudyPlanPlayerController::class, 'updatePage'])
+        ->name('study-plans.items.page');
+    Route::post('/plans/{studyPlan}/items/{item}/complete', [StudyPlanPlayerController::class, 'completeItem'])
+        ->name('study-plans.items.complete');
+
+    Route::post('/plans/{studyPlan}/items/{item}/quiz/submit', [QuizController::class, 'submit'])
+        ->name('study-plans.quiz.submit');
+    Route::post('/plans/{studyPlan}/questions/{question}/report', [QuizController::class, 'report'])
+        ->middleware('throttle:study-plans.report')
+        ->name('study-plans.questions.report');
+});
