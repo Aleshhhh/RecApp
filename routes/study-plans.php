@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Frontend\PrototypeController;
 use App\Http\Controllers\StudyPlans\StudyPlanController;
+use App\Http\Controllers\StudyPlans\StudyPlanPlayerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,6 +25,7 @@ Route::middleware('auth')->group(static function (): void {
     Route::post('/plans/create', [StudyPlanController::class, 'store'])
         ->middleware('honeypot')
         ->name('study-plans.store');
+    Route::get('/plans/{studyPlan}', [StudyPlanPlayerController::class, 'show'])->name('study-plans.show');
     Route::patch('/plans/{studyPlan}', [StudyPlanController::class, 'update'])
         ->middleware('honeypot')
         ->name('study-plans.update');
@@ -32,9 +34,11 @@ Route::middleware('auth')->group(static function (): void {
     Route::post('/plans/{studyPlan}/clone', [StudyPlanController::class, 'clone'])
         ->middleware('honeypot')
         ->name('study-plans.clone');
-});
 
-Route::get('/plans/{id}', [PrototypeController::class, 'planShow'])->name('study-plans.show');
-Route::post('/plans/{id}/complete', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
-    ->name('study-plans.complete');
+    Route::get('/plans/{studyPlan}/items/{item}/pdf-url', [StudyPlanPlayerController::class, 'pdfUrl'])
+        ->name('study-plans.items.pdf-url');
+    Route::post('/plans/{studyPlan}/items/{item}/page', [StudyPlanPlayerController::class, 'updatePage'])
+        ->name('study-plans.items.page');
+    Route::post('/plans/{studyPlan}/items/{item}/complete', [StudyPlanPlayerController::class, 'completeItem'])
+        ->name('study-plans.items.complete');
+});
