@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Frontend\PrototypeController;
+use App\Http\Controllers\StudyPlans\QuizController;
 use App\Http\Controllers\StudyPlans\StudyPlanController;
 use App\Http\Controllers\StudyPlans\StudyPlanPlayerController;
 use Illuminate\Support\Facades\Route;
@@ -41,4 +42,10 @@ Route::middleware('auth')->group(static function (): void {
         ->name('study-plans.items.page');
     Route::post('/plans/{studyPlan}/items/{item}/complete', [StudyPlanPlayerController::class, 'completeItem'])
         ->name('study-plans.items.complete');
+
+    Route::post('/plans/{studyPlan}/items/{item}/quiz/submit', [QuizController::class, 'submit'])
+        ->name('study-plans.quiz.submit');
+    Route::post('/plans/{studyPlan}/questions/{question}/report', [QuizController::class, 'report'])
+        ->middleware('throttle:study-plans.report')
+        ->name('study-plans.questions.report');
 });

@@ -195,15 +195,77 @@
                             </form>
                         </div>
 
-                        @if ($activeItem->quiz !== null)
-                            <div class="mt-2 rounded-xl border border-line bg-surface p-4">
-                                <h3 class="font-display text-lg font-extrabold">{{ $activeItem->quiz->title }}</h3>
-                                @if ($activeItem->quiz->description)
-                                    <p class="mt-1 text-sm text-muted">{{ $activeItem->quiz->description }}</p>
-                                @endif
-                                <p class="mt-2 text-xs text-muted">
-                                    {{ $activeItem->quiz->questions->count() }} domande disponibili per la verifica.
-                                </p>
+                        @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
+                            <div class="mt-2 grid gap-4 rounded-xl border border-line bg-surface p-4">
+                                <div>
+                                    <h3 class="font-display text-lg font-extrabold">{{ $activeItem->quiz->title }}</h3>
+                                    @if ($activeItem->quiz->description)
+                                        <p class="mt-1 text-sm text-muted">{{ $activeItem->quiz->description }}</p>
+                                    @endif
+                                </div>
+
+                                <form method="POST" action="{{ route('study-plans.quiz.submit', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}" class="grid gap-4">
+                                    @csrf
+                                    @foreach ($activeItem->quiz->questions as $question)
+                                        <div class="grid gap-2 rounded-xl border border-line bg-white p-4">
+                                            <p class="font-bold text-ink">{{ $question->position }}. {{ $question->prompt }}</p>
+
+                                            @if ($question->isMultipleChoice() && is_array($question->options))
+                                                <div class="grid gap-1.5">
+                                                    @foreach ($question->options as $option)
+                                                        <label class="flex items-center gap-2 text-sm">
+                                                            <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option }}" required>
+                                                            <span>{{ $option }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <div x-data="{ showReference: false }" class="grid gap-2">
+                                                    <textarea
+                                                        name="answers[{{ $question->id }}][response]"
+                                                        rows="3"
+                                                        required
+                                                        placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione..."
+                                                        class="w-full rounded-lg border border-line bg-white p-2.5 text-sm"
+                                                    ></textarea>
+                                                    <div class="flex flex-wrap items-center gap-3">
+                                                        <button type="button" x-on:click="showReference = !showReference" class="text-xs font-bold text-brand hover:underline">
+                                                            Mostra soluzione di riferimento
+                                                        </button>
+                                                        <label class="flex items-center gap-2 text-xs font-bold">
+                                                            <input type="hidden" name="answers[{{ $question->id }}][self_verified_correct]" value="0">
+                                                            <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1">
+                                                            Auto-verifica: la mia risposta è corretta
+                                                        </label>
+                                                    </div>
+                                                    <p x-show="showReference" x-cloak class="rounded-lg bg-surface p-2.5 text-xs text-muted">
+                                                        <strong>Soluzione:</strong> {{ $question->correct_answer }}
+                                                    </p>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+
+                                    <div>
+                                        <x-ui.button type="submit" variant="primary">
+                                            Invia risposte quiz
+                                        </x-ui.button>
+                                    </div>
+                                </form>
+
+                                <details class="text-xs text-muted">
+                                    <summary class="cursor-pointer font-bold text-ink">Segnala un errore in una domanda</summary>
+                                    <div class="mt-2 grid gap-2">
+                                        @foreach ($activeItem->quiz->questions as $question)
+                                            <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white p-2.5">
+                                                @csrf
+                                                <span class="font-bold text-ink">Domanda #{{ $question->position }}:</span>
+                                                <input type="text" name="reason" required maxlength="120" placeholder="Motivo (es. risposta errata)" class="min-h-9 flex-1 rounded-lg border border-line px-2.5 py-1 text-xs">
+                                                <x-ui.button type="submit" variant="secondary">Segnala</x-ui.button>
+                                            </form>
+                                        @endforeach
+                                    </div>
+                                </details>
                             </div>
                         @endif
                     </div>

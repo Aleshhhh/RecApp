@@ -60,6 +60,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('identity.register', static function (Request $request): Limit {
             return Limit::perMinute(10)->by((string) $request->ip());
         });
+
+        RateLimiter::for('study-plans.report', static function (Request $request): Limit {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.(string) $request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
     }
 
     /**
