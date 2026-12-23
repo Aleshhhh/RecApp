@@ -38,7 +38,7 @@
 - **Mai modificare una migration già mergiata su `main`.**
 
 ## 5. Testing (Pest) & Analisi Statica (Cross-Platform)
-- Ogni PR deve superare `node scripts/dev.mjs check`, che esegue dentro Docker:
+- Ogni push su `track/*` deve superare `node scripts/dev.mjs check`, che esegue dentro Docker:
   1. `node scripts/dev.mjs lint` → Laravel Pint (preset `laravel`) con 0 errori.
   2. `node scripts/dev.mjs stan` → PHPStan + Larastan (livello minimo **5**, target **6**).
   3. `node scripts/dev.mjs test` → Pest con 100% test verdi.
@@ -50,6 +50,7 @@
 
 ## 6. Convenzioni Git & Cross-OS (Linux + Windows)
 - Fine riga obbligatoriamente **LF** (imposto da `.gitattributes` e `.editorconfig`). Su Windows impostare `git config --global core.autocrlf input`.
-- Branch: `feat/<area>/<descrizione-breve>`, `fix/<area>/<descrizione-breve>`, `chore/<descrizione>`.
+- **4 Branch fissi permanenti:** `track/identity-admin`, `track/materials`, `track/study-plans`, `track/community-gamification`. Non creare branch nuovi per ogni task.
+- **Auto-merge:** il push su un branch `track/*` attiva GitHub Actions; se tutti i check (`Pint`, `PHPStan`, `Pest`) sono verdi, il workflow fa automaticamente il merge su `main` e aggiorna l'immagine su GHCR.
+- **Allineamento:** prima di iniziare ogni nuovo step, eseguire `git fetch origin && git merge origin/main`.
 - Commit (Conventional Commits): `feat(materials): add S3 upload validation and daily quota check`.
-- PR piccole e focalizzate su un solo task della `ROADMAP.md`.
