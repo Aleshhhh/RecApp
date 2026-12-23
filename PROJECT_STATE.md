@@ -22,7 +22,7 @@
 | F1-B1 | Fase 1 — Core Domain | Track B (`Materials` Corsi) | Completato | Riccardo | track/materials | 2026-12-23 21:15:18 |
 | F1-B2 | Fase 1 — Core Domain | Track B (`Materials` File) | Completato | Riccardo | track/materials | 2026-12-23 21:17:00 |
 | F1-B3 | Fase 1 — Core Domain | Track B (`Materials` Silo) | Completato | Riccardo | track/materials | 2026-12-23 21:18:45 |
-| F1-C1 | Fase 1 — Core Domain | Track C (`StudyPlans`) | In lavorazione | aleh | track/study-plans | 2026-12-23 21:12:29 |
+| F1-C1 | Fase 1 — Core Domain | Track C (`StudyPlans`) | Completato | aleh | track/study-plans | 2026-12-23 21:14:06 |
 | F1-C2 | Fase 1 — Core Domain | Track C (`Quiz`) | Da iniziare | - | - | - |
 | F1-C3 | Fase 1 — Core Domain | Track C (`SpacedRetrieval`) | Da iniziare | - | - | - |
 | F1-D1 | Fase 1 — Core Domain | Track D (`Community`) | Da iniziare | - | - | - |
