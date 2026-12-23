@@ -13,7 +13,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | F0.1 | Fase 0 — Fondamenta | Infra / Docker | Completato | Antigravity | track/identity-admin | 2026-12-23 18:45:23 |
 | F0.2 | Fase 0 — Fondamenta | Laravel 13 & Rotte | Completato | Antigravity | track/identity-admin | 2026-12-23 18:49:18 |
-| F0.3 | Fase 0 — Fondamenta | Core Contracts & Events | In lavorazione | Antigravity | track/identity-admin | 2026-12-23 18:49:21 |
+| F0.3 | Fase 0 — Fondamenta | Core Contracts & Events | Completato | Antigravity | track/identity-admin | 2026-12-23 18:51:57 |
 | F0.4 | Fase 0 — Fondamenta | CI/CD GitHub Actions | Da iniziare | - | - | - |
 | F0.5 | Fase 0 — Fondamenta | ADR Iniziali | Da iniziare | - | - | - |
 | F1-A1 | Fase 1 — Core Domain | Track A (`Identity`) | Da iniziare | - | - | - |
