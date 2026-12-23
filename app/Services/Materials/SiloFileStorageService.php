@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Materials;
+
+use App\Contracts\DTO\StoredFileData;
+use App\Contracts\FileStorageContract;
+use App\Contracts\SystemParameterContract;
+use App\Enums\FileFormat;
+use App\Models\StoredFile;
+use finfo;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use RuntimeException;
+use ZipArchive;
+
+final class SiloFileStorageService implements FileStorageContract
+{
+    private const string PDF_MAGIC = '%PDF-';
+
+    private const string PNG_MAGIC = "\x89PNG\r\n\x1A\n";
+
+    private const string JPG_MAGIC = "\xFF\xD8\xFF";
+
+    private const string ZIP_MAGIC = "PK\x03\x04";
+
+    public function __construct(
+        private readonly SystemParameterContract $parameters,
+        private readonly string $disk = 's3',
+    ) {}
+
+    public function store(UploadedFile $file, int $uploaderId, string $directory = 'materials'): StoredFileData
+    {
+        $this->assertDailyQuotaAvailable($uploaderId);
+        $sizeBytes = $this->assertValidUploadAndSize($file);
+        $format = $this->resolveAndValidateFormat($file);
+        $canonicalMime = $this->assertRealMimeAndMagicBytes($file, $format);
+
+        $uuid = (string) Str::uuid();
+        $cleanDirectory = trim(str_replace(['\\', '..'], ['/', ''], $directory), '/');
+        if ($cleanDirectory === '') {
+            $cleanDirectory = 'materials';
+        }
+
+        $storagePath = sprintf('%s/%s.%s', $cleanDirectory, $uuid, $format->value);
+        $originalName = $this->sanitizeOriginalName($file->getClientOriginalName(), $format);
+
+        $realPath = $file->getRealPath();
+        if ($realPath === false) {
+            throw new RuntimeException('Impossibile leggere il percorso temporaneo del file caricato.');
+        }
+
+        $stream = fopen($realPath, 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('Impossibile aprire lo stream del file caricato.');
+        }
+
+        try {
+            $stored = Storage::disk($this->disk)->put($storagePath, $stream);
+        } finally {
+            fclose($stream);
+        }
+
+        if (! $stored) {
+            throw new RuntimeException(sprintf('Caricamento del file [%s] sullo storage [%s] non riuscito.', $storagePath, $this->disk));
+        }
+
+        return new StoredFileData(
+            uuid: $uuid,
+            storagePath: $storagePath,
+            originalName: $originalName,
+            mimeType: $canonicalMime,
+            format: $format,
+            sizeBytes: $sizeBytes,
+            disk: $this->disk,
+        );
+    }
+
+    public function temporaryUrl(string $storagePath, int $expirationMinutes = 15): string
+    {
+        if ($expirationMinutes < 1) {
+            throw new InvalidArgumentException('La durata di validità dell\'URL firmato deve essere almeno di 1 minuto.');
+        }
+
+        return Storage::disk($this->disk)->temporaryUrl($storagePath, now()->addMinutes($expirationMinutes));
+    }
+
+    public function delete(string $storagePath): void
+    {
+        Storage::disk($this->disk)->delete($storagePath);
+    }
+
+    public function exists(string $storagePath): bool
+    {
+        return Storage::disk($this->disk)->exists($storagePath);
+    }
+
+    private function assertDailyQuotaAvailable(int $uploaderId): void
+    {
+        $dailyQuota = $this->parameters->getInt('upload.daily_quota_per_student', 10);
+
+        $uploadedToday = StoredFile::query()
+            ->where('uploader_id', $uploaderId)
+            ->where('created_at', '>=', now()->startOfDay())
+            ->count();
+
+        if ($uploadedToday >= $dailyQuota) {
+            throw ValidationException::withMessages([
+                'file' => sprintf('Hai raggiunto la quota giornaliera massima di %d file caricabili.', $dailyQuota),
+            ]);
+        }
+    }
+
+    private function assertValidUploadAndSize(UploadedFile $file): int
+    {
+        if (! $file->isValid()) {
+            throw ValidationException::withMessages([
+                'file' => 'Il file caricato non è valido o il trasferimento è stato interrotto.',
+            ]);
+        }
+
+        $sizeBytes = $file->getSize();
+        if (! is_int($sizeBytes) || $sizeBytes <= 0) {
+            throw ValidationException::withMessages([
+                'file' => 'Il file caricato è vuoto o la dimensione non è determinabile.',
+            ]);
+        }
+
+        $maxSizeMb = $this->parameters->getInt('upload.max_file_size_mb', 100);
+        $maxSizeBytes = $maxSizeMb * 1024 * 1024;
+
+        if ($sizeBytes > $maxSizeBytes) {
+            throw ValidationException::withMessages([
+                'file' => sprintf('Il file supera la dimensione massima consentita di %d MB.', $maxSizeMb),
+            ]);
+        }
+
+        return $sizeBytes;
+    }
+
+    private function resolveAndValidateFormat(UploadedFile $file): FileFormat
+    {
+        $extension = $file->getClientOriginalExtension();
+        $format = FileFormat::fromExtension($extension);
+
+        if ($format === null) {
+            throw ValidationException::withMessages([
+                'file' => 'Formato file non supportato. Formati ammessi: PDF, DOCX, PPTX, PNG, JPG.',
+            ]);
+        }
+
+        return $format;
+    }
+
+    private function assertRealMimeAndMagicBytes(UploadedFile $file, FileFormat $format): string
+    {
+        $realPath = $file->getRealPath();
+        if ($realPath === false) {
+            throw ValidationException::withMessages([
+                'file' => 'Impossibile ispezionare il contenuto del file caricato.',
+            ]);
+        }
+
+        $header = file_get_contents($realPath, false, null, 0, 16);
+        if ($header === false || $header === '') {
+            throw ValidationException::withMessages([
+                'file' => 'Impossibile leggere la firma binaria del file caricato.',
+            ]);
+        }
+
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $detectedMime = $finfo->file($realPath);
+        if (! is_string($detectedMime) || $detectedMime === '') {
+            throw ValidationException::withMessages([
+                'file' => 'Impossibile determinare il MIME type reale del file.',
+            ]);
+        }
+
+        $allowedMimes = $format->allowedMimeTypes();
+
+        $valid = match ($format) {
+            FileFormat::Pdf => str_starts_with($header, self::PDF_MAGIC) && in_array($detectedMime, $allowedMimes, true),
+            FileFormat::Png => str_starts_with($header, self::PNG_MAGIC) && in_array($detectedMime, $allowedMimes, true),
+            FileFormat::Jpg => str_starts_with($header, self::JPG_MAGIC) && in_array($detectedMime, $allowedMimes, true),
+            FileFormat::Docx => str_starts_with($header, self::ZIP_MAGIC)
+                && (in_array($detectedMime, $allowedMimes, true) || $detectedMime === 'application/zip')
+                && $this->zipContainsEntry($realPath, 'word/document.xml'),
+            FileFormat::Pptx => str_starts_with($header, self::ZIP_MAGIC)
+                && (in_array($detectedMime, $allowedMimes, true) || $detectedMime === 'application/zip')
+                && $this->zipContainsEntry($realPath, 'ppt/presentation.xml'),
+        };
+
+        if (! $valid) {
+            throw ValidationException::withMessages([
+                'file' => sprintf('Il contenuto reale del file non corrisponde al formato dichiarato (%s).', $format->label()),
+            ]);
+        }
+
+        return $allowedMimes[0];
+    }
+
+    private function zipContainsEntry(string $path, string $entryName): bool
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path) !== true) {
+            return false;
+        }
+
+        try {
+            return $zip->locateName($entryName) !== false;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private function sanitizeOriginalName(string $rawName, FileFormat $format): string
+    {
+        $normalized = str_replace('\\', '/', $rawName);
+        $base = basename($normalized);
+        $withoutControl = preg_replace('/[\x00-\x1F\x7F]+/', '', $base) ?? '';
+        $withoutUnsafe = preg_replace('/[^A-Za-z0-9À-ÖØ-öø-ÿ._ -]+/u', '_', $withoutControl) ?? '';
+        $collapsed = trim(preg_replace('/\s+/', ' ', $withoutUnsafe) ?? '');
+
+        if ($collapsed === '' || $collapsed === '.' || $collapsed === '..') {
+            return 'materiale.'.$format->value;
+        }
+
+        return mb_substr($collapsed, 0, 255);
+    }
+}

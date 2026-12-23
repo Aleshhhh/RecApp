@@ -11,6 +11,7 @@ use App\Contracts\SpacedRetrievalStrategyInterface;
 use App\Contracts\SystemParameterContract;
 use App\Services\Admin\SystemParameterService;
 use App\Services\Materials\EnrollmentService;
+use App\Services\Materials\SiloFileStorageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
@@ -48,9 +49,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(SystemParameterContract::class, SystemParameterService::class);
         $this->app->singleton(EnrollmentCheckerContract::class, EnrollmentService::class);
+        $this->app->singleton(FileStorageContract::class, SiloFileStorageService::class);
 
         $unimplemented = [
-            FileStorageContract::class => 'App\Services\Materials\SiloFileStorageService (Fase 1 - Track B)',
             QuizGeneratorInterface::class => 'App\Services\StudyPlans\ManualQuizGenerator (Fase 1 - Track C)',
             SpacedRetrievalStrategyInterface::class => 'App\Services\StudyPlans\SpacedRetrievalService (Fase 1 - Track C)',
         ];
