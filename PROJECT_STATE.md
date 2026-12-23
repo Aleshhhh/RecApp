@@ -27,7 +27,7 @@
 | F1-C3 | Fase 1 — Core Domain | Track C (`SpacedRetrieval`) | Completato | aleh | track/study-plans | 2026-12-23 21:17:16 |
 | F1-D1 | Fase 1 — Core Domain | Track D (`Community`) | Completato | aleh | track/community-gamification | 2026-12-23 21:57:05 |
 | F1-D2 | Fase 1 — Core Domain | Track D (`Gamification`) | Completato | aleh | track/community-gamification | 2026-12-23 21:58:17 |
-| F1-D3 | Fase 1 — Core Domain | Track D (`GamificationEngine`) | Da iniziare | - | - | - |
+| F1-D3 | Fase 1 — Core Domain | Track D (`GamificationEngine`) | In lavorazione | aleh | track/community-gamification | 2026-12-23 21:58:26 |
 | F2-A1 | Fase 2 — Logica & Blade | Track A (`Identity` Reg) | Completato | aleh | track/identity-admin | 2026-12-23 20:58:37 |
 | F2-A2 | Fase 2 — Logica & Blade | Track A (`Identity` Auth) | Completato | aleh | track/identity-admin | 2026-12-23 20:59:51 |
 | F2-A3 | Fase 2 — Logica & Blade | Track A (`Admin` & GDPR) | Completato | aleh | track/identity-admin | 2026-12-23 21:03:45 |
