@@ -15,7 +15,14 @@ WORKDIR /var/www/html
 
 # --- Development ---
 FROM base AS dev
-RUN apk add --no-cache git unzip nodejs npm
+ARG WWWUSER=1000
+ARG WWWGROUP=1000
+RUN apk add --no-cache git unzip nodejs npm shadow \
+    && groupmod -o -g "${WWWGROUP}" www-data \
+    && usermod -o -u "${WWWUSER}" -g "${WWWGROUP}" www-data \
+    && mkdir -p /home/www-data/.composer \
+    && chown -R www-data:www-data /home/www-data
+ENV HOME=/home/www-data
 COPY docker/php/php-dev.ini /usr/local/etc/php/conf.d/99-recapp.ini
 USER www-data
 
