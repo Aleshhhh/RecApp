@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Frontend\PrototypeController;
+use App\Http\Controllers\Identity\RegisterController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,9 +21,11 @@ Route::post('/login', [PrototypeController::class, 'handleDemoPost'])
     ->middleware('honeypot')
     ->name('identity.login.submit');
 
-Route::get('/register', [PrototypeController::class, 'register'])->name('identity.register');
-Route::post('/register', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
+Route::get('/register', [RegisterController::class, 'create'])
+    ->middleware('guest')
+    ->name('identity.register');
+Route::post('/register', [RegisterController::class, 'store'])
+    ->middleware(['guest', 'honeypot', 'throttle:identity.register'])
     ->name('identity.register.submit');
 
 Route::get('/reset-password', [PrototypeController::class, 'resetPassword'])->name('identity.reset-password');

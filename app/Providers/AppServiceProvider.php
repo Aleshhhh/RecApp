@@ -12,8 +12,11 @@ use App\Contracts\SystemParameterContract;
 use App\Services\Admin\SystemParameterService;
 use App\Services\Materials\EnrollmentService;
 use App\Services\Materials\SiloFileStorageService;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
 
@@ -40,6 +43,22 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::directive('script', static fn (): string => "<?php \$__env->startPush('scripts'); ?><script>");
         Blade::directive('endscript', static fn (): string => '</script><?php $__env->stopPush(); ?>');
+
+        $this->configureRateLimiters();
+    }
+
+    private function configureRateLimiters(): void
+    {
+        RateLimiter::for('identity.login', static function (Request $request): Limit {
+            $email = strtolower(trim((string) $request->input('email', '')));
+            $key = $email.'|'.(string) $request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
+
+        RateLimiter::for('identity.register', static function (Request $request): Limit {
+            return Limit::perMinute(10)->by((string) $request->ip());
+        });
     }
 
     /**
