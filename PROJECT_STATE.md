@@ -21,7 +21,7 @@
 | F1-A3 | Fase 1 — Core Domain | Track A (`Admin` Seeder) | Completato | aleh | track/identity-admin | 2026-12-23 19:21:56 |
 | F1-B1 | Fase 1 — Core Domain | Track B (`Materials` Corsi) | Completato | Riccardo | track/materials | 2026-12-23 21:15:18 |
 | F1-B2 | Fase 1 — Core Domain | Track B (`Materials` File) | Completato | Riccardo | track/materials | 2026-12-23 21:17:00 |
-| F1-B3 | Fase 1 — Core Domain | Track B (`Materials` Silo) | Da iniziare | - | - | - |
+| F1-B3 | Fase 1 — Core Domain | Track B (`Materials` Silo) | In lavorazione | Riccardo | track/materials | 2026-12-23 21:18:05 |
 | F1-C1 | Fase 1 — Core Domain | Track C (`StudyPlans`) | Da iniziare | - | - | - |
 | F1-C2 | Fase 1 — Core Domain | Track C (`Quiz`) | Da iniziare | - | - | - |
 | F1-C3 | Fase 1 — Core Domain | Track C (`SpacedRetrieval`) | Da iniziare | - | - | - |
