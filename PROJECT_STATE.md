@@ -36,7 +36,7 @@
 | F2-B3 | Fase 2 — Logica & Blade | Track B (`Materials` Ricerca) | Da iniziare | - | - | - |
 | F2-C1 | Fase 2 — Logica & Blade | Track C (`StudyPlans` CRUD) | Completato | aleh | track/study-plans | 2026-12-23 21:21:10 |
 | F2-C2 | Fase 2 — Logica & Blade | Track C (`StudyPlans` Viewer) | Completato | aleh | track/study-plans | 2026-12-23 21:22:53 |
-| F2-C3 | Fase 2 — Logica & Blade | Track C (`Quiz` & Report) | In lavorazione | aleh | track/study-plans | 2026-12-23 21:22:56 |
+| F2-C3 | Fase 2 — Logica & Blade | Track C (`Quiz` & Report) | Completato | aleh | track/study-plans | 2026-12-23 21:25:05 |
 | F2-D1 | Fase 2 — Logica & Blade | Track D (`Community` Forum) | Da iniziare | - | - | - |
 | F2-D2 | Fase 2 — Logica & Blade | Track D (`Community` Close) | Da iniziare | - | - | - |
 | F2-D3 | Fase 2 — Logica & Blade | Track D (`Gamification` UI) | Da iniziare | - | - | - |
