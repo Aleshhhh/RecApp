@@ -15,18 +15,17 @@
             @csrf
             <x-ui.honeypot />
             <x-ui.label title="Email universitaria">
-                <x-ui.input name="email" type="email" placeholder="nome.cognome@studenti.poliba.it" required value="{{ old('email') }}" autocomplete="username" />
+                <x-ui.input name="email" type="email" required value="{{ old('email') }}" autocomplete="username" />
                 <x-ui.field-error name="email" />
             </x-ui.label>
-            <p x-show="error" x-cloak role="alert" class="text-xs font-semibold text-danger" x-text="error"></p>
-            <x-ui.button type="submit" variant="primary" class="w-full">Invia richiesta</x-ui.button>
+            <p x-show="error" x-cloak role="alert" class="text-sm font-semibold text-red-700" x-text="error"></p>
+            <x-ui.button type="submit" variant="primary">Invia richiesta</x-ui.button>
         </form>
 
-        <p class="mt-5 border-t border-line pt-4 text-[13px]">
-            <a href="{{ route('identity.login') }}" class="font-medium text-accent hover:underline">
-                Torna al login
-            </a>
-        </p>
+        <a href="{{ route('identity.login') }}" class="mt-3 inline-flex min-h-11 items-center gap-2 justify-self-start font-bold text-brand hover:underline">
+            <x-ui.icon name="arrow-left" :size="16" />
+            Torna al login
+        </a>
     </div>
 @endsection
 

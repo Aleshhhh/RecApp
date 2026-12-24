@@ -5,13 +5,13 @@
 ])
 
 @php
-    $base = 'inline-flex min-h-10 sm:min-h-9 items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 disabled:opacity-50';
+    $base = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60';
     $classes = match ($variant) {
-        'secondary' => "{$base} border border-line-strong bg-panel text-ink hover:bg-surface-subtle",
-        'subtle' => "{$base} text-muted hover:bg-surface-subtle hover:text-ink",
-        'danger' => "{$base} bg-danger-solid text-white hover:bg-danger-solid-hover",
-        'icon' => 'inline-grid min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink',
-        default => "{$base} bg-brand text-brand-contrast hover:bg-brand-hover",
+        'secondary' => "{$base} border border-line bg-white text-ink hover:border-brand hover:text-brand",
+        'subtle' => "{$base} text-brand hover:bg-[#efedff]",
+        'danger' => "{$base} bg-red-700 text-white hover:bg-red-800",
+        'icon' => 'inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-[#eeeff8] hover:text-brand',
+        default => "{$base} bg-brand text-white hover:bg-[#3930ae]",
     };
 @endphp
 

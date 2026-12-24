@@ -13,44 +13,41 @@
 
     @stack('styles')
 </head>
-<body class="flex min-h-dvh flex-col bg-canvas font-sans text-sm text-ink antialiased" x-data>
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:font-medium focus:text-brand-contrast">
+<body class="min-h-dvh bg-surface font-sans text-sm text-ink antialiased" x-data>
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2 focus:font-bold focus:text-white focus:shadow-lg">
         Salta al contenuto principale
     </a>
 
-    <header class="border-b border-line bg-panel">
-        <div class="mx-auto flex h-[56px] max-w-5xl items-center justify-between px-4 sm:px-6">
-            <a href="{{ route('home') }}" class="inline-flex min-h-9 items-center rounded-md">
-                <x-ui.brand />
-            </a>
-            <div class="flex items-center gap-3">
-                <span class="hidden text-xs text-muted sm:inline">Politecnico di Bari</span>
-                <button
-                    type="button"
-                    class="inline-grid size-8 place-items-center rounded-md text-muted transition-colors duration-120 hover:bg-surface-subtle hover:text-ink"
-                    :aria-label="$store.recapp.darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro di studio'"
-                    :aria-pressed="$store.recapp.darkMode.toString()"
-                    x-on:click="$store.recapp.toggleDarkMode()"
-                >
-                    <span x-show="$store.recapp.darkMode" x-cloak><x-ui.icon name="sun" :size="16" /></span>
-                    <span x-show="!$store.recapp.darkMode"><x-ui.icon name="moon" :size="16" /></span>
-                </button>
+    <main id="main-content" class="min-h-dvh p-4 sm:p-7">
+        <div class="mx-auto grid max-w-[1100px] overflow-hidden rounded-2xl border border-line bg-white lg:min-h-[calc(100dvh-56px)] lg:grid-cols-[1fr_1.1fr]">
+            <div class="relative flex flex-col justify-between gap-8 overflow-hidden bg-[#eeecff] p-5 sm:p-8 lg:p-10">
+                <a href="{{ route('home') }}" class="z-10 flex min-h-11 items-center self-start">
+                    <x-ui.brand />
+                </a>
+                <div class="relative z-10 hidden lg:block">
+                    <p class="font-display text-4xl leading-[1.12] font-extrabold tracking-[-0.03em] text-balance text-ink xl:text-5xl">
+                        Studiare insieme, un passo alla volta.
+                    </p>
+                    <p class="mt-4 max-w-80 text-pretty text-muted">
+                        Dispense, quiz e percorsi di studio sequenziali per preparare gli esami durante il semestre.
+                    </p>
+                </div>
+                <div class="relative z-10 hidden text-xs font-semibold text-muted lg:block">
+                    Politecnico di Bari &middot; Accesso istituzionale
+                </div>
+                <svg aria-hidden="true" viewBox="0 0 300 300" class="pointer-events-none absolute -right-20 -bottom-24 hidden w-96 text-[#d9d1ff] opacity-70 lg:block">
+                    <circle cx="150" cy="150" r="125" fill="none" stroke="currentColor" stroke-width="1" />
+                    <circle cx="150" cy="150" r="100" fill="none" stroke="currentColor" stroke-width="1" />
+                    <circle cx="150" cy="150" r="75" fill="none" stroke="currentColor" stroke-width="1" />
+                    <circle cx="150" cy="150" r="50" fill="currentColor" />
+                </svg>
             </div>
-        </div>
-    </header>
-
-    <main id="main-content" class="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
-        <div class="w-full @yield('auth_width', 'max-w-[420px]')">
-            <div class="rounded-lg border border-line bg-panel p-6 sm:p-8">
+            <div class="grid content-center p-5 sm:p-10 lg:p-12">
                 @include('layouts.partials.flash')
-                <h1 class="text-xl font-semibold tracking-[-0.02em] text-ink">@yield('auth_title')</h1>
-                <p class="mt-1.5 mb-6 text-[13px] leading-relaxed text-muted">@yield('auth_description')</p>
+                <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em] text-balance">@yield('auth_title')</h1>
+                <p class="mt-2 mb-6 text-pretty text-muted">@yield('auth_description')</p>
                 @yield('content')
             </div>
-
-            <p class="mt-5 text-center text-xs text-muted">
-                Accesso riservato agli studenti del Politecnico di Bari (<span class="font-mono">@studenti.poliba.it</span>)
-            </p>
         </div>
     </main>
 

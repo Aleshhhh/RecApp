@@ -1,4 +1,9 @@
-@import './fonts.css';
+@import '@fontsource/dm-sans/latin-400.css';
+@import '@fontsource/dm-sans/latin-500.css';
+@import '@fontsource/dm-sans/latin-600.css';
+@import '@fontsource/dm-sans/latin-700.css';
+@import '@fontsource/manrope/latin-700.css';
+@import '@fontsource/manrope/latin-800.css';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -7,172 +12,169 @@
 @source '../js/**/*.js';
 
 @theme {
-    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --font-editorial: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-    /* Pure neutral graphite architecture */
-    --color-canvas: #fafafa;
-    --color-surface: #fafafa;
-    --color-surface-subtle: #f4f4f5;
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --color-ink: #171b35;
+    --color-muted: #555d76;
+    --color-brand: #4940cf;
+    --color-brand-hover: #3930ae;
+    --color-brand-soft: #eeebff;
+    --color-line: #e6e8f2;
+    --color-input-border: #8b92ab;
+    --color-surface: #f7f8fc;
     --color-panel: #ffffff;
-    --color-ink: #09090b;
-    --color-muted: #52525b;
-    --color-line: #e4e4e7;
-    --color-line-strong: #d4d4d8;
-    --color-input-border: #d4d4d8;
-
-    /* Neutral navigation rail */
-    --color-rail: #fafafa;
-    --color-rail-hover: #f4f4f5;
-    --color-rail-active: #ececef;
-    --color-rail-ink: #09090b;
-    --color-rail-muted: #52525b;
-    --color-rail-line: #e4e4e7;
-    --color-rail-accent: #09090b;
-
-    /* Primary action: authoritative charcoal */
-    --color-brand: #18181b;
-    --color-brand-hover: #27272a;
-    --color-brand-contrast: #ffffff;
-    --color-brand-soft: #f4f4f5;
-    --color-brand-border: #d4d4d8;
-
-    /* Restrained institutional Politecnico navy for links, focus & active progress */
-    --color-accent: #0f3d75;
-    --color-accent-hover: #0a2d57;
-    --color-accent-soft: #f2f6fb;
-    --color-accent-border: #d0dfef;
-
-    /* Sober semantic statuses */
-    --color-success: #15803d;
-    --color-success-soft: #f0fdf4;
-    --color-success-border: #bbf7d0;
-    --color-warning: #b45309;
-    --color-warning-contrast: #ffffff;
-    --color-warning-soft: #fffbeb;
-    --color-warning-surface: #fffdf5;
-    --color-warning-border: #f3d79b;
     --color-danger: #b91c1c;
     --color-danger-hover: #991b1b;
-    --color-danger-solid: #b91c1c;
-    --color-danger-solid-hover: #991b1b;
-    --color-danger-soft: #fef2f2;
-    --color-danger-border: #fecaca;
-    --color-info: #0f3d75;
-    --color-info-soft: #f2f6fb;
-    --color-info-border: #d0dfef;
+    --color-danger-soft: #fdecec;
+    --color-success: #146b56;
+    --color-success-soft: #dff6ef;
+    --color-warning: #8e4c13;
+    --color-warning-soft: #fff0db;
+    --color-info: #2459a6;
+    --color-info-soft: #e8f1ff;
 }
 
-:root {
-    color-scheme: light;
-    scrollbar-color: var(--color-line-strong) transparent;
-    scrollbar-width: thin;
-}
-
+/* Browser surface theming */
 ::selection {
-    background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    background-color: color-mix(in srgb, var(--color-brand) 22%, transparent);
     color: var(--color-ink);
 }
 
 input,
 textarea,
 select {
-    caret-color: var(--color-ink);
+    caret-color: var(--color-brand);
 }
 
 a {
     text-underline-offset: 3px;
 }
 
-/* True neutral graphite dark mode (zero muddy blue cast) */
+/* Low-glare academic dark study theme */
 html[data-theme='dark'] {
     color-scheme: dark;
-
-    --color-canvas: #09090b;
-    --color-surface: #111114;
-    --color-surface-subtle: #18181c;
-    --color-panel: #0c0c0f;
-    --color-ink: #fafafa;
-    --color-muted: #a1a1aa;
-    --color-line: #27272a;
-    --color-line-strong: #3f3f46;
-    --color-input-border: #3f3f46;
-
-    --color-rail: #09090b;
-    --color-rail-hover: #141418;
-    --color-rail-active: #1c1c21;
-    --color-rail-ink: #fafafa;
-    --color-rail-muted: #a1a1aa;
-    --color-rail-line: #27272a;
-    --color-rail-accent: #fafafa;
-
-    --color-brand: #fafafa;
-    --color-brand-hover: #e4e4e7;
-    --color-brand-contrast: #09090b;
-    --color-brand-soft: #1c1c21;
-    --color-brand-border: #3f3f46;
-
-    --color-accent: #7cb3f4;
-    --color-accent-hover: #9bc7fa;
-    --color-accent-soft: #121c29;
-    --color-accent-border: #233852;
-
-    --color-success: #4ade80;
-    --color-success-soft: #0f2418;
-    --color-success-border: #1d4d31;
-    --color-warning: #fbbf24;
-    --color-warning-contrast: #140f03;
-    --color-warning-soft: #241b0b;
-    --color-warning-surface: #1a150b;
-    --color-warning-border: #4d3914;
+    --color-ink: #edf0ff;
+    --color-muted: #a7b0ce;
+    --color-brand: #818cf8;
+    --color-brand-hover: #6366f1;
+    --color-brand-soft: #252652;
+    --color-line: #28304d;
+    --color-input-border: #647096;
+    --color-surface: #0e1222;
+    --color-panel: #151b2e;
     --color-danger: #f87171;
     --color-danger-hover: #ef4444;
-    --color-danger-solid: #dc2626;
-    --color-danger-solid-hover: #b91c1c;
-    --color-danger-soft: #291315;
-    --color-danger-border: #5c2429;
-    --color-info: #7cb3f4;
-    --color-info-soft: #121c29;
-    --color-info-border: #233852;
+    --color-danger-soft: #3a1a22;
+    --color-success: #5eead4;
+    --color-success-soft: #133634;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #3b2a14;
+    --color-info: #93c5fd;
+    --color-info-soft: #182b4d;
 }
 
 html[data-theme='dark'] .bg-white {
     background-color: var(--color-panel);
 }
 
-/* Explicit 75% quiz pass threshold rule */
-.recapp-threshold-75 {
-    bottom: 75%;
+html[data-theme='dark'] .bg-\[\#eeecff\],
+html[data-theme='dark'] .bg-\[\#eeebff\],
+html[data-theme='dark'] .bg-\[\#f1efff\] {
+    background-color: var(--color-brand-soft);
 }
 
-/* Crisp enterprise data tables */
-.recapp-table thead th {
-    border-bottom: 1px solid var(--color-line);
-    font-size: 0.75rem;
-    font-weight: 500;
+html[data-theme='dark'] .hover\:bg-\[\#eeeff8\]:hover,
+html[data-theme='dark'] .hover\:bg-\[\#efedff\]:hover {
+    background-color: #202844;
+}
+
+html[data-theme='dark'] .text-\[\#4e3cc0\] {
+    color: #c7cbff;
+}
+
+html[data-theme='dark'] .bg-\[\#dff6ef\] {
+    background-color: var(--color-success-soft);
+}
+
+html[data-theme='dark'] .bg-\[\#f7fdfb\] {
+    background-color: #112826;
+}
+
+html[data-theme='dark'] .text-\[\#146b56\] {
+    color: var(--color-success);
+}
+
+html[data-theme='dark'] .bg-\[\#fff0db\],
+html[data-theme='dark'] .bg-\[\#ffecd1\] {
+    background-color: var(--color-warning-soft);
+}
+
+html[data-theme='dark'] .bg-\[\#fffaf2\] {
+    background-color: #241b11;
+}
+
+html[data-theme='dark'] .border-\[\#f5d5a7\] {
+    border-color: #5c4221;
+}
+
+html[data-theme='dark'] .border-\[\#dedafb\] {
+    border-color: #39396e;
+}
+
+html[data-theme='dark'] .border-\[\#c8ebdf\],
+html[data-theme='dark'] .border-\[\#9ad8c6\],
+html[data-theme='dark'] .border-\[\#6cc4ab\] {
+    border-color: #1e5249;
+}
+
+html[data-theme='dark'] .text-\[\#8e4c13\] {
+    color: var(--color-warning);
+}
+
+html[data-theme='dark'] .text-\[\#454665\] {
     color: var(--color-muted);
 }
 
-.recapp-table tbody tr {
-    transition: background-color 120ms ease-out;
+html[data-theme='dark'] .text-\[\#494177\] {
+    color: #c7cbff;
 }
 
-.recapp-table tbody tr:hover {
-    background-color: var(--color-surface);
+html[data-theme='dark'] .bg-\[\#fde9f3\] {
+    background-color: #381a2b;
 }
 
-/* Custom inset chevron for select controls */
-.recapp-select {
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.75rem center;
-    background-repeat: no-repeat;
-    background-size: 0.9rem 0.9rem;
-    padding-right: 2.25rem;
+html[data-theme='dark'] .text-\[\#9b3967\] {
+    color: #f9a8d4;
 }
 
-html[data-theme='dark'] .recapp-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+html[data-theme='dark'] .bg-\[\#e8f1ff\] {
+    background-color: var(--color-info-soft);
+}
+
+html[data-theme='dark'] .text-\[\#2459a6\] {
+    color: var(--color-info);
+}
+
+html[data-theme='dark'] .bg-\[\#fdecec\] {
+    background-color: var(--color-danger-soft);
+}
+
+html[data-theme='dark'] .text-\[\#a32929\] {
+    color: var(--color-danger);
+}
+
+html[data-theme='dark'] .bg-\[\#edecf7\] {
+    background-color: #242b47;
+}
+
+html[data-theme='dark'] .bg-indigo-50 {
+    background-color: var(--color-brand-soft);
+}
+
+html[data-theme='dark'] .border-indigo-200 {
+    border-color: #3d4080;
+}
+
+html[data-theme='dark'] .text-indigo-900 {
+    color: var(--color-ink);
 }

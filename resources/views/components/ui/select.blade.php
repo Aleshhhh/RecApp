@@ -6,7 +6,7 @@
 <select
     @if ($hasError) aria-invalid="true" @endif
     {{ $attributes->merge([
-        'class' => 'recapp-select min-h-10 sm:min-h-9 w-full rounded-md border bg-panel px-3 py-1.5 text-sm text-ink transition-colors duration-150 ' . ($hasError ? 'border-danger' : 'border-input-border hover:border-muted/60'),
+        'class' => 'min-h-11 w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-muted transition-colors ' . ($hasError ? 'border-danger' : 'border-input-border hover:border-ink/60'),
     ]) }}
 >
     {{ $slot }}

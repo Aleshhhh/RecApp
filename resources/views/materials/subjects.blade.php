@@ -6,18 +6,18 @@
     <div class="space-y-6">
         <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
             <x-slot:action>
-                <div class="inline-flex rounded-md border border-line bg-surface p-0.5">
+                <div class="inline-flex rounded-xl border border-line bg-white p-1">
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'enrolled', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
                         @if ($scope === 'enrolled') aria-current="page" @endif
-                        class="inline-flex min-h-8 items-center rounded px-3 text-xs font-medium tabular-nums transition-colors duration-120 {{ $scope === 'enrolled' ? 'bg-panel text-ink shadow-2xs ring-1 ring-line' : 'text-muted hover:text-ink' }}"
+                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold tabular-nums {{ $scope === 'enrolled' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         I miei corsi ({{ count($enrolledCourseIds) }})
                     </a>
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'all', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
                         @if ($scope === 'all') aria-current="page" @endif
-                        class="inline-flex min-h-8 items-center rounded px-3 text-xs font-medium transition-colors duration-120 {{ $scope === 'all' ? 'bg-panel text-ink shadow-2xs ring-1 ring-line' : 'text-muted hover:text-ink' }}"
+                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'all' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         Tutti i corsi (Esami a scelta)
                     </a>
@@ -25,8 +25,8 @@
             </x-slot:action>
         </x-ui.title>
 
-        <div class="rounded-lg border border-line bg-surface p-3.5">
-            <form method="GET" action="{{ route('materials.subjects') }}" class="grid gap-3 md:grid-cols-[1fr_250px_auto] md:items-end">
+        <x-ui.panel class="p-4">
+            <form method="GET" action="{{ route('materials.subjects') }}" class="grid gap-3 md:grid-cols-[1fr_260px_auto] md:items-end">
                 <input type="hidden" name="scope" value="{{ $scope }}">
 
                 <x-ui.label title="Cerca insegnamento, codice o docente">
@@ -38,7 +38,7 @@
                         <option value="">Tutti i Corsi di Laurea</option>
                         @foreach ($degreePrograms as $program)
                             <option value="{{ $program->id }}" @selected($selectedDegreeProgramId === $program->id)>
-                                {{ $program->code }} — {{ $program->name }}
+                                {{ $program->code }} · {{ $program->name }}
                             </option>
                         @endforeach
                     </x-ui.select>
@@ -47,11 +47,11 @@
                 <div class="flex gap-2">
                     <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
                     @if ($selectedDegreeProgramId !== null || $search !== '')
-                        <x-ui.button variant="secondary" :href="route('materials.subjects', ['scope' => $scope])">Azzera</x-ui.button>
+                        <x-ui.button variant="secondary" :href="route('materials.subjects', ['scope' => $scope])">Azzera filtri</x-ui.button>
                     @endif
                 </div>
             </form>
-        </div>
+        </x-ui.panel>
 
         @if ($courses->isNotEmpty())
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -63,45 +63,49 @@
                         $plansCount = (int) ($course->getAttribute('study_plans_count') ?? 0);
                         $threadsCount = (int) ($course->getAttribute('threads_count') ?? 0);
                     @endphp
-                    <article class="flex flex-col justify-between rounded-lg border border-line bg-panel p-5 transition-colors duration-120 hover:border-line-strong">
+                    <article class="flex flex-col justify-between rounded-2xl border border-line bg-white p-5 transition hover:border-[#afa6fa]">
                         <div>
-                            <div class="flex items-start justify-between gap-3">
-                                <h2 class="text-[15px] font-semibold tracking-[-0.015em] text-ink">
-                                    <a href="{{ route('materials.subject', $course) }}" class="hover:text-accent hover:underline">
-                                        {{ $course->name }}
-                                    </a>
-                                </h2>
+                            <div class="mb-2 flex flex-wrap items-center gap-1.5">
+                                <x-ui.pill>{{ $course->code }}</x-ui.pill>
+                                <span class="rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-muted">
+                                    {{ $course->credits }} CFU · {{ $course->year_of_study }}° anno
+                                </span>
+
                                 @if ($isElective)
-                                    <x-ui.pill tone="warning" class="shrink-0">A scelta</x-ui.pill>
+                                    <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                                        Esame a scelta
+                                    </span>
                                 @elseif ($isEnrolled)
-                                    <x-ui.pill tone="success" class="shrink-0">Iscritto</x-ui.pill>
+                                    <span class="rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56]">
+                                        Iscritto
+                                    </span>
                                 @endif
                             </div>
 
-                            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums">
-                                <span class="font-mono font-medium text-ink">{{ $course->code }}</span>
-                                <span>{{ $course->credits }} CFU</span>
-                                <span>{{ $course->year_of_study }}° anno</span>
-                            </div>
+                            <h2 class="font-display text-lg font-extrabold tracking-[-.02em] text-ink">
+                                <a href="{{ route('materials.subject', $course) }}" class="hover:text-brand">
+                                    {{ $course->name }}
+                                </a>
+                            </h2>
 
-                            <p class="mt-2.5 text-xs font-medium text-ink">
+                            <p class="mt-1 text-xs font-semibold text-brand">
                                 {{ $course->degreeProgram->name ?? 'Politecnico di Bari' }}
                             </p>
 
                             @if ($course->professor_name)
-                                <p class="mt-0.5 text-xs text-muted">Docente: {{ $course->professor_name }}</p>
+                                <p class="mt-1 text-xs text-muted">Docente: {{ $course->professor_name }}</p>
                             @endif
 
                             @if ($course->description)
-                                <p class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-muted">{{ $course->description }}</p>
+                                <p class="mt-2 line-clamp-2 text-sm text-muted">{{ $course->description }}</p>
                             @endif
                         </div>
 
-                        <div class="mt-4 space-y-3 border-t border-line pt-3.5">
-                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
-                                <span><strong class="font-medium text-ink">{{ $materialsCount }}</strong> {{ $materialsCount === 1 ? 'materiale' : 'materiali' }}</span>
-                                <span><strong class="font-medium text-ink">{{ $plansCount }}</strong> {{ $plansCount === 1 ? 'piano' : 'piani' }}</span>
-                                <span><strong class="font-medium text-ink">{{ $threadsCount }}</strong> {{ $threadsCount === 1 ? 'discussione' : 'discussioni' }}</span>
+                        <div class="mt-4 space-y-3 border-t border-line pt-3">
+                            <div class="flex flex-wrap gap-3 text-xs font-semibold text-muted">
+                                <span>{{ $materialsCount }} materiali</span>
+                                <span>{{ $plansCount }} piani</span>
+                                <span>{{ $threadsCount }} discussioni</span>
                             </div>
 
                             <div class="flex flex-wrap gap-2">
