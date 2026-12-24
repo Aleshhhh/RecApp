@@ -22,8 +22,8 @@
             <x-ui.button type="submit" variant="primary" class="w-full">Invia richiesta</x-ui.button>
         </form>
 
-        <p class="mt-6 border-t border-line pt-5 text-sm">
-            <a href="{{ route('identity.login') }}" class="font-semibold text-brand hover:underline">
+        <p class="mt-5 border-t border-line pt-4 text-[13px]">
+            <a href="{{ route('identity.login') }}" class="font-medium text-accent hover:underline">
                 Torna al login
             </a>
         </p>

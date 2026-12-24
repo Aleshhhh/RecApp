@@ -4,10 +4,10 @@
     'link' => 'Vedi tutto',
 ])
 
-<div {{ $attributes->merge(['class' => 'mb-4 flex min-h-9 flex-wrap items-center justify-between gap-x-3']) }}>
-    <h2 class="font-display text-lg font-bold tracking-[-0.02em] text-ink">{{ $title }}</h2>
+<div {{ $attributes->merge(['class' => 'mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-3']) }}>
+    <h2 class="text-[15px] font-semibold tracking-[-0.015em] text-ink">{{ $title }}</h2>
     @if ($to)
-        <a href="{{ $to }}" class="inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-semibold text-brand transition-colors hover:bg-brand-soft">
+        <a href="{{ $to }}" class="text-[13px] font-medium text-accent hover:underline">
             {{ $link }}
         </a>
     @endif

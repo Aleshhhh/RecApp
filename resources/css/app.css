@@ -7,69 +7,62 @@
 @source '../js/**/*.js';
 
 @theme {
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-editorial: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-editorial: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    /* Studio canvas & reading sheets */
-    --color-canvas: #f2f5fa;
-    --color-surface: #f7f9fc;
-    --color-surface-subtle: #edf1f8;
+    /* Pure neutral graphite architecture */
+    --color-canvas: #fafafa;
+    --color-surface: #fafafa;
+    --color-surface-subtle: #f4f4f5;
     --color-panel: #ffffff;
-    --color-ink: #141923;
-    --color-muted: #586377;
-    --color-line: #e2e8f2;
-    --color-line-strong: #c8d2e2;
-    --color-input-border: #bcc7da;
+    --color-ink: #09090b;
+    --color-muted: #52525b;
+    --color-line: #e4e4e7;
+    --color-line-strong: #d4d4d8;
+    --color-input-border: #d4d4d8;
 
-    /* Light architectural navigation rail */
-    --color-rail: #f2f5fa;
-    --color-rail-hover: #e6ecf6;
-    --color-rail-active: #ffffff;
-    --color-rail-ink: #141923;
-    --color-rail-muted: #586377;
-    --color-rail-line: #dfe6f2;
-    --color-rail-accent: #1d4ed8;
+    /* Neutral navigation rail */
+    --color-rail: #fafafa;
+    --color-rail-hover: #f4f4f5;
+    --color-rail-active: #ececef;
+    --color-rail-ink: #09090b;
+    --color-rail-muted: #52525b;
+    --color-rail-line: #e4e4e7;
+    --color-rail-accent: #09090b;
 
-    /* Cobalt Blueprint primary brand */
-    --color-brand: #1d4ed8;
-    --color-brand-hover: #1e40af;
+    /* Primary action: authoritative charcoal */
+    --color-brand: #18181b;
+    --color-brand-hover: #27272a;
     --color-brand-contrast: #ffffff;
-    --color-brand-soft: #edf3ff;
-    --color-brand-border: #bfd4fe;
+    --color-brand-soft: #f4f4f5;
+    --color-brand-border: #d4d4d8;
 
-    /* Deep Blueprint showcase surface (Landing & Auth focal panel) */
-    --color-blueprint: #15379c;
-    --color-blueprint-deep: #0e2670;
-    --color-blueprint-ink: #f5f8ff;
-    --color-blueprint-muted: #b7cbff;
-    --color-blueprint-line: #2b50bf;
-    --color-blueprint-accent: #fbbf24;
+    /* Restrained institutional Politecnico navy for links, focus & active progress */
+    --color-accent: #0f3d75;
+    --color-accent-hover: #0a2d57;
+    --color-accent-soft: #f2f6fb;
+    --color-accent-border: #d0dfef;
 
-    /* Secondary Adriatic teal */
-    --color-accent: #0f766e;
-    --color-accent-soft: #e8faf4;
-    --color-accent-border: #a3e6d3;
-
-    /* Semantic statuses */
-    --color-success: #0e7a5c;
-    --color-success-soft: #e9faf4;
-    --color-success-border: #a5e5d0;
+    /* Sober semantic statuses */
+    --color-success: #15803d;
+    --color-success-soft: #f0fdf4;
+    --color-success-border: #bbf7d0;
     --color-warning: #b45309;
     --color-warning-contrast: #ffffff;
-    --color-warning-soft: #fef4e2;
-    --color-warning-surface: #fffbf2;
-    --color-warning-border: #f3ce88;
-    --color-danger: #c81e1e;
-    --color-danger-hover: #9b1c1c;
-    --color-danger-solid: #c81e1e;
-    --color-danger-solid-hover: #9b1c1c;
+    --color-warning-soft: #fffbeb;
+    --color-warning-surface: #fffdf5;
+    --color-warning-border: #f3d79b;
+    --color-danger: #b91c1c;
+    --color-danger-hover: #991b1b;
+    --color-danger-solid: #b91c1c;
+    --color-danger-solid-hover: #991b1b;
     --color-danger-soft: #fef2f2;
     --color-danger-border: #fecaca;
-    --color-info: #1d4ed8;
-    --color-info-soft: #edf3ff;
-    --color-info-border: #bfd4fe;
+    --color-info: #0f3d75;
+    --color-info-soft: #f2f6fb;
+    --color-info-border: #d0dfef;
 }
 
 :root {
@@ -79,127 +72,74 @@
 }
 
 ::selection {
-    background-color: color-mix(in srgb, var(--color-brand) 18%, transparent);
+    background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
     color: var(--color-ink);
 }
 
 input,
 textarea,
 select {
-    caret-color: var(--color-brand);
+    caret-color: var(--color-ink);
 }
 
 a {
     text-underline-offset: 3px;
 }
 
-/* Deep drafting-slate dark study theme */
+/* True neutral graphite dark mode (zero muddy blue cast) */
 html[data-theme='dark'] {
     color-scheme: dark;
 
-    --color-canvas: #0b0f18;
-    --color-surface: #111827;
-    --color-surface-subtle: #1a2335;
-    --color-panel: #141c2b;
-    --color-ink: #eff3fa;
-    --color-muted: #98a6bd;
-    --color-line: #232f45;
-    --color-line-strong: #334360;
-    --color-input-border: #3f5172;
+    --color-canvas: #09090b;
+    --color-surface: #111114;
+    --color-surface-subtle: #18181c;
+    --color-panel: #0c0c0f;
+    --color-ink: #fafafa;
+    --color-muted: #a1a1aa;
+    --color-line: #27272a;
+    --color-line-strong: #3f3f46;
+    --color-input-border: #3f3f46;
 
-    --color-rail: #0b0f18;
-    --color-rail-hover: #141c2b;
-    --color-rail-active: #1b263b;
-    --color-rail-ink: #eff3fa;
-    --color-rail-muted: #909fb8;
-    --color-rail-line: #1d273b;
-    --color-rail-accent: #60a5fa;
+    --color-rail: #09090b;
+    --color-rail-hover: #141418;
+    --color-rail-active: #1c1c21;
+    --color-rail-ink: #fafafa;
+    --color-rail-muted: #a1a1aa;
+    --color-rail-line: #27272a;
+    --color-rail-accent: #fafafa;
 
-    --color-brand: #60a5fa;
-    --color-brand-hover: #3b82f6;
-    --color-brand-contrast: #081226;
-    --color-brand-soft: #172745;
-    --color-brand-border: #2b477d;
+    --color-brand: #fafafa;
+    --color-brand-hover: #e4e4e7;
+    --color-brand-contrast: #09090b;
+    --color-brand-soft: #1c1c21;
+    --color-brand-border: #3f3f46;
 
-    --color-blueprint: #102561;
-    --color-blueprint-deep: #0b1945;
-    --color-blueprint-ink: #eef3ff;
-    --color-blueprint-muted: #a0b8f5;
-    --color-blueprint-line: #244094;
-    --color-blueprint-accent: #fbbf24;
+    --color-accent: #7cb3f4;
+    --color-accent-hover: #9bc7fa;
+    --color-accent-soft: #121c29;
+    --color-accent-border: #233852;
 
-    --color-accent: #34d399;
-    --color-accent-soft: #102d26;
-    --color-accent-border: #1e5749;
-
-    --color-success: #34d399;
-    --color-success-soft: #102d26;
-    --color-success-border: #1e5749;
+    --color-success: #4ade80;
+    --color-success-soft: #0f2418;
+    --color-success-border: #1d4d31;
     --color-warning: #fbbf24;
-    --color-warning-contrast: #1a1103;
-    --color-warning-soft: #2f230f;
-    --color-warning-surface: #1e180e;
-    --color-warning-border: #5c4218;
+    --color-warning-contrast: #140f03;
+    --color-warning-soft: #241b0b;
+    --color-warning-surface: #1a150b;
+    --color-warning-border: #4d3914;
     --color-danger: #f87171;
     --color-danger-hover: #ef4444;
     --color-danger-solid: #dc2626;
     --color-danger-solid-hover: #b91c1c;
-    --color-danger-soft: #35161a;
-    --color-danger-border: #6b2931;
-    --color-info: #60a5fa;
-    --color-info-soft: #172745;
-    --color-info-border: #2b477d;
+    --color-danger-soft: #291315;
+    --color-danger-border: #5c2429;
+    --color-info: #7cb3f4;
+    --color-info-soft: #121c29;
+    --color-info-border: #233852;
 }
 
 html[data-theme='dark'] .bg-white {
     background-color: var(--color-panel);
-}
-
-/* Signature architectural blueprint grid for focal showcase surfaces */
-.recapp-blueprint-grid {
-    background-color: var(--color-blueprint);
-    background-image:
-        radial-gradient(circle at 88% 12%, rgb(96 165 250 / 0.28), transparent 46%),
-        linear-gradient(to right, rgb(255 255 255 / 0.08) 1px, transparent 1px),
-        linear-gradient(to bottom, rgb(255 255 255 / 0.08) 1px, transparent 1px);
-    background-size: 100% 100%, 28px 28px, 28px 28px;
-}
-
-/* Subtle architectural drafting-vellum dot grid for public landing canvas */
-.recapp-vellum-grid {
-    background-color: var(--color-canvas);
-    background-image: radial-gradient(color-mix(in srgb, var(--color-line-strong) 55%, transparent) 1px, transparent 1px);
-    background-size: 24px 24px;
-}
-
-/* Soft multi-layer studio depth */
-.recapp-sheet-shadow {
-    box-shadow:
-        0 1px 2px rgb(15 23 42 / 0.04),
-        0 10px 28px -16px rgb(15 23 42 / 0.12);
-}
-
-html[data-theme='dark'] .recapp-sheet-shadow {
-    box-shadow:
-        0 1px 2px rgb(0 0 0 / 0.35),
-        0 14px 32px -14px rgb(0 0 0 / 0.55);
-}
-
-/* Single orchestrated page-load entrance */
-@keyframes recapp-enter {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.recapp-enter {
-    animation: recapp-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Explicit 75% quiz pass threshold rule */
@@ -207,32 +147,32 @@ html[data-theme='dark'] .recapp-sheet-shadow {
     bottom: 75%;
 }
 
-/* Clean sentence-case data tables */
+/* Crisp enterprise data tables */
 .recapp-table thead th {
     border-bottom: 1px solid var(--color-line);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: 0.75rem;
+    font-weight: 500;
     color: var(--color-muted);
 }
 
 .recapp-table tbody tr {
-    transition: background-color 150ms ease-out;
+    transition: background-color 120ms ease-out;
 }
 
 .recapp-table tbody tr:hover {
-    background-color: color-mix(in srgb, var(--color-surface-subtle) 65%, transparent);
+    background-color: var(--color-surface);
 }
 
 /* Custom inset chevron for select controls */
 .recapp-select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23586377' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.85rem center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
     background-repeat: no-repeat;
-    background-size: 1rem 1rem;
-    padding-right: 2.6rem;
+    background-size: 0.9rem 0.9rem;
+    padding-right: 2.25rem;
 }
 
 html[data-theme='dark'] .recapp-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a6bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

@@ -1,6 +1,7 @@
 @extends('layouts.auth')
 
 @section('title', 'Crea il tuo account')
+@section('auth_width', 'max-w-[540px]')
 @section('auth_title', 'Crea il tuo account')
 @section('auth_description', 'Registrati con la tua email istituzionale @' . $allowedDomain . ' per accedere ai corsi del Politecnico di Bari.')
 

@@ -13,20 +13,20 @@
 
     @stack('styles')
 </head>
-<body class="recapp-vellum-grid flex min-h-dvh flex-col font-sans text-sm text-ink antialiased" x-data>
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-contrast focus:shadow-lg">
+<body class="flex min-h-dvh flex-col bg-panel font-sans text-sm text-ink antialiased" x-data>
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:font-medium focus:text-brand-contrast">
         Salta al contenuto principale
     </a>
 
     @hasSection('full_bleed')
         @yield('header')
-        <main id="main-content" class="recapp-enter flex-1">
+        <main id="main-content" class="flex-1">
             @include('layouts.partials.flash')
             @yield('content')
         </main>
     @else
-        <main id="main-content" class="recapp-enter flex flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
-            <div class="mx-auto w-full @yield('container_width', 'max-w-6xl')">
+        <main id="main-content" class="flex flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
+            <div class="mx-auto w-full @yield('container_width', 'max-w-5xl')">
                 @include('layouts.partials.flash')
                 @yield('content')
             </div>
