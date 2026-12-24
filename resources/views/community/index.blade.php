@@ -69,17 +69,17 @@
                     </a>
                 </div>
 
-                <div class="grid gap-3 md:grid-cols-2">
+                <div class="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
                     @foreach ($unresolvedThreads as $unresolved)
-                        <article class="flex items-start justify-between gap-3 rounded-xl bg-white p-3.5 shadow-xs">
-                            <div class="min-w-0">
-                                <p class="text-xs font-bold text-[#8e4c13]">
+                        <article class="flex min-w-0 items-start justify-between gap-3 rounded-xl bg-white p-3.5 shadow-xs">
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-bold text-[#8e4c13]">
                                     {{ $unresolved->course?->code }} · {{ $unresolved->course?->name }}
                                 </p>
                                 <a href="{{ route('community.show', $unresolved) }}" class="mt-0.5 block truncate font-display text-[15px] leading-snug font-extrabold text-ink hover:text-brand">
                                     {{ $unresolved->title }}
                                 </a>
-                                <p class="mt-1 text-xs text-muted tabular-nums">
+                                <p class="mt-1 break-words text-xs text-muted tabular-nums">
                                     {{ $unresolved->author?->name ?? 'Utente eliminato' }}
                                     &middot; {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) }} risposte
                                     &middot; {{ $unresolved->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
