@@ -11,41 +11,28 @@ Piattaforma web di apprendimento attivo per gli studenti del **Politecnico di Ba
 
 ---
 
-## Avvio rapido con Docker Compose (consigliato)
+## Avvio rapido con Docker Compose (plug-and-play, consigliato)
 
-Lo stack completo è definito in [`compose.yml`](compose.yml) e avvia `app` (PHP 8.4-FPM), `nginx`, `queue`, `postgres` (17), `redis` (7) e `silo` (S3 + inizializzazione bucket `recapp-files`).
+Lo stack completo è definito in [`compose.yml`](compose.yml) e include i container one-shot `silo-init` e `app-init`, che eseguono automaticamente tutto il bootstrap iniziale (creazione bucket S3, `composer install`, `npm ci`, `npm run build`, generazione `APP_KEY`, `config:clear` e `php artisan migrate --seed`).
 
-### 1. Prepara l'ambiente
+### Comando `docker compose` ideale
 
 ```bash
 cp .env.example .env
+docker compose up -d
 ```
 
-> Su Linux, se vuoi evitare problemi di permessi tra host e container, passa il tuo UID/GID in fase di build:
+Al termine di `recapp-init` (puoi seguirlo con `docker compose logs -f app-init`), l'applicazione è subito pronta su **`http://localhost:8080`** con tutti i servizi (`app`, `nginx`, `queue`, `postgres`, `redis`, `silo`) attivi e sani.
+
+> Su Linux, se il tuo utente ha UID/GID diverso da `1000`, compila l'immagine con i tuoi ID per evitare problemi di permessi:
 > ```bash
 > WWWUSER=$(id -u) WWWGROUP=$(id -g) docker compose up -d --build
 > ```
 
-### 2. Comando `docker compose` ideale
-
-```bash
-# Avvia e compila l'intero stack in background
-docker compose up -d --build
-
-# Setup iniziale (dipendenze PHP/JS, build Vite, APP_KEY, migrazioni e seed)
-docker compose exec -T app composer install
-docker compose exec -T app npm ci
-docker compose exec -T app npm run build
-docker compose exec -T app php artisan key:generate --ansi
-docker compose exec -T app php artisan migrate --seed
-docker compose exec -T app php artisan config:clear
-```
-
-In alternativa, con il task runner cross-platform del repository:
+In alternativa puoi continuare a usare il task runner del repository:
 
 ```bash
 node scripts/dev.mjs up
-node scripts/dev.mjs setup
 ```
 
 ### 3. Arresto e pulizia
@@ -215,7 +202,6 @@ node scripts/dev.mjs artisan ... # Qualsiasi comando php artisan nel container
 ## Documentazione del progetto
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — Struttura Laravel, domini, eventi e integrazione Blade
-- [`DESIGN.md`](DESIGN.md) — Sistema visivo *Libretto & Registro Accademico* e token UI
 - [`CODING_STANDARDS.md`](CODING_STANDARDS.md) — Convenzioni PHP 8.4, Laravel 13, Pest e Git
 - [`ROADMAP.md`](ROADMAP.md) & [`PROJECT_STATE.md`](PROJECT_STATE.md) — Stato avanzamento fasi e track
 - [`PRODUCT.md`](PRODUCT.md) & [`GLOSSARY.md`](GLOSSARY.md) — Requisiti di prodotto e glossario dominio
