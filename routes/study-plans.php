@@ -44,16 +44,20 @@ Route::middleware('auth')->group(static function (): void {
 
     Route::get('/plans/{studyPlan}/items/{item}/pdf-url', [StudyPlanPlayerController::class, 'pdfUrl'])
         ->whereNumber(['studyPlan', 'item'])
+        ->scopeBindings()
         ->name('study-plans.items.pdf-url');
     Route::post('/plans/{studyPlan}/items/{item}/page', [StudyPlanPlayerController::class, 'updatePage'])
         ->whereNumber(['studyPlan', 'item'])
+        ->scopeBindings()
         ->name('study-plans.items.page');
     Route::post('/plans/{studyPlan}/items/{item}/complete', [StudyPlanPlayerController::class, 'completeItem'])
         ->whereNumber(['studyPlan', 'item'])
+        ->scopeBindings()
         ->name('study-plans.items.complete');
 
     Route::post('/plans/{studyPlan}/items/{item}/quiz/submit', [QuizController::class, 'submit'])
         ->whereNumber(['studyPlan', 'item'])
+        ->scopeBindings()
         ->name('study-plans.quiz.submit');
     Route::post('/plans/{studyPlan}/questions/{question}/report', [QuizController::class, 'report'])
         ->whereNumber(['studyPlan', 'question'])

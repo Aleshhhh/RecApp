@@ -8,7 +8,7 @@ use App\Models\StudyPlan;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateStudyPlanRequest extends FormRequest
+final class UpdateStudyPlanRequest extends FormRequest
 {
     public function authorize(): bool
     {

@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use InvalidArgumentException;
 use JsonException;
 
-class UpdateSystemParameterRequest extends FormRequest
+final class UpdateSystemParameterRequest extends FormRequest
 {
     public function authorize(): bool
     {

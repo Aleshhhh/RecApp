@@ -46,6 +46,7 @@ class AccessLog extends Model
     protected function casts(): array
     {
         return [
+            'user_id' => 'integer',
             'status' => AccessStatus::class,
             'created_at' => 'immutable_datetime',
         ];

@@ -17,11 +17,11 @@ return new class extends Migration
             $table->foreignId('source_study_plan_id')->nullable()->constrained('study_plans')->nullOnDelete();
             $table->string('title', 180);
             $table->text('description')->nullable();
-            $table->boolean('spaced_retrieval_enabled')->default(true)->index();
-            $table->boolean('is_public')->default(true)->index();
+            $table->boolean('spaced_retrieval_enabled')->default(true);
+            $table->boolean('is_public')->default(true);
             $table->timestamps();
 
-            $table->index(['course_id', 'is_public']);
+            $table->index(['course_id', 'is_public', 'created_at'], 'study_plans_course_public_created_idx');
             $table->index(['course_id', 'created_at']);
             $table->index('author_id');
             $table->index('source_study_plan_id');

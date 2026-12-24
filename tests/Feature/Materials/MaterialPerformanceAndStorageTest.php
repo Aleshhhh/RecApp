@@ -54,7 +54,6 @@ test('combined material search meets RNF-1.1 (< 2s) across 500 seeded materials 
             'disk' => 's3',
             'storage_path' => sprintf('materials/%s.pdf', $uuid),
             'original_name' => sprintf('dispensa_%d.pdf', $i),
-            'mime_type' => 'application/pdf',
             'format' => FileFormat::Pdf->value,
             'size_bytes' => 102400 + $i,
             'created_at' => $now->copy()->subDays($i % 60),

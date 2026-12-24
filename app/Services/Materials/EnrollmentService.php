@@ -75,31 +75,30 @@ final class EnrollmentService implements EnrollmentCheckerContract
     public function enrollInDegreeProgramCourses(User $user, DegreeProgram $degreeProgram): int
     {
         return DB::transaction(function () use ($user, $degreeProgram): int {
-            $courses = Course::query()
+            $courseIds = Course::query()
                 ->active()
                 ->forDegreeProgram($degreeProgram->id)
-                ->get();
+                ->pluck('id')
+                ->all();
 
-            $created = 0;
-
-            foreach ($courses as $course) {
-                $enrollment = CourseEnrollment::query()->firstOrCreate(
-                    [
-                        'user_id' => $user->id,
-                        'course_id' => $course->id,
-                    ],
-                    [
-                        'is_elective' => false,
-                        'enrolled_at' => now(),
-                    ],
-                );
-
-                if ($enrollment->wasRecentlyCreated) {
-                    $created++;
-                }
+            if ($courseIds === []) {
+                return 0;
             }
 
-            return $created;
+            $now = now();
+            $rows = [];
+            foreach ($courseIds as $courseId) {
+                $rows[] = [
+                    'user_id' => $user->id,
+                    'course_id' => (int) $courseId,
+                    'is_elective' => false,
+                    'enrolled_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            return CourseEnrollment::query()->insertOrIgnore($rows);
         });
     }
 

@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -11,15 +14,32 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('users', function (Blueprint $table) {
+        Schema::create('users', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
+            $table->string('username', 60)->unique();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('role', 20)->default('student');
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('total_points')->default(0);
+            $table->unsignedInteger('current_streak')->default(0);
+            $table->unsignedInteger('longest_streak')->default(0);
+            $table->date('last_login_date')->nullable();
             $table->rememberToken();
             $table->timestamps();
+
+            if (DB::getDriverName() !== 'pgsql') {
+                $table->index(['role', 'is_active', 'total_points', 'id'], 'users_leaderboard_idx');
+            }
         });
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('CREATE INDEX users_leaderboard_idx ON users (role, is_active, total_points DESC, id)');
+            DB::statement('ALTER TABLE users ADD CONSTRAINT users_total_points_nonneg CHECK (total_points >= 0)');
+            DB::statement('ALTER TABLE users ADD CONSTRAINT users_streaks_valid CHECK (current_streak >= 0 AND longest_streak >= current_streak)');
+        }
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();

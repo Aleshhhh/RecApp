@@ -6,12 +6,14 @@ namespace App\Services\Identity;
 
 use App\Enums\AccessStatus;
 use App\Enums\UserRole;
+use App\Events\UserLoggedIn;
 use App\Models\AccessLog;
 use App\Models\DegreeProgram;
 use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
 use App\Services\Materials\EnrollmentService;
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -46,7 +48,7 @@ final class RegistrationService
      */
     public function register(array $data, ?string $ipAddress = null, ?string $userAgent = null): User
     {
-        return DB::transaction(function () use ($data, $ipAddress, $userAgent): User {
+        $user = DB::transaction(function () use ($data, $ipAddress, $userAgent): User {
             $degreeProgram = DegreeProgram::query()
                 ->active()
                 ->findOrFail((int) $data['degree_program_id']);
@@ -93,5 +95,12 @@ final class RegistrationService
 
             return $user;
         });
+
+        return $user;
+    }
+
+    public function recordInitialLogin(User $user, ?string $ipAddress = null): void
+    {
+        UserLoggedIn::dispatch($user->id, new DateTimeImmutable, $ipAddress);
     }
 }

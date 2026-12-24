@@ -13,11 +13,13 @@ return new class extends Migration
         Schema::create('student_profiles', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
-            $table->unsignedBigInteger('degree_program_id')->nullable()->index();
+            $table->foreignId('degree_program_id')->nullable()->constrained('degree_programs')->nullOnDelete();
             $table->string('matriculation_number', 32)->nullable()->unique();
             $table->unsignedSmallInteger('enrollment_year')->nullable();
             $table->text('bio')->nullable();
             $table->timestamps();
+
+            $table->index('degree_program_id');
         });
     }
 

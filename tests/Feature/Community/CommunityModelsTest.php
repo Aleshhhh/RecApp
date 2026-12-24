@@ -20,11 +20,10 @@ test('creates thread and reply with casts, relations, and optional stored file a
     $threadFile = StoredFile::factory()->create(['uploader_id' => $author->id]);
     $replyFile = StoredFile::factory()->create(['uploader_id' => $responder->id]);
 
-    $thread = Thread::factory()->create([
+    $thread = Thread::factory()->withTags(['algoritmi', 'complessità'])->create([
         'course_id' => $course->id,
         'author_id' => $author->id,
         'stored_file_id' => $threadFile->id,
-        'tags' => ['algoritmi', 'complessità'],
         'views_count' => 12,
     ]);
 
@@ -35,13 +34,13 @@ test('creates thread and reply with casts, relations, and optional stored file a
     ]);
 
     $freshThread = Thread::query()
-        ->with(['course', 'author', 'storedFile', 'correctReply', 'replies.author', 'replies.storedFile'])
+        ->with(['course', 'author', 'storedFile', 'tags', 'correctReply', 'replies.author', 'replies.storedFile'])
         ->findOrFail($thread->id);
 
     expect($freshThread->status)->toBe(ThreadStatus::Open)
         ->and($freshThread->isOpen())->toBeTrue()
         ->and($freshThread->isClosed())->toBeFalse()
-        ->and($freshThread->tags)->toBe(['algoritmi', 'complessità'])
+        ->and($freshThread->tagNames())->toBe(['algoritmi', 'complessità'])
         ->and($freshThread->views_count)->toBe(12)
         ->and($freshThread->created_at)->toBeInstanceOf(CarbonImmutable::class)
         ->and($freshThread->course?->id)->toBe($course->id)

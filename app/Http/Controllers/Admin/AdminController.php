@@ -6,14 +6,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Contracts\SystemParameterContract;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\IndexAdminLogsRequest;
 use App\Http\Requests\Admin\UpdateSystemParameterRequest;
 use App\Models\SystemParameter;
-use App\Models\User;
 use App\Services\Admin\AdminDashboardService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 final class AdminController extends Controller
 {
@@ -22,13 +20,15 @@ final class AdminController extends Controller
         private readonly SystemParameterContract $parameters,
     ) {}
 
-    public function index(Request $request): View
+    public function index(IndexAdminLogsRequest $request): View
     {
-        Gate::authorize('viewAny', SystemParameter::class);
+        $rawEventType = $request->validated('event_type');
+        $rawLevel = $request->validated('level');
+        $rawSearch = $request->validated('q');
 
-        $eventType = is_string($request->query('event_type')) ? $request->query('event_type') : null;
-        $level = is_string($request->query('level')) ? $request->query('level') : null;
-        $search = is_string($request->query('q')) ? $request->query('q') : null;
+        $eventType = is_string($rawEventType) ? $rawEventType : null;
+        $level = is_string($rawLevel) ? $rawLevel : null;
+        $search = is_string($rawSearch) ? $rawSearch : null;
 
         return view('admin.index', [
             'stats' => $this->dashboardService->stats(),
@@ -46,8 +46,7 @@ final class AdminController extends Controller
 
     public function updateParameter(UpdateSystemParameterRequest $request, SystemParameter $parameter): RedirectResponse
     {
-        /** @var User $admin */
-        $admin = $request->user();
+        $admin = $this->authenticatedUser($request);
 
         $typedValue = $request->typedValue($parameter);
 

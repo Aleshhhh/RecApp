@@ -37,12 +37,10 @@ test('student submits mixed MCQ and self-verified open-ended quiz, updates space
     $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
     $quiz = Quiz::factory()->create(['study_plan_item_id' => $item->id]);
 
-    $q1 = Question::factory()->create([
+    $q1 = Question::factory()->withOptions(['O(n)', 'O(log n)', 'O(n^2)'], 'O(log n)')->create([
         'quiz_id' => $quiz->id,
         'position' => 1,
         'type' => QuestionType::MultipleChoice,
-        'options' => ['O(n)', 'O(log n)', 'O(n^2)'],
-        'correct_answer' => 'O(log n)',
     ]);
     $q2 = Question::factory()->openEnded()->create([
         'quiz_id' => $quiz->id,
@@ -108,11 +106,9 @@ test('failing a quiz resets consecutive passes and schedules +1 day review; disa
     $plan = StudyPlan::factory()->create(['course_id' => $course->id, 'spaced_retrieval_enabled' => true]);
     $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
     $quiz = Quiz::factory()->create(['study_plan_item_id' => $item->id]);
-    $q1 = Question::factory()->create([
+    $q1 = Question::factory()->withOptions(['A', 'B'], 'A')->create([
         'quiz_id' => $quiz->id,
         'position' => 1,
-        'options' => ['A', 'B'],
-        'correct_answer' => 'A',
     ]);
 
     // First pass -> consecutive = 1
@@ -135,11 +131,9 @@ test('failing a quiz resets consecutive passes and schedules +1 day review; disa
     $linearPlan = StudyPlan::factory()->withoutSpacedRetrieval()->create(['course_id' => $course->id]);
     $linearItem = StudyPlanItem::factory()->create(['study_plan_id' => $linearPlan->id, 'position' => 1]);
     $linearQuiz = Quiz::factory()->create(['study_plan_item_id' => $linearItem->id]);
-    $linearQ = Question::factory()->create([
+    $linearQ = Question::factory()->withOptions(['Si', 'No'], 'Si')->create([
         'quiz_id' => $linearQuiz->id,
         'position' => 1,
-        'options' => ['Si', 'No'],
-        'correct_answer' => 'Si',
     ]);
 
     $this->actingAs($student)->postJson(

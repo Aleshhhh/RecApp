@@ -10,22 +10,27 @@ use App\Models\StudyPlan;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
-class StoreStudyPlanRequest extends FormRequest
+final class StoreStudyPlanRequest extends FormRequest
 {
     public function authorize(): bool
     {
         $user = $this->user();
         $courseId = $this->input('course_id');
 
-        if (! $user instanceof User || ! is_numeric($courseId)) {
+        if (! $user instanceof User) {
             return false;
+        }
+
+        if (! is_numeric($courseId)) {
+            return $user->is_active;
         }
 
         $course = Course::query()->active()->find((int) $courseId);
 
         if ($course === null) {
-            return true;
+            return $user->is_active;
         }
 
         return $user->can('create', [StudyPlan::class, $course]);
@@ -63,6 +68,58 @@ class StoreStudyPlanRequest extends FormRequest
             'items.*.quiz.questions.*.options.*' => ['string', 'max:500'],
             'items.*.quiz.questions.*.correct_answer' => ['required', 'string', 'max:1000'],
             'items.*.quiz.questions.*.explanation' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $items = $this->input('items');
+                if (! is_array($items)) {
+                    return;
+                }
+
+                foreach ($items as $itemIndex => $item) {
+                    $questions = is_array($item) && isset($item['quiz']) && is_array($item['quiz']) && isset($item['quiz']['questions']) && is_array($item['quiz']['questions'])
+                        ? $item['quiz']['questions']
+                        : [];
+
+                    foreach ($questions as $qIndex => $question) {
+                        if (! is_array($question) || ($question['type'] ?? null) !== QuestionType::MultipleChoice->value) {
+                            continue;
+                        }
+
+                        $rawOptions = is_array($question['options'] ?? null) ? $question['options'] : [];
+                        $options = [];
+                        foreach ($rawOptions as $opt) {
+                            if (is_string($opt) && trim($opt) !== '' && ! in_array(trim($opt), $options, true)) {
+                                $options[] = trim($opt);
+                            }
+                        }
+
+                        if (count($options) < 2) {
+                            $validator->errors()->add(
+                                "items.{$itemIndex}.quiz.questions.{$qIndex}.options",
+                                'Ogni domanda a risposta multipla deve avere almeno 2 opzioni distinte.',
+                            );
+
+                            continue;
+                        }
+
+                        $correct = is_string($question['correct_answer'] ?? null) ? trim($question['correct_answer']) : '';
+                        if ($correct !== '' && ! in_array($correct, $options, true)) {
+                            $validator->errors()->add(
+                                "items.{$itemIndex}.quiz.questions.{$qIndex}.correct_answer",
+                                'La risposta corretta deve corrispondere esattamente a una delle opzioni indicate.',
+                            );
+                        }
+                    }
+                }
+            },
         ];
     }
 

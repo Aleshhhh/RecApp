@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\StudyItemStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -25,7 +26,12 @@ return new class extends Migration
 
             $table->unique(['study_plan_progress_id', 'study_plan_item_id'], 'study_plan_item_states_progress_item_unique');
             $table->index(['study_plan_progress_id', 'status']);
+            $table->index('study_plan_item_id');
         });
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE study_plan_item_states ADD CONSTRAINT study_plan_item_states_counters_nonneg CHECK (last_page_viewed >= 0 AND consecutive_quiz_passes >= 0)');
+        }
     }
 
     public function down(): void

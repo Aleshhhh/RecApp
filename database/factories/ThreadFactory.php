@@ -7,9 +7,11 @@ namespace Database\Factories;
 use App\Enums\ThreadStatus;
 use App\Models\Course;
 use App\Models\StoredFile;
+use App\Models\Tag;
 use App\Models\Thread;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Thread>
@@ -27,11 +29,33 @@ class ThreadFactory extends Factory
             'stored_file_id' => null,
             'title' => sprintf('Dubbio su %s', fake()->words(3, true)),
             'body' => fake()->paragraph(),
-            'tags' => ['esame', 'teoria'],
             'status' => ThreadStatus::Open,
             'views_count' => 0,
             'closed_at' => null,
         ];
+    }
+
+    /**
+     * @param  list<string>  $names
+     */
+    public function withTags(array $names): static
+    {
+        return $this->afterCreating(function (Thread $thread) use ($names): void {
+            $tagIds = [];
+            foreach ($names as $name) {
+                $clean = mb_substr(trim($name), 0, 40);
+                if ($clean === '') {
+                    continue;
+                }
+                $slug = Str::slug($clean);
+                $tag = Tag::query()->firstOrCreate(
+                    ['slug' => $slug !== '' ? $slug : mb_strtolower($clean)],
+                    ['name' => $clean],
+                );
+                $tagIds[] = $tag->id;
+            }
+            $thread->tags()->sync($tagIds);
+        });
     }
 
     public function closed(): static

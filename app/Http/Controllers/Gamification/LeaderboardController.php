@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Gamification;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Gamification\IndexLeaderboardRequest;
 use App\Models\StudyPlan;
-use App\Models\User;
 use App\Services\Gamification\LeaderboardService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -19,19 +19,18 @@ final class LeaderboardController extends Controller
         private readonly LeaderboardService $leaderboardService,
     ) {}
 
-    public function index(Request $request): View|JsonResponse
+    public function index(IndexLeaderboardRequest $request): View|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $general = $this->leaderboardService->generalLeaderboard();
         $accessiblePlans = $this->leaderboardService->accessibleStudyPlansForLeaderboard($user);
 
         $selectedPlan = null;
         $selectedPlanLeaderboard = null;
-        $planQueryParam = $request->query('plan');
+        $planQueryParam = $request->validated('plan');
 
         if (is_numeric($planQueryParam)) {
-            $candidate = StudyPlan::query()->with('course')->find((int) $planQueryParam);
+            $candidate = $this->leaderboardService->findPlanForLeaderboard((int) $planQueryParam);
 
             if ($candidate !== null && Gate::allows('view', $candidate)) {
                 $selectedPlan = $candidate;
@@ -65,8 +64,7 @@ final class LeaderboardController extends Controller
     {
         Gate::authorize('view', $studyPlan);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $studyPlan->loadMissing('course');
 
         $selectedPlanLeaderboard = $this->leaderboardService->studyPlanLeaderboard($studyPlan);
@@ -87,8 +85,7 @@ final class LeaderboardController extends Controller
 
     public function badges(Request $request): View|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $showcase = $this->leaderboardService->studentBadgeShowcase($user, markNotified: true);
 
         if ($request->expectsJson()) {

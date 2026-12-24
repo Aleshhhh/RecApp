@@ -14,6 +14,7 @@ use App\Events\ThreadCreated;
 use App\Models\Course;
 use App\Models\Reply;
 use App\Models\StoredFile;
+use App\Models\Tag;
 use App\Models\Thread;
 use App\Models\User;
 use DateTimeImmutable;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -41,6 +43,7 @@ final class CommunityService
     }
 
     /**
+     * @param  list<int>|null  $preResolvedCourseIds
      * @return LengthAwarePaginator<int, Thread>
      */
     public function listThreads(
@@ -48,8 +51,9 @@ final class CommunityService
         ?int $courseId = null,
         string $filter = 'all',
         ?string $search = null,
+        ?array $preResolvedCourseIds = null,
     ): LengthAwarePaginator {
-        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $courseId);
+        $accessibleCourseIds = $preResolvedCourseIds ?? $this->resolveAccessibleCourseIds($user, $courseId);
 
         if ($accessibleCourseIds === []) {
             return Thread::query()
@@ -59,7 +63,7 @@ final class CommunityService
 
         $query = Thread::query()
             ->whereIn('course_id', $accessibleCourseIds)
-            ->with(['course', 'author', 'storedFile', 'correctReply'])
+            ->with(['course', 'author', 'storedFile', 'correctReply', 'tags'])
             ->withCount('replies');
 
         match ($filter) {
@@ -88,11 +92,12 @@ final class CommunityService
     }
 
     /**
+     * @param  list<int>|null  $preResolvedCourseIds
      * @return Collection<int, Thread>
      */
-    public function unresolvedThreads(User $user, ?int $courseId = null, int $limit = 6): Collection
+    public function unresolvedThreads(User $user, ?int $courseId = null, int $limit = 6, ?array $preResolvedCourseIds = null): Collection
     {
-        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $courseId);
+        $accessibleCourseIds = $preResolvedCourseIds ?? $this->resolveAccessibleCourseIds($user, $courseId);
 
         if ($accessibleCourseIds === []) {
             return new Collection;
@@ -101,7 +106,7 @@ final class CommunityService
         return Thread::query()
             ->whereIn('course_id', $accessibleCourseIds)
             ->unresolved()
-            ->with(['course', 'author'])
+            ->with(['course', 'author', 'tags'])
             ->withCount('replies')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -134,16 +139,19 @@ final class CommunityService
             $thread = DB::transaction(function () use ($author, $course, $title, $body, $normalizedTags, $storedFileData): Thread {
                 $storedFileId = $this->persistStoredFile($storedFileData, $author->id);
 
-                return Thread::query()->create([
+                $thread = Thread::query()->create([
                     'course_id' => $course->id,
                     'author_id' => $author->id,
                     'stored_file_id' => $storedFileId,
                     'title' => trim($title),
                     'body' => trim($body),
-                    'tags' => $normalizedTags,
                     'status' => ThreadStatus::Open,
                     'views_count' => 0,
                 ]);
+
+                $this->syncTags($thread, $normalizedTags);
+
+                return $thread;
             });
         } catch (Throwable $exception) {
             if ($storedFileData !== null) {
@@ -161,7 +169,7 @@ final class CommunityService
         );
 
         return [
-            'thread' => $thread->fresh(['course', 'author', 'storedFile']) ?? $thread,
+            'thread' => $thread->fresh(['course', 'author', 'storedFile', 'tags']) ?? $thread,
             'attachment_error' => $attachmentError,
         ];
     }
@@ -249,7 +257,7 @@ final class CommunityService
                 'closed_at' => now(),
             ]);
 
-            return $lockedThread->fresh(['course', 'author', 'storedFile']) ?? $lockedThread;
+            return $lockedThread->fresh(['course', 'author', 'storedFile', 'tags']) ?? $lockedThread;
         });
     }
 
@@ -356,6 +364,7 @@ final class CommunityService
             'course',
             'author',
             'storedFile',
+            'tags',
             'replies.author',
             'replies.storedFile',
         ]);
@@ -454,5 +463,29 @@ final class CommunityService
         }
 
         return $normalized;
+    }
+
+    /**
+     * @param  list<string>  $tagNames
+     */
+    private function syncTags(Thread $thread, array $tagNames): void
+    {
+        if ($tagNames === []) {
+            $thread->tags()->detach();
+
+            return;
+        }
+
+        $tagIds = [];
+        foreach ($tagNames as $name) {
+            $slug = Str::slug($name);
+            $tag = Tag::query()->firstOrCreate(
+                ['slug' => $slug !== '' ? $slug : mb_strtolower($name)],
+                ['name' => $name],
+            );
+            $tagIds[] = $tag->id;
+        }
+
+        $thread->tags()->sync($tagIds);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\AccessStatus;
 use App\Enums\UserRole;
 use App\Models\AccessLog;
+use App\Models\DegreeProgram;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -50,9 +51,10 @@ test('user model casts role, flags, points, streaks and exposes role helpers and
 
 test('student profile has 1:1 relationship with user and cascades on user deletion', function (): void {
     $user = User::factory()->create();
+    $program = DegreeProgram::factory()->create();
     $profile = StudentProfile::factory()->create([
         'user_id' => $user->id,
-        'degree_program_id' => 42,
+        'degree_program_id' => $program->id,
         'enrollment_year' => 2025,
     ]);
 
@@ -60,7 +62,7 @@ test('student profile has 1:1 relationship with user and cascades on user deleti
 
     expect($loadedUser->studentProfile)->not->toBeNull()
         ->and($loadedUser->studentProfile?->id)->toBe($profile->id)
-        ->and($loadedUser->studentProfile?->degree_program_id)->toBe(42);
+        ->and($loadedUser->studentProfile?->degree_program_id)->toBe($program->id);
 
     $user->delete();
 

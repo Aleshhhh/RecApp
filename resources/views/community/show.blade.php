@@ -77,10 +77,10 @@
                 </div>
             @endif
 
-            @if (! empty($thread->tags))
+            @if ($thread->tags->isNotEmpty())
                 <div class="mt-4 flex flex-wrap gap-2">
                     @foreach ($thread->tags as $tag)
-                        <x-ui.pill>#{{ $tag }}</x-ui.pill>
+                        <x-ui.pill>#{{ $tag->name }}</x-ui.pill>
                     @endforeach
                 </div>
             @endif

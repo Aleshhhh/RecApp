@@ -13,6 +13,7 @@ use App\Models\StudyPlanItemState;
 use App\Models\StudyPlanProgress;
 use App\Models\User;
 use DateTimeImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class StudyProgressService
@@ -22,9 +23,54 @@ final class StudyProgressService
         private readonly FileStorageContract $fileStorage,
     ) {}
 
-    public function ensureProgress(User $student, StudyPlan $plan): StudyPlanProgress
+    public function ensureProgress(User $student, StudyPlan $plan, bool $withStates = true): StudyPlanProgress
     {
-        return $this->studyPlanService->startProgress($student, $plan);
+        return $this->studyPlanService->startProgress($student, $plan, $withStates);
+    }
+
+    /**
+     * Load all eager relations and resolve the active unlocked item for the player view.
+     *
+     * @return array{
+     *     studyPlan: StudyPlan,
+     *     progress: StudyPlanProgress,
+     *     statesByItem: Collection<int, StudyPlanItemState>,
+     *     activeItem: StudyPlanItem|null
+     * }
+     */
+    public function loadPlayerState(User $user, StudyPlan $studyPlan, ?int $requestedItemId = null): array
+    {
+        $studyPlan->load([
+            'course',
+            'author',
+            'items.material.storedFile',
+            'items.quiz.questions.questionOptions',
+        ]);
+
+        $progress = $this->ensureProgress($user, $studyPlan, withStates: true);
+        /** @var Collection<int, StudyPlanItemState> $statesByItem */
+        $statesByItem = $progress->itemStates->keyBy('study_plan_item_id');
+
+        $activeItem = null;
+        if ($requestedItemId !== null) {
+            $candidate = $studyPlan->items->firstWhere('id', $requestedItemId);
+            if ($candidate !== null && isset($statesByItem[$candidate->id]) && ! $statesByItem[$candidate->id]->isLocked()) {
+                $activeItem = $candidate;
+            }
+        }
+
+        if ($activeItem === null) {
+            $activeItem = $studyPlan->items->first(
+                static fn (StudyPlanItem $item): bool => isset($statesByItem[$item->id]) && $statesByItem[$item->id]->isUnlocked()
+            ) ?? $studyPlan->items->first();
+        }
+
+        return [
+            'studyPlan' => $studyPlan,
+            'progress' => $progress,
+            'statesByItem' => $statesByItem,
+            'activeItem' => $activeItem,
+        ];
     }
 
     public function assertItemAccessible(User $student, StudyPlan $plan, StudyPlanItem $item): StudyPlanItemState
@@ -33,7 +79,7 @@ final class StudyProgressService
             abort(404, 'Elemento del piano di studio non trovato.');
         }
 
-        $progress = $this->ensureProgress($student, $plan);
+        $progress = $this->ensureProgress($student, $plan, withStates: false);
 
         $state = StudyPlanItemState::query()
             ->where('study_plan_progress_id', $progress->id)
@@ -101,7 +147,7 @@ final class StudyProgressService
             abort(404, 'Elemento del piano di studio non trovato.');
         }
 
-        $progress = $this->ensureProgress($student, $plan);
+        $progress = $this->ensureProgress($student, $plan, withStates: false);
 
         $result = DB::transaction(function () use ($progress, $plan, $item, $reachedPage): array {
             $lockedProgress = StudyPlanProgress::query()
@@ -161,14 +207,13 @@ final class StudyProgressService
                 }
             }
 
-            $totalItems = StudyPlanItem::query()
-                ->where('study_plan_id', $plan->id)
-                ->count();
-
-            $completedItems = StudyPlanItemState::query()
+            $stateCounts = StudyPlanItemState::query()
                 ->where('study_plan_progress_id', $lockedProgress->id)
-                ->where('status', StudyItemStatus::Completed->value)
-                ->count();
+                ->selectRaw('COUNT(*) AS total_items, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS completed_items', [StudyItemStatus::Completed->value])
+                ->first();
+
+            $totalItems = (int) ($stateCounts?->getAttribute('total_items') ?? 0);
+            $completedItems = (int) ($stateCounts?->getAttribute('completed_items') ?? 0);
 
             $percentage = $totalItems > 0
                 ? round(($completedItems / $totalItems) * 100, 2)

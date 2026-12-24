@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Identity;
 
-use App\Events\UserLoggedIn;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Identity\RegisterRequest;
 use App\Services\Identity\RegistrationService;
-use DateTimeImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -40,8 +38,7 @@ final class RegisterController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-
-        UserLoggedIn::dispatch($user->id, new DateTimeImmutable, $request->ip());
+        $this->registrationService->recordInitialLogin($user, $request->ip());
 
         return redirect()
             ->route('dashboard')

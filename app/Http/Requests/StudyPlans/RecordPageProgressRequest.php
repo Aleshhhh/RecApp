@@ -6,11 +6,13 @@ namespace App\Http\Requests\StudyPlans;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class RecordPageProgressRequest extends FormRequest
+final class RecordPageProgressRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+
+        return $user !== null && $user->is_active;
     }
 
     /**
@@ -32,6 +34,7 @@ class RecordPageProgressRequest extends FormRequest
             'page.required' => 'Il numero di pagina è obbligatorio.',
             'page.integer' => 'Il numero di pagina deve essere un intero positivo.',
             'page.min' => 'Il numero di pagina deve essere almeno 1.',
+            'page.max' => 'Il numero di pagina non può superare 10.000.',
         ];
     }
 }

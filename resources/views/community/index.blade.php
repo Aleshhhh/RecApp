@@ -138,10 +138,10 @@
                                 {{ \Illuminate\Support\Str::limit($thread->body, 180) }}
                             </p>
 
-                            @if (! empty($thread->tags))
+                            @if ($thread->tags->isNotEmpty())
                                 <div class="mt-2.5 flex flex-wrap gap-1.5">
                                     @foreach ($thread->tags as $tag)
-                                        <span class="rounded-md bg-surface px-2 py-0.5 text-xs font-semibold text-muted">#{{ $tag }}</span>
+                                        <span class="rounded-md bg-surface px-2 py-0.5 text-xs font-semibold text-muted">#{{ $tag->name }}</span>
                                     @endforeach
                                 </div>
                             @endif

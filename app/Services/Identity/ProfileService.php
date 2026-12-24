@@ -33,23 +33,21 @@ final class ProfileService
             ]);
 
             if ($user->isStudent()) {
-                $existingProfile = StudentProfile::query()->where('user_id', $user->id)->first();
+                $profile = StudentProfile::query()->firstOrNew(['user_id' => $user->id]);
 
-                StudentProfile::query()->updateOrCreate(
-                    ['user_id' => $user->id],
-                    [
-                        'degree_program_id' => $existingProfile?->degree_program_id,
-                        'enrollment_year' => array_key_exists('enrollment_year', $data) && $data['enrollment_year'] !== null && $data['enrollment_year'] !== ''
-                            ? (int) $data['enrollment_year']
-                            : $existingProfile?->enrollment_year,
-                        'matriculation_number' => array_key_exists('matriculation_number', $data)
-                            ? $data['matriculation_number']
-                            : $existingProfile?->matriculation_number,
-                        'bio' => array_key_exists('bio', $data)
-                            ? $data['bio']
-                            : $existingProfile?->bio,
-                    ],
-                );
+                if (array_key_exists('enrollment_year', $data) && $data['enrollment_year'] !== null && $data['enrollment_year'] !== '') {
+                    $profile->enrollment_year = (int) $data['enrollment_year'];
+                }
+
+                if (array_key_exists('matriculation_number', $data)) {
+                    $profile->matriculation_number = $data['matriculation_number'];
+                }
+
+                if (array_key_exists('bio', $data)) {
+                    $profile->bio = $data['bio'];
+                }
+
+                $profile->save();
             }
 
             SystemEventLog::query()->create([

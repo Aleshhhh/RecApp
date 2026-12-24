@@ -36,6 +36,7 @@ Route::middleware('auth')->group(static function (): void {
         ->name('community.threads.attachment');
     Route::get('/threads/{thread}/replies/{reply}/attachment', [ThreadController::class, 'replyAttachment'])
         ->whereNumber(['thread', 'reply'])
+        ->scopeBindings()
         ->name('community.replies.attachment');
 
     Route::patch('/threads/{thread}/close', [ThreadController::class, 'close'])
@@ -44,6 +45,7 @@ Route::middleware('auth')->group(static function (): void {
         ->name('community.close');
     Route::patch('/threads/{thread}/replies/{reply}/correct', [ThreadController::class, 'markCorrect'])
         ->whereNumber(['thread', 'reply'])
+        ->scopeBindings()
         ->middleware('honeypot')
         ->name('community.replies.mark-correct');
 });

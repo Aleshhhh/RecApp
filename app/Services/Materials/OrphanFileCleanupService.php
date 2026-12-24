@@ -43,38 +43,52 @@ final class OrphanFileCleanupService
         $storageOrphansDeleted = 0;
         $deletedPaths = [];
 
-        // Phase 1: Unreferenced StoredFile DB rows older than grace window
-        $orphanRecords = StoredFile::query()
-            ->where('created_at', '<=', $cutoff)
-            ->whereNotIn('id', static function (QueryBuilder $query): void {
-                $query->select('stored_file_id')->from('materials');
+        // Phase 1: Unreferenced StoredFile DB rows older than grace window (via v_stored_file_references)
+        $query = StoredFile::query()
+            ->where('created_at', '<=', $cutoff);
+
+        if (DB::getDriverName() === 'pgsql') {
+            $query->whereNotExists(static function (QueryBuilder $sub): void {
+                $sub->selectRaw('1')
+                    ->from('v_stored_file_references')
+                    ->whereColumn('v_stored_file_references.stored_file_id', 'stored_files.id');
+            });
+        } else {
+            $query->whereNotIn('id', static function (QueryBuilder $sub): void {
+                $sub->select('stored_file_id')->from('materials');
             })
-            ->whereNotIn('id', static function (QueryBuilder $query): void {
-                $query->select('stored_file_id')->from('threads')->whereNotNull('stored_file_id');
-            })
-            ->whereNotIn('id', static function (QueryBuilder $query): void {
-                $query->select('stored_file_id')->from('replies')->whereNotNull('stored_file_id');
-            })
-            ->orderBy('id')
-            ->get();
-
-        foreach ($orphanRecords as $record) {
-            $dbOrphansFound++;
-
-            if ($dryRun) {
-                continue;
-            }
-
-            if ($this->fileStorage->exists($record->storage_path)) {
-                $this->fileStorage->delete($record->storage_path);
-            }
-
-            $storagePath = $record->storage_path;
-            $record->delete();
-
-            $deletedPaths[] = $storagePath;
-            $dbOrphansDeleted++;
+                ->whereNotIn('id', static function (QueryBuilder $sub): void {
+                    $sub->select('stored_file_id')->from('threads')->whereNotNull('stored_file_id');
+                })
+                ->whereNotIn('id', static function (QueryBuilder $sub): void {
+                    $sub->select('stored_file_id')->from('replies')->whereNotNull('stored_file_id');
+                });
         }
+
+        $query->orderBy('id')->chunkById(200, function ($orphanRecords) use (
+            $dryRun,
+            &$dbOrphansFound,
+            &$dbOrphansDeleted,
+            &$deletedPaths,
+        ): void {
+            foreach ($orphanRecords as $record) {
+                $dbOrphansFound++;
+
+                if ($dryRun) {
+                    continue;
+                }
+
+                if ($this->fileStorage->exists($record->storage_path)) {
+                    $this->fileStorage->delete($record->storage_path);
+                }
+
+                $storagePath = $record->storage_path;
+                $record->delete();
+
+                $deletedPaths[] = $storagePath;
+                $dbOrphansDeleted++;
+            }
+        });
 
         // Phase 2: S3-only objects with no matching StoredFile row older than grace window
         /** @var list<string> $knownPathsList */

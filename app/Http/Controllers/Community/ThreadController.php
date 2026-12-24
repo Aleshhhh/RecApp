@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Community;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Community\CloseThreadRequest;
+use App\Http\Requests\Community\IndexThreadsRequest;
 use App\Http\Requests\Community\MarkCorrectReplyRequest;
 use App\Http\Requests\Community\StoreReplyRequest;
 use App\Http\Requests\Community\StoreThreadRequest;
@@ -12,7 +14,6 @@ use App\Models\Course;
 use App\Models\Reply;
 use App\Models\StoredFile;
 use App\Models\Thread;
-use App\Models\User;
 use App\Services\Community\CommunityService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -27,22 +28,31 @@ final class ThreadController extends Controller
         private readonly CommunityService $communityService,
     ) {}
 
-    public function index(Request $request): View|JsonResponse
+    public function index(IndexThreadsRequest $request): View|JsonResponse
     {
-        Gate::authorize('viewAny', Thread::class);
+        $user = $this->authenticatedUser($request);
 
-        /** @var User $user */
-        $user = $request->user();
-
-        $courseId = is_numeric($request->query('course')) ? (int) $request->query('course') : null;
-        $rawFilter = $request->query('filter', 'all');
+        $rawCourse = $request->validated('course');
+        $courseId = is_numeric($rawCourse) ? (int) $rawCourse : null;
+        $rawFilter = $request->validated('filter');
         $filter = is_string($rawFilter) ? $rawFilter : 'all';
-        $rawSearch = $request->query('q', '');
+        $rawSearch = $request->validated('q');
         $search = is_string($rawSearch) ? trim($rawSearch) : '';
 
         $courses = $this->communityService->accessibleCourses($user);
-        $threads = $this->communityService->listThreads($user, $courseId, $filter, $search);
-        $unresolvedThreads = $this->communityService->unresolvedThreads($user, $courseId);
+        $accessibleCourseIds = $courses->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+
+        if ($courseId !== null) {
+            if (! in_array($courseId, $accessibleCourseIds, true)) {
+                abort(403, 'Non sei iscritto al corso selezionato.');
+            }
+            $scopedCourseIds = [$courseId];
+        } else {
+            $scopedCourseIds = $accessibleCourseIds;
+        }
+
+        $threads = $this->communityService->listThreads($user, $courseId, $filter, $search, preResolvedCourseIds: $scopedCourseIds);
+        $unresolvedThreads = $this->communityService->unresolvedThreads($user, $courseId, preResolvedCourseIds: $scopedCourseIds);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -68,8 +78,9 @@ final class ThreadController extends Controller
 
     public function create(Request $request): View
     {
-        /** @var User $user */
-        $user = $request->user();
+        Gate::authorize('create', Thread::class);
+
+        $user = $this->authenticatedUser($request);
         $courses = $this->communityService->accessibleCourses($user);
         $selectedCourseId = is_numeric($request->query('course'))
             ? (int) $request->query('course')
@@ -83,8 +94,7 @@ final class ThreadController extends Controller
 
     public function store(StoreThreadRequest $request): RedirectResponse|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         /** @var array{course_id: int|string, title: string, body: string, tags?: string|null} $validated */
         $validated = $request->validated();
@@ -158,8 +168,7 @@ final class ThreadController extends Controller
     {
         Gate::authorize('reply', $thread);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         /** @var array{body: string} $validated */
         $validated = $request->validated();
@@ -237,12 +246,9 @@ final class ThreadController extends Controller
         return redirect()->away($url);
     }
 
-    public function close(Request $request, Thread $thread): RedirectResponse|JsonResponse
+    public function close(CloseThreadRequest $request, Thread $thread): RedirectResponse|JsonResponse
     {
-        Gate::authorize('close', $thread);
-
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $closedThread = $this->communityService->closeThread($user, $thread);
 
         if ($request->expectsJson()) {
@@ -260,15 +266,12 @@ final class ThreadController extends Controller
 
     public function markCorrect(MarkCorrectReplyRequest $request, Thread $thread, Reply $reply): RedirectResponse|JsonResponse
     {
-        Gate::authorize('markCorrectReply', $thread);
-
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $result = $this->communityService->markReplyCorrect(
             author: $user,
             thread: $thread,
             reply: $reply,
-            closeThread: $request->boolean('close_thread'),
+            closeThread: (bool) ($request->validated('close_thread') ?? false),
         );
 
         if ($request->expectsJson()) {

@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('description', 500)->nullable();
             $table->foreignId('updated_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
+
+            $table->index('updated_by_user_id');
         });
     }
 

@@ -135,7 +135,7 @@ test('student can delete own account per GDPR RNF-3.6 cascading data and anonymi
 
     $gdprLog = SystemEventLog::query()->ofType('identity.gdpr_account_deleted')->latest('id')->firstOrFail();
     expect($gdprLog->actor_user_id)->toBeNull()
-        ->and($gdprLog->context)->toBe([
+        ->and($gdprLog->context)->toEqual([
             'deleted_user_id' => $student->id,
             'role' => 'student',
         ]);

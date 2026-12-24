@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -80,6 +81,14 @@ class Material extends Model
     public function storedFile(): BelongsTo
     {
         return $this->belongsTo(StoredFile::class);
+    }
+
+    /**
+     * @return HasMany<StudyPlanItem, $this>
+     */
+    public function studyPlanItems(): HasMany
+    {
+        return $this->hasMany(StudyPlanItem::class);
     }
 
     /**

@@ -139,12 +139,13 @@ final class MaterialService
      *     date_to?: string|null,
      *     sort?: string|null
      * }  $filters
+     * @param  list<int>|null  $preResolvedCourseIds
      * @return LengthAwarePaginator<int, Material>
      */
-    public function search(User $user, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    public function search(User $user, array $filters = [], int $perPage = 15, ?array $preResolvedCourseIds = null): LengthAwarePaginator
     {
         $requestedCourseId = $filters['course_id'] ?? null;
-        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $requestedCourseId);
+        $accessibleCourseIds = $preResolvedCourseIds ?? $this->resolveAccessibleCourseIds($user, $requestedCourseId);
 
         if ($accessibleCourseIds === []) {
             return Material::query()
@@ -213,11 +214,12 @@ final class MaterialService
     }
 
     /**
+     * @param  list<int>|null  $preResolvedCourseIds
      * @return list<string>
      */
-    public function distinctAcademicYears(User $user, ?int $courseId = null): array
+    public function distinctAcademicYears(User $user, ?int $courseId = null, ?array $preResolvedCourseIds = null): array
     {
-        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $courseId);
+        $accessibleCourseIds = $preResolvedCourseIds ?? $this->resolveAccessibleCourseIds($user, $courseId);
 
         if ($accessibleCourseIds === []) {
             return [];
@@ -246,12 +248,11 @@ final class MaterialService
         }
 
         $material->increment('download_count');
-        $freshCount = (int) (Material::query()->whereKey($material->id)->value('download_count') ?? $material->download_count);
 
         return [
             'url' => $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes),
             'original_name' => $storedFile->original_name,
-            'download_count' => $freshCount,
+            'download_count' => $material->download_count,
         ];
     }
 

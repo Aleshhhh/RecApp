@@ -19,6 +19,9 @@ return new class extends Migration
             $table->text('user_agent')->nullable();
             $table->string('failure_reason', 255)->nullable();
             $table->timestamp('created_at')->useCurrent()->index();
+
+            $table->index('user_id');
+            $table->index(['status', 'created_at'], 'access_logs_status_created_idx');
         });
     }
 

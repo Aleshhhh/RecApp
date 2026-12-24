@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $user_id
  * @property int $total_questions
  * @property int $correct_answers
- * @property float $score_percentage
+ * @property-read float $score_percentage
  * @property bool $passed
  * @property list<array<string, mixed>>|null $answers
  * @property CarbonImmutable $completed_at
@@ -31,7 +32,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'user_id',
     'total_questions',
     'correct_answers',
-    'score_percentage',
     'passed',
     'answers',
     'completed_at',
@@ -87,25 +87,22 @@ class QuizAttempt extends Model
 
     public static function averageBestScoreForUser(int $userId, ?int $studyPlanId = null, int $precision = 2): ?float
     {
-        $query = self::query()
-            ->selectRaw('quiz_id, MAX(score_percentage) as best_score')
-            ->where('user_id', $userId);
+        $bestPerQuiz = DB::table('quiz_attempts as qa')
+            ->selectRaw('qa.quiz_id, MAX(qa.score_percentage) AS best_score')
+            ->where('qa.user_id', $userId)
+            ->groupBy('qa.quiz_id');
 
         if ($studyPlanId !== null) {
-            $query->whereHas('quiz.studyPlanItem', static fn (Builder $q): Builder => $q->where('study_plan_id', $studyPlanId));
+            $bestPerQuiz
+                ->join('quizzes as q', 'q.id', '=', 'qa.quiz_id')
+                ->join('study_plan_items as spi', 'spi.id', '=', 'q.study_plan_item_id')
+                ->where('spi.study_plan_id', $studyPlanId);
         }
 
-        $bestScoresByQuiz = $query
-            ->groupBy('quiz_id')
-            ->pluck('best_score')
-            ->all();
+        $average = DB::query()
+            ->fromSub($bestPerQuiz, 'best_scores')
+            ->avg('best_score');
 
-        if ($bestScoresByQuiz === []) {
-            return null;
-        }
-
-        $numericScores = array_map(static fn (mixed $value): float => (float) $value, $bestScoresByQuiz);
-
-        return round(array_sum($numericScores) / count($numericScores), $precision);
+        return $average !== null ? round((float) $average, $precision) : null;
     }
 }
