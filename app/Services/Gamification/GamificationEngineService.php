@@ -149,6 +149,7 @@ final class GamificationEngineService
                 'study_plan_id' => $event->studyPlanId,
                 'study_plan_item_id' => $event->studyPlanItemId,
             ],
+            studyPlanId: $event->studyPlanId,
         );
     }
 
@@ -171,6 +172,7 @@ final class GamificationEngineService
                 'quiz_attempt_id' => $event->quizAttemptId,
                 'score_percentage' => $event->scorePercentage,
             ],
+            studyPlanId: $event->studyPlanId,
         );
     }
 
@@ -186,6 +188,7 @@ final class GamificationEngineService
         string $deduplicationKey,
         DateTimeImmutable $occurredAt,
         array $metadata = [],
+        ?int $studyPlanId = null,
     ): GamificationResult {
         $romeTime = CarbonImmutable::instance($occurredAt)->setTimezone(self::ROME_TIMEZONE);
         $awardedOn = $romeTime->toDateString();
@@ -198,6 +201,7 @@ final class GamificationEngineService
             $romeTime,
             $awardedOn,
             $metadata,
+            $studyPlanId,
         ): GamificationResult {
             $user = User::query()
                 ->whereKey($userId)
@@ -379,8 +383,12 @@ final class GamificationEngineService
             $user->total_points += $totalAwarded;
             $user->save();
 
-            DB::afterCommit(static function (): void {
+            DB::afterCommit(static function () use ($studyPlanId): void {
                 Cache::forget(self::LEADERBOARD_CACHE_KEY);
+
+                if ($studyPlanId !== null) {
+                    LeaderboardService::forgetStudyPlanCache($studyPlanId);
+                }
             });
 
             return new GamificationResult(

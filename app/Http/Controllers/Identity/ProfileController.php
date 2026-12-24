@@ -10,6 +10,7 @@ use App\Http\Requests\Identity\DeleteAccountRequest;
 use App\Http\Requests\Identity\UpdateProfileRequest;
 use App\Models\DegreeProgram;
 use App\Models\User;
+use App\Services\Gamification\LeaderboardService;
 use App\Services\Identity\ProfileService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,7 @@ final class ProfileController extends Controller
     public function __construct(
         private readonly ProfileService $profileService,
         private readonly EnrollmentCheckerContract $enrollmentChecker,
+        private readonly LeaderboardService $leaderboardService,
     ) {}
 
     public function show(Request $request): View
@@ -35,6 +37,7 @@ final class ProfileController extends Controller
 
         $enrolledCourseCount = count($this->enrollmentChecker->enrolledCourseIds($user->id));
         $nameParts = explode(' ', $user->name, 2);
+        $badgeShowcase = $this->leaderboardService->studentBadgeShowcase($user, markNotified: true);
 
         return view('identity.profile', [
             'user' => $user,
@@ -43,6 +46,7 @@ final class ProfileController extends Controller
             'enrolledCourseCount' => $enrolledCourseCount,
             'firstName' => $nameParts[0],
             'lastName' => $nameParts[1] ?? '',
+            'badgeShowcase' => $badgeShowcase,
         ]);
     }
 

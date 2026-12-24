@@ -87,6 +87,22 @@ class User extends Authenticatable
         return $this->hasMany(AccessLog::class);
     }
 
+    /**
+     * @return HasMany<UserBadge, $this>
+     */
+    public function userBadges(): HasMany
+    {
+        return $this->hasMany(UserBadge::class);
+    }
+
+    /**
+     * @return HasMany<UserEventCounter, $this>
+     */
+    public function eventCounters(): HasMany
+    {
+        return $this->hasMany(UserEventCounter::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
