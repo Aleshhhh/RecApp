@@ -5,11 +5,11 @@
 @section('content')
     <div class="grid gap-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
+            <div class="min-w-0">
                 <p class="mb-1 font-bold text-brand">{{ $studyPlan->course->name }} ({{ $studyPlan->course->code }})</p>
-                <h1 class="font-display text-3xl font-extrabold tracking-[-.045em] md:text-4xl">{{ $studyPlan->title }}</h1>
+                <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em] text-balance md:text-4xl">{{ $studyPlan->title }}</h1>
                 @if ($studyPlan->description)
-                    <p class="mt-2 max-w-3xl text-muted">{{ $studyPlan->description }}</p>
+                    <p class="mt-2 max-w-3xl leading-relaxed text-muted text-pretty">{{ $studyPlan->description }}</p>
                 @endif
             </div>
 
@@ -25,19 +25,41 @@
                 @endcan
 
                 @can('delete', $studyPlan)
-                    <form method="POST" action="{{ route('study-plans.destroy', $studyPlan) }}" data-confirm="Eliminare definitivamente questo piano di studio?">
-                        @csrf
-                        @method('DELETE')
-                        <x-ui.honeypot />
-                        <x-ui.button type="submit" variant="danger">
+                    <div x-data="{ confirmDeletePlan: false }">
+                        <x-ui.button type="button" variant="danger" x-on:click="confirmDeletePlan = true">
                             Elimina piano
                         </x-ui.button>
-                    </form>
+
+                        <x-ui.modal
+                            title="Elimina piano di studio"
+                            open-expr="confirmDeletePlan"
+                            close-expr="confirmDeletePlan = false"
+                        >
+                            <div class="grid gap-4">
+                                <p class="text-sm leading-relaxed text-muted text-pretty">
+                                    Stai per eliminare definitivamente il piano <strong class="text-ink">{{ $studyPlan->title }}</strong> e tutti i relativi quiz associati. I materiali didattici originali nel catalogo rimarranno intatti.
+                                </p>
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <x-ui.button type="button" variant="secondary" x-on:click="confirmDeletePlan = false">
+                                        Annulla
+                                    </x-ui.button>
+                                    <form method="POST" action="{{ route('study-plans.destroy', $studyPlan) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.honeypot />
+                                        <x-ui.button type="submit" variant="danger">
+                                            Conferma eliminazione
+                                        </x-ui.button>
+                                    </form>
+                                </div>
+                            </div>
+                        </x-ui.modal>
+                    </div>
                 @endcan
             </div>
         </div>
 
-        <x-ui.panel class="flex flex-wrap items-center gap-x-5 gap-y-2 p-4 text-muted">
+        <x-ui.panel class="flex flex-wrap items-center gap-x-5 gap-y-2 p-4 text-muted tabular-nums">
             <span class="font-bold text-ink">Autore: {{ $studyPlan->author?->name ?? 'Studente RecApp' }}</span>
             <x-ui.pill>{{ $studyPlan->spaced_retrieval_enabled ? 'Spaced Retrieval attivo' : 'Modalità lineare' }}</x-ui.pill>
             <span>{{ $studyPlan->items->count() }} passaggi</span>
@@ -49,11 +71,14 @@
         <div class="grid items-start gap-4 xl:grid-cols-[290px_minmax(0,1fr)]">
             <aside class="rounded-2xl border border-line bg-white p-4">
                 <h2 class="mb-2 font-display text-lg font-extrabold">Indice dei contenuti</h2>
-                <div class="mb-2 flex justify-between gap-2 text-muted">
+                <div class="mb-2 flex justify-between gap-2 text-muted tabular-nums">
                     <span>Completamento</span>
                     <strong class="text-brand">{{ number_format($progress->completion_percentage, 0) }}%</strong>
                 </div>
-                <x-ui.progress-bar :value="(int) min(100, round($progress->completion_percentage))" />
+                <x-ui.progress-bar
+                    :value="(int) min(100, round($progress->completion_percentage))"
+                    :label="'Avanzamento ' . $studyPlan->title"
+                />
 
                 <ol class="mt-4 grid gap-1.5">
                     @foreach ($studyPlan->items as $item)
@@ -68,14 +93,14 @@
                                 <div class="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left text-muted opacity-60">
                                     <x-ui.icon name="lock-keyhole" :size="17" class="shrink-0" />
                                     <span class="min-w-0 break-words">
-                                        <strong class="block">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
+                                        <strong class="block tabular-nums">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
                                         <span class="block text-xs">Bloccato</span>
                                     </span>
                                 </div>
                             @else
                                 <a
                                     href="{{ route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $item->id]) }}"
-                                    class="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left {{ $isCurrent ? 'bg-[#eeecff] text-brand' : 'text-ink hover:bg-surface' }}"
+                                    class="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors {{ $isCurrent ? 'bg-[#eeecff] text-brand' : 'text-ink hover:bg-surface' }}"
                                     @if ($isCurrent) aria-current="step" @endif
                                 >
                                     @if ($isCompleted)
@@ -84,8 +109,8 @@
                                         <x-ui.icon name="file-text" :size="17" class="shrink-0" />
                                     @endif
                                     <span class="min-w-0 break-words">
-                                        <strong class="block">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
-                                        <span class="block text-xs text-muted">
+                                        <strong class="block tabular-nums">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
+                                        <span class="block text-xs text-muted tabular-nums">
                                             {{ $isCompleted ? 'Completato' : 'Disponibile' }}
                                             @if ($state?->next_review_date)
                                                 &middot; Ripasso {{ $state->next_review_date->format('d/m') }}
@@ -105,6 +130,7 @@
                 @else
                     @php
                         $activeState = $statesByItem->get($activeItem->id);
+                        $activeCompleted = (bool) $activeState?->isCompleted();
                     @endphp
                     <div
                         x-data="studyPlanPlayer({
@@ -116,46 +142,61 @@
                         class="grid gap-5"
                     >
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h2 class="font-display text-xl font-extrabold">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
-                                <p class="text-xs text-muted">
+                            <div class="min-w-0">
+                                <h2 class="font-display text-xl font-extrabold tabular-nums">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
+                                <p class="text-xs text-muted tabular-nums">
                                     Materiale: {{ $activeItem->material?->title }} &middot; Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
                                 </p>
                             </div>
-                            @if ($activeState?->isCompleted())
+                            @if ($activeCompleted)
                                 <x-ui.pill tone="teal">Completato</x-ui.pill>
                             @else
                                 <x-ui.pill>In corso</x-ui.pill>
                             @endif
                         </div>
 
-                        <div class="rounded-xl border border-line bg-surface p-4">
+                        <div class="rounded-xl bg-surface p-4">
                             <div class="flex flex-wrap items-center justify-between gap-3">
-                                <x-ui.button type="button" variant="secondary" x-on:click="loadPdf()">
-                                    Apri documento PDF
-                                </x-ui.button>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-ui.button type="button" variant="secondary" x-on:click="loadPdf()" ::disabled="loadingPdf">
+                                        <x-ui.icon name="file-text" :size="16" />
+                                        <span x-text="loadingPdf ? 'Caricamento PDF…' : (pdfUrl ? 'Ricarica PDF' : 'Apri documento PDF')">Apri documento PDF</span>
+                                    </x-ui.button>
+                                    <template x-if="pdfUrl">
+                                        <a
+                                            :href="pdfUrl"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-brand hover:bg-[#efedff]"
+                                        >
+                                            Apri in nuova scheda
+                                            <x-ui.icon name="arrow-right" :size="15" />
+                                        </a>
+                                    </template>
+                                </div>
 
-                                <div class="flex items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <label class="text-xs font-bold text-muted" for="pdf_page_input">Pagina raggiunta:</label>
                                     <div class="w-24">
                                         <x-ui.input
                                             id="pdf_page_input"
                                             type="number"
                                             min="1"
+                                            class="tabular-nums"
                                             x-model.number="currentPage"
                                         />
                                     </div>
-                                    <x-ui.button type="button" variant="secondary" x-on:click="savePage()">
-                                        Salva pagina
+                                    <x-ui.button type="button" variant="secondary" x-on:click="savePage()" ::disabled="savingPage">
+                                        <span x-text="savingPage ? 'Salvataggio…' : 'Salva pagina'">Salva pagina</span>
                                     </x-ui.button>
-                                    <span x-show="pageFeedback" x-cloak class="text-xs font-bold text-emerald-700" x-text="pageFeedback"></span>
+                                    <span x-show="pageFeedback" x-cloak role="status" aria-live="polite" class="text-xs font-bold text-emerald-700" x-text="pageFeedback"></span>
                                 </div>
                             </div>
 
-                            <p x-show="pdfError" x-cloak role="alert" class="mt-3 text-sm text-red-700" x-text="pdfError"></p>
+                            <p x-show="pdfError" x-cloak role="alert" class="mt-3 text-sm font-semibold text-red-700" x-text="pdfError"></p>
 
                             <template x-if="pdfUrl">
-                                <iframe :src="pdfUrl" title="Visualizzatore PDF" class="mt-4 h-[520px] w-full rounded-lg border border-line bg-white"></iframe>
+                                <iframe :src="pdfUrl" title="Visualizzatore PDF" class="mt-4 h-[65dvh] min-h-[420px] w-full rounded-lg border border-line bg-white"></iframe>
                             </template>
                         </div>
 
@@ -163,63 +204,74 @@
                             <form method="POST" action="{{ route('study-plans.items.complete', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}">
                                 @csrf
                                 <input type="hidden" name="page" x-bind:value="currentPage">
-                                <x-ui.button type="submit" variant="primary">
-                                    {{ $activeState?->isCompleted() ? 'File già completato' : 'Segna file come completato e sblocca successivo' }}
+                                <x-ui.button type="submit" variant="primary" :disabled="$activeCompleted">
+                                    {{ $activeCompleted ? 'File già completato' : 'Segna file come completato e sblocca successivo' }}
                                 </x-ui.button>
                             </form>
                         </div>
 
                         @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
-                            <div class="mt-2 grid gap-4 rounded-xl border border-line bg-surface p-4">
+                            <div class="mt-2 grid gap-4 border-t border-line pt-5">
                                 <div>
                                     <h3 class="font-display text-lg font-extrabold">{{ $activeItem->quiz->title }}</h3>
                                     @if ($activeItem->quiz->description)
-                                        <p class="mt-1 text-sm text-muted">{{ $activeItem->quiz->description }}</p>
+                                        <p class="mt-1 text-sm leading-relaxed text-muted text-pretty">{{ $activeItem->quiz->description }}</p>
                                     @endif
                                 </div>
 
                                 <form method="POST" action="{{ route('study-plans.quiz.submit', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}" class="grid gap-4">
                                     @csrf
-                                    @foreach ($activeItem->quiz->questions as $question)
-                                        <div class="grid gap-2 rounded-xl border border-line bg-white p-4">
-                                            <p class="font-bold text-ink">{{ $question->position }}. {{ $question->prompt }}</p>
-
-                                            @if ($question->isMultipleChoice() && $question->questionOptions->isNotEmpty())
-                                                <div class="grid gap-1.5">
-                                                    @foreach ($question->questionOptions as $option)
-                                                        <label class="flex items-center gap-2 text-sm">
-                                                            <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" required>
-                                                            <span>{{ $option->label }}</span>
+                                    <div class="divide-y divide-line rounded-xl bg-surface/70 px-4">
+                                        @foreach ($activeItem->quiz->questions as $question)
+                                            <div class="grid gap-2.5 py-4">
+                                                @if ($question->isMultipleChoice() && $question->questionOptions->isNotEmpty())
+                                                    <fieldset class="grid gap-1.5">
+                                                        <legend class="mb-1.5 font-bold text-ink tabular-nums">{{ $question->position }}. {{ $question->prompt }}</legend>
+                                                        @foreach ($question->questionOptions as $option)
+                                                            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink transition-colors hover:bg-white">
+                                                                <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" class="size-5 shrink-0 accent-brand" required>
+                                                                <span>{{ $option->label }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </fieldset>
+                                                @else
+                                                    <div x-data="{ showReference: false, hasViewedReference: false }" class="grid gap-2.5">
+                                                        <label class="font-bold text-ink tabular-nums" for="open_answer_{{ $question->id }}">
+                                                            {{ $question->position }}. {{ $question->prompt }}
                                                         </label>
-                                                    @endforeach
-                                                </div>
-                                            @else
-                                                <div x-data="{ showReference: false }" class="grid gap-2">
-                                                    <x-ui.textarea
-                                                        name="answers[{{ $question->id }}][response]"
-                                                        rows="3"
-                                                        required
-                                                        aria-label="Risposta alla domanda {{ $question->position }}"
-                                                        placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione..."
-                                                        class="rounded-lg p-2.5"
-                                                    ></x-ui.textarea>
-                                                    <div class="flex flex-wrap items-center gap-3">
-                                                        <button type="button" x-on:click="showReference = !showReference" class="text-xs font-bold text-brand hover:underline">
-                                                            Mostra soluzione di riferimento
-                                                        </button>
-                                                        <label class="flex items-center gap-2 text-xs font-bold">
-                                                            <input type="hidden" name="answers[{{ $question->id }}][self_verified_correct]" value="0">
-                                                            <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1">
-                                                            Auto-verifica: la mia risposta è corretta
-                                                        </label>
+                                                        <x-ui.textarea
+                                                            id="open_answer_{{ $question->id }}"
+                                                            name="answers[{{ $question->id }}][response]"
+                                                            rows="3"
+                                                            required
+                                                            placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione..."
+                                                        ></x-ui.textarea>
+                                                        <input type="hidden" name="answers[{{ $question->id }}][self_verified_correct]" value="0">
+                                                        <div class="flex flex-wrap items-center gap-3">
+                                                            <button
+                                                                type="button"
+                                                                x-on:click="showReference = !showReference; if (showReference) hasViewedReference = true"
+                                                                class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-brand hover:bg-[#efedff] hover:underline"
+                                                                x-text="showReference ? 'Nascondi soluzione di riferimento' : 'Mostra soluzione di riferimento'"
+                                                            >
+                                                                Mostra soluzione di riferimento
+                                                            </button>
+                                                            <span x-show="!hasViewedReference" class="text-xs text-muted">
+                                                                Confronta prima con la soluzione per abilitare l'auto-verifica.
+                                                            </span>
+                                                            <label x-show="hasViewedReference" x-cloak class="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-bold text-ink">
+                                                                <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1" class="size-5 shrink-0 accent-brand">
+                                                                <span>Auto-verifica: la mia risposta è corretta</span>
+                                                            </label>
+                                                        </div>
+                                                        <p x-show="showReference" x-cloak class="rounded-lg bg-white p-3 text-xs leading-relaxed text-muted">
+                                                            <strong class="text-ink">Soluzione:</strong> {{ $question->correct_answer }}
+                                                        </p>
                                                     </div>
-                                                    <p x-show="showReference" x-cloak class="rounded-lg bg-surface p-2.5 text-xs text-muted">
-                                                        <strong>Soluzione:</strong> {{ $question->correct_answer }}
-                                                    </p>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @endforeach
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
 
                                     <div>
                                         <x-ui.button type="submit" variant="primary">
@@ -229,14 +281,14 @@
                                 </form>
 
                                 <details class="text-xs text-muted">
-                                    <summary class="cursor-pointer font-bold text-ink">Segnala un errore in una domanda</summary>
-                                    <div class="mt-2 grid gap-2">
+                                    <summary class="inline-flex min-h-11 cursor-pointer items-center font-bold text-ink">Segnala un errore in una domanda</summary>
+                                    <div class="mt-2 divide-y divide-line rounded-xl bg-surface/70 px-3">
                                         @foreach ($activeItem->quiz->questions as $question)
-                                            <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white p-2.5">
+                                            <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 py-2.5">
                                                 @csrf
                                                 <x-ui.honeypot />
-                                                <span class="font-bold text-ink">Domanda #{{ $question->position }}:</span>
-                                                <x-ui.input type="text" name="reason" required maxlength="120" aria-label="Motivo segnalazione domanda {{ $question->position }}" placeholder="Motivo (es. risposta errata)" class="min-h-9 flex-1 rounded-lg py-1 text-xs" />
+                                                <span class="font-bold text-ink tabular-nums">Domanda #{{ $question->position }}:</span>
+                                                <x-ui.input type="text" name="reason" required maxlength="120" aria-label="Motivo segnalazione domanda {{ $question->position }}" placeholder="Motivo (es. risposta errata)" class="flex-1 text-xs" />
                                                 <x-ui.button type="submit" variant="secondary">Segnala</x-ui.button>
                                             </form>
                                         @endforeach
@@ -256,6 +308,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('studyPlanPlayer', ({ pdfUrlEndpoint, savePageEndpoint, initialPage, initialSavedPage }) => ({
         pdfUrl: '',
         loadingPdf: false,
+        savingPage: false,
         pdfError: '',
         currentPage: initialPage,
         savedPage: initialSavedPage,
@@ -279,25 +332,31 @@ document.addEventListener('alpine:init', () => {
             }
         },
         async savePage() {
+            this.savingPage = true;
             this.pageFeedback = '';
             this.pdfError = '';
-            const res = await fetch(savePageEndpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': window.RecAppSecurity.getCsrfToken(),
-                },
-                body: JSON.stringify({ page: this.currentPage }),
-            });
-            if (!res.ok) {
-                this.pdfError = 'Impossibile salvare la pagina raggiunta.';
-                return;
+            try {
+                const res = await fetch(savePageEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': window.RecAppSecurity.getCsrfToken(),
+                    },
+                    body: JSON.stringify({ page: this.currentPage }),
+                });
+                if (!res.ok) {
+                    throw new Error('Impossibile salvare la pagina raggiunta.');
+                }
+                const data = await res.json();
+                this.savedPage = Number(data.last_page_viewed ?? this.currentPage);
+                this.currentPage = this.savedPage || this.currentPage;
+                this.pageFeedback = `Pagina ${this.savedPage} salvata`;
+            } catch (error) {
+                this.pdfError = error.message || 'Impossibile salvare la pagina raggiunta.';
+            } finally {
+                this.savingPage = false;
             }
-            const data = await res.json();
-            this.savedPage = Number(data.last_page_viewed ?? this.currentPage);
-            this.currentPage = this.savedPage || this.currentPage;
-            this.pageFeedback = `Pagina ${this.savedPage} salvata`;
         },
     }));
 });
