@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Community;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Community\MarkCorrectReplyRequest;
 use App\Http\Requests\Community\StoreReplyRequest;
 use App\Http\Requests\Community\StoreThreadRequest;
 use App\Models\Course;
@@ -247,5 +248,62 @@ final class ThreadController extends Controller
         }
 
         return redirect()->away($url);
+    }
+
+    public function close(Request $request, Thread $thread): RedirectResponse|JsonResponse
+    {
+        Gate::authorize('close', $thread);
+
+        /** @var User $user */
+        $user = $request->user();
+        $closedThread = $this->communityService->closeThread($user, $thread);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $closedThread->id,
+                'status' => $closedThread->status->value,
+                'closed_at' => $closedThread->closed_at?->toIso8601String(),
+            ]);
+        }
+
+        return redirect()
+            ->route('community.show', $closedThread)
+            ->with('success', 'Discussione chiusa correttamente.');
+    }
+
+    public function markCorrect(MarkCorrectReplyRequest $request, Thread $thread, Reply $reply): RedirectResponse|JsonResponse
+    {
+        Gate::authorize('markCorrectReply', $thread);
+
+        /** @var User $user */
+        $user = $request->user();
+        $result = $this->communityService->markReplyCorrect(
+            author: $user,
+            thread: $thread,
+            reply: $reply,
+            closeThread: $request->boolean('close_thread'),
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'thread_id' => $result['thread']->id,
+                'reply_id' => $result['reply']->id,
+                'status' => $result['thread']->status->value,
+                'is_correct' => $result['reply']->is_correct,
+                'newly_marked' => $result['newly_marked'],
+            ]);
+        }
+
+        $message = $result['newly_marked']
+            ? 'Risposta segnata come soluzione!'
+            : 'Questa risposta era già segnata come soluzione.';
+
+        if ($result['thread']->isClosed()) {
+            $message .= ' Discussione chiusa.';
+        }
+
+        return redirect()
+            ->route('community.show', $result['thread'])
+            ->with('success', $message);
     }
 }
