@@ -47,3 +47,13 @@ button:disabled {
         animation-iteration-count: 1 !important;
     }
 }
+
+@for $i from 0 through 100 {
+    .recapp-w-#{$i} {
+        width: #{$i}#{'%'};
+    }
+
+    .recapp-h-#{$i} {
+        height: #{$i}#{'%'};
+    }
+}

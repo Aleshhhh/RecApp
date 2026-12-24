@@ -72,27 +72,27 @@
                     </p>
                 </div>
 
-                <div class="rounded-2xl border border-line bg-[#eeecff] p-6">
+                <div class="rounded-2xl bg-[#eeecff] p-6">
                     <h2 class="font-display text-base font-extrabold text-ink">Come funziona il ciclo di studio</h2>
                     <ol class="mt-4 grid gap-3.5 text-sm">
                         <li class="flex items-start gap-3">
                             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-white font-display text-xs font-extrabold text-brand tabular-nums">1</span>
                             <div>
-                                <p class="font-bold text-ink">Archivio verificato per insegnamento</p>
+                                <p class="font-bold text-ink text-pretty">Archivio verificato per insegnamento</p>
                                 <p class="mt-0.5 text-xs text-muted text-pretty">Dispense, appunti, slide ed esercizi svolti organizzati per corso e anno accademico.</p>
                             </div>
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-white font-display text-xs font-extrabold text-brand tabular-nums">2</span>
                             <div>
-                                <p class="font-bold text-ink">Piani sequenziali con quiz e Spaced Retrieval</p>
+                                <p class="font-bold text-ink text-pretty">Piani sequenziali, quiz e Spaced&nbsp;Retrieval</p>
                                 <p class="mt-0.5 text-xs text-muted text-pretty">Sblocca il materiale successivo al completamento e ripassa alla scadenza calcolata dal server.</p>
                             </div>
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-white font-display text-xs font-extrabold text-brand tabular-nums">3</span>
                             <div>
-                                <p class="font-bold text-ink">Community Q&amp;A e continuità di studio</p>
+                                <p class="font-bold text-ink text-pretty">Community Q&amp;A e continuità di studio</p>
                                 <p class="mt-0.5 text-xs text-muted text-pretty">Risolvi dubbi d'esame con risposte verificate, streak giornaliere, badge e classifiche.</p>
                             </div>
                         </li>
