@@ -19,5 +19,7 @@ Route::middleware(['auth', 'admin'])
     ->name('admin.')
     ->group(static function (): void {
         Route::get('/', [AdminController::class, 'index'])->name('dashboard');
-        Route::patch('/parameters/{parameter}', [AdminController::class, 'updateParameter'])->name('parameters.update');
+        Route::patch('/parameters/{parameter}', [AdminController::class, 'updateParameter'])
+            ->whereNumber('parameter')
+            ->name('parameters.update');
     });

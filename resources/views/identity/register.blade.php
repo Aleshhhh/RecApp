@@ -75,7 +75,7 @@
                         x-model="p.username"
                     />
                 </x-ui.label>
-                <x-ui.label title="Email universitaria (@{{ $allowedDomain }})">
+                <x-ui.label :title="'Email universitaria (@' . $allowedDomain . ')'">
                     <x-ui.input id="register_email" required type="email" placeholder="m.rossi{{ '@' . $allowedDomain }}" x-model="p.email" />
                 </x-ui.label>
                 <x-ui.password-field label="Password" name="password_visible" model="password" :min-length="8" />

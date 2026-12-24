@@ -13,9 +13,12 @@
                 dashboard: { title: 'Dashboard', to: '/dashboard' },
                 subjects: { title: 'Le mie materie', to: '/subjects' },
                 materials: { title: 'I miei materiali', to: '/materials' },
+                community: { title: 'Community', to: '/community' },
                 leaderboard: { title: 'Classifiche', to: '/leaderboard' },
+                badges: { title: 'Badge', to: '/badges' },
                 profile: { title: 'Profilo', to: '/profile' },
                 settings: { title: 'Impostazioni', to: '/settings' },
+                admin: { title: 'Pannello Admin', to: '/admin' },
             };
             const store = this.$store.recapp;
             let related = null;
@@ -112,7 +115,7 @@
         </button>
 
         <a href="{{ route('identity.profile') }}" aria-label="Profilo studente" class="grid size-11 place-items-center rounded-full">
-            <x-ui.avatar person="$store.recapp.me" />
+            <x-ui.avatar :name="auth()->user()?->name" />
         </a>
     </div>
 </header>

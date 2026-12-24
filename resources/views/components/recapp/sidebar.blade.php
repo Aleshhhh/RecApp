@@ -1,16 +1,22 @@
 @props(['mobile' => false])
 
 @php
+    $authUser = auth()->user();
     $mainLinks = [
         ['title' => 'Dashboard', 'to' => route('dashboard'), 'icon' => 'house', 'match' => ['dashboard']],
-        ['title' => 'Le mie materie', 'to' => route('materials.subjects'), 'icon' => 'book-open', 'match' => ['subjects', 'subjects/*', 'plans/*', 'threads/*']],
+        ['title' => 'Le mie materie', 'to' => route('materials.subjects'), 'icon' => 'book-open', 'match' => ['subjects', 'subjects/*', 'plans/*']],
         ['title' => 'I miei materiali', 'to' => route('materials.index'), 'icon' => 'folder-open', 'match' => ['materials']],
-        ['title' => 'Classifiche', 'to' => route('gamification.leaderboard'), 'icon' => 'trophy', 'match' => ['leaderboard']],
+        ['title' => 'Community', 'to' => route('community.index'), 'icon' => 'messages-square', 'match' => ['community', 'threads/*']],
+        ['title' => 'Classifiche', 'to' => route('gamification.leaderboard'), 'icon' => 'trophy', 'match' => ['leaderboard', 'leaderboard/*']],
+        ['title' => 'Badge', 'to' => route('gamification.badges'), 'icon' => 'star', 'match' => ['badges']],
     ];
     $accountLinks = [
         ['title' => 'Profilo', 'to' => route('identity.profile'), 'icon' => 'user-round', 'match' => ['profile']],
         ['title' => 'Impostazioni', 'to' => route('identity.settings'), 'icon' => 'settings-2', 'match' => ['settings']],
     ];
+    if ($authUser !== null && $authUser->isAdmin()) {
+        $accountLinks[] = ['title' => 'Pannello Admin', 'to' => route('admin.dashboard'), 'icon' => 'clipboard-list', 'match' => ['admin', 'admin/*']];
+    }
 @endphp
 
 <div
@@ -95,21 +101,27 @@
             aria-label="Apri profilo"
             class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5"
         >
-            <x-ui.avatar person="$store.recapp.me" size="size-9" />
+            <x-ui.avatar :name="$authUser?->name" size="size-9" />
             <span class="min-w-0" :class="$store.recapp.compact && !@js($mobile) ? 'lg:hidden' : ''">
-                <strong class="block truncate" x-text="$store.recapp.fullName($store.recapp.me)"></strong>
-                <span class="block truncate text-muted" x-text="$store.recapp.me ? '@' + $store.recapp.me.username : ''"></span>
-                <span class="block truncate text-muted" :title="$store.recapp.me?.degree || ''" x-text="$store.recapp.me?.degree || ''"></span>
+                <strong class="block truncate">{{ $authUser?->name ?? 'Ospite RecApp' }}</strong>
+                @if ($authUser !== null)
+                    <span class="block truncate text-muted">{{ '@' . $authUser->username }}</span>
+                    <span class="block truncate text-muted">{{ $authUser->isAdmin() ? 'Amministratore' : 'Studente · PoliBa' }}</span>
+                @endif
             </span>
         </a>
-        <button
-            type="button"
-            title="Esci"
-            aria-label="Esci"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-[#eeeff8] hover:text-brand"
-            x-on:click="$store.recapp.logout()"
-        >
-            <x-ui.icon name="log-out" :size="17" />
-        </button>
+        @auth
+            <form method="POST" action="{{ route('identity.logout') }}" class="shrink-0">
+                @csrf
+                <button
+                    type="submit"
+                    title="Esci"
+                    aria-label="Esci"
+                    class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-[#eeeff8] hover:text-brand"
+                >
+                    <x-ui.icon name="log-out" :size="17" />
+                </button>
+            </form>
+        @endauth
     </div>
 </div>
