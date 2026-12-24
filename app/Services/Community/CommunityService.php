@@ -9,6 +9,7 @@ use App\Contracts\EnrollmentCheckerContract;
 use App\Contracts\FileStorageContract;
 use App\Enums\ThreadStatus;
 use App\Events\ReplyCreated;
+use App\Events\ReplyMarkedCorrect;
 use App\Events\ThreadCreated;
 use App\Models\Course;
 use App\Models\Reply;
@@ -239,6 +240,124 @@ final class CommunityService
             'reply' => $reply->fresh(['author', 'storedFile']) ?? $reply,
             'attachment_error' => $attachmentError,
         ];
+    }
+
+    public function closeThread(User $actor, Thread $thread): Thread
+    {
+        return DB::transaction(static function () use ($thread): Thread {
+            $lockedThread = Thread::query()
+                ->whereKey($thread->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedThread->isClosed()) {
+                throw ValidationException::withMessages([
+                    'thread' => 'La discussione è già chiusa.',
+                ]);
+            }
+
+            $lockedThread->update([
+                'status' => ThreadStatus::Closed,
+                'closed_at' => now(),
+            ]);
+
+            return $lockedThread->fresh(['course', 'author', 'storedFile']) ?? $lockedThread;
+        });
+    }
+
+    /**
+     * Atomically pin a peer's reply as the accepted solution, optionally closing the thread,
+     * and dispatch ReplyMarkedCorrect exactly once.
+     *
+     * @return array{thread: Thread, reply: Reply, newly_marked: bool}
+     */
+    public function markReplyCorrect(
+        User $author,
+        Thread $thread,
+        Reply $reply,
+        bool $closeThread = false,
+    ): array {
+        if ($reply->thread_id !== $thread->id) {
+            abort(404, 'Risposta non appartenente a questa discussione.');
+        }
+
+        if ($reply->author_id !== null && $reply->author_id === $author->id) {
+            throw ValidationException::withMessages([
+                'reply' => 'Non puoi segnare come corretta una tua stessa risposta.',
+            ]);
+        }
+
+        $result = DB::transaction(static function () use ($thread, $reply, $closeThread): array {
+            $lockedThread = Thread::query()
+                ->whereKey($thread->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedThread->isClosed()) {
+                throw ValidationException::withMessages([
+                    'thread' => 'Non puoi modificare la soluzione di una discussione chiusa.',
+                ]);
+            }
+
+            $lockedReply = Reply::query()
+                ->whereKey($reply->id)
+                ->where('thread_id', $lockedThread->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedReply->isCorrect()) {
+                if ($closeThread) {
+                    $lockedThread->update([
+                        'status' => ThreadStatus::Closed,
+                        'closed_at' => now(),
+                    ]);
+                }
+
+                return [
+                    'thread' => $lockedThread->fresh() ?? $lockedThread,
+                    'reply' => $lockedReply,
+                    'newly_marked' => false,
+                ];
+            }
+
+            Reply::query()
+                ->where('thread_id', $lockedThread->id)
+                ->where('is_correct', true)
+                ->update([
+                    'is_correct' => false,
+                    'marked_correct_at' => null,
+                ]);
+
+            $lockedReply->update([
+                'is_correct' => true,
+                'marked_correct_at' => now(),
+            ]);
+
+            if ($closeThread) {
+                $lockedThread->update([
+                    'status' => ThreadStatus::Closed,
+                    'closed_at' => now(),
+                ]);
+            }
+
+            return [
+                'thread' => $lockedThread->fresh() ?? $lockedThread,
+                'reply' => $lockedReply->fresh() ?? $lockedReply,
+                'newly_marked' => true,
+            ];
+        });
+
+        if ($result['newly_marked'] && $result['reply']->author_id !== null) {
+            ReplyMarkedCorrect::dispatch(
+                $result['reply']->id,
+                $result['thread']->id,
+                $result['thread']->author_id ?? 0,
+                $result['reply']->author_id,
+                new DateTimeImmutable,
+            );
+        }
+
+        return $result;
     }
 
     public function attachmentUrl(StoredFile $storedFile, int $expirationMinutes = 15): string

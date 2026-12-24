@@ -20,6 +20,18 @@
                     {{ $thread->title }}
                 </h1>
             </div>
+
+            @if ($canClose && $thread->isOpen())
+                <form method="POST" action="{{ route('community.close', $thread) }}">
+                    @csrf
+                    @method('PATCH')
+                    <x-ui.honeypot />
+                    <x-ui.button type="submit" variant="secondary">
+                        <x-ui.icon name="lock-keyhole" :size="16" />
+                        Chiudi discussione
+                    </x-ui.button>
+                </form>
+            @endif
         </div>
 
         {{-- Corpo discussione --}}
@@ -125,6 +137,30 @@
                                 <span>{{ $reply->storedFile->original_name }}</span>
                                 <x-ui.icon name="download" :size="14" />
                             </a>
+                        </div>
+                    @endif
+
+                    @if ($canMarkCorrect && $reply->author_id !== null && $reply->author_id !== $currentUser->id && ! $reply->isCorrect())
+                        <div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
+                            <form method="POST" action="{{ route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $reply]) }}">
+                                @csrf
+                                @method('PATCH')
+                                <x-ui.honeypot />
+                                <x-ui.button type="submit" variant="secondary">
+                                    <x-ui.icon name="check" :size="15" />
+                                    Segna come soluzione
+                                </x-ui.button>
+                            </form>
+                            <form method="POST" action="{{ route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $reply]) }}">
+                                @csrf
+                                @method('PATCH')
+                                <x-ui.honeypot />
+                                <input type="hidden" name="close_thread" value="1">
+                                <x-ui.button type="submit" variant="primary">
+                                    <x-ui.icon name="check" :size="15" />
+                                    Segna soluzione e chiudi
+                                </x-ui.button>
+                            </form>
                         </div>
                     @endif
                 </x-ui.panel>
