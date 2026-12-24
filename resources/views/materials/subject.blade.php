@@ -1,125 +1,267 @@
 @extends('layouts.app')
 
-@section('title', $subject['name'])
+@section('title', $course->name)
 
 @section('content')
-    <div class="space-y-5" x-data="recappSubjectPage({ subject: @js($subject) })">
+    @php
+        $tabs = [
+            ['key' => '', 'label' => 'Panoramica'],
+            ['key' => 'plans', 'label' => 'Piani di studio'],
+            ['key' => 'materials', 'label' => 'Materiali'],
+            ['key' => 'community', 'label' => 'Community'],
+            ['key' => 'leaderboard', 'label' => 'Classifiche'],
+        ];
+        $materialsCount = (int) ($course->getAttribute('materials_count') ?? 0);
+        $plansCount = (int) ($course->getAttribute('study_plans_count') ?? 0);
+        $threadsCount = (int) ($course->getAttribute('threads_count') ?? 0);
+        $enrollmentsCount = (int) ($course->getAttribute('enrollments_count') ?? 0);
+    @endphp
+
+    <div class="space-y-5">
+        <div>
+            <a href="{{ route('materials.subjects') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+                <x-ui.icon name="arrow-left" :size="16" />
+                Torna alle materie
+            </a>
+        </div>
+
         <x-ui.panel class="!bg-[#efedff] p-5 sm:p-7">
             <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="flex min-w-0 items-start gap-3">
-                    <x-ui.subject-icon :icon="$subject['icon']" :color="$subject['color']" />
-                    <div>
-                        <p class="mb-1 font-bold text-brand">
-                            <span x-text="subject.degrees.includes($store.recapp.degrees.indexOf($store.recapp.me?.degree || '')) ? $store.recapp.me?.degree : 'Politecnico di Bari'"></span>
-                            · {{ $subject['year'] }}° anno
-                        </p>
-                        <h1 class="font-display text-3xl font-extrabold tracking-tight">{{ $subject['name'] }}</h1>
-                        <p class="mt-2 text-muted">{{ $subject['description'] }}</p>
+                <div class="min-w-0 flex-1">
+                    <div class="mb-2 flex flex-wrap items-center gap-2">
+                        <x-ui.pill>{{ $course->code }}</x-ui.pill>
+                        <span class="text-xs font-bold text-brand">
+                            {{ $course->degreeProgram->name ?? 'Politecnico di Bari' }} · {{ $course->year_of_study }}° anno · {{ $course->semester }}° semestre · {{ $course->credits }} CFU
+                        </span>
+                        @if ($isElective)
+                            <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                                Esame a scelta
+                            </span>
+                        @elseif ($isEnrolled)
+                            <span class="rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56]">
+                                Iscritto
+                            </span>
+                        @endif
                     </div>
+
+                    <h1 class="font-display text-3xl font-extrabold tracking-tight text-ink">{{ $course->name }}</h1>
+                    @if ($course->professor_name)
+                        <p class="mt-1 text-sm font-semibold text-[#494177]">Docente: {{ $course->professor_name }}</p>
+                    @endif
+                    @if ($course->description)
+                        <p class="mt-2 max-w-3xl text-muted">{{ $course->description }}</p>
+                    @endif
                 </div>
-                <x-recapp.subject-pin :subject-id="$subject['id']" />
+
+                <div class="flex flex-wrap gap-2">
+                    @if (! $isEnrolled && $course->is_active)
+                        <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                            @csrf
+                            <x-ui.honeypot />
+                            <x-ui.button type="submit" variant="primary">
+                                Iscriviti (Esame a scelta)
+                            </x-ui.button>
+                        </form>
+                    @elseif ($isElective)
+                        <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
+                            @csrf
+                            @method('DELETE')
+                            <x-ui.honeypot />
+                            <x-ui.button type="submit" variant="secondary">
+                                Disiscriviti
+                            </x-ui.button>
+                        </form>
+                    @endif
+                </div>
             </div>
         </x-ui.panel>
 
-        <nav aria-label="Sezioni della materia" class="flex flex-wrap gap-1 border-b border-line">
-            @foreach ($subjectTabs as $tabItem)
-                @php
-                    $isActive = $activeTab === $tabItem['key'];
-                    $tabUrl = $tabItem['key']
-                        ? route('materials.subject', ['id' => $subject['id'], 'tab' => $tabItem['key']])
-                        : route('materials.subject', ['id' => $subject['id']]);
-                @endphp
-                <a
-                    href="{{ $tabUrl }}"
-                    class="flex min-h-11 items-center border-b-2 px-3 font-bold {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
-                >
-                    {{ $tabItem['label'] }}
-                </a>
-            @endforeach
-        </nav>
-
-        @if ($activeTab === 'leaderboard')
-            <x-recapp.leaderboard-section :subject-id="$subject['id']" />
-        @elseif ($activeTab === 'plans')
-            <x-recapp.plan-catalog :subject-id="$subject['id']" />
-        @elseif ($activeTab === 'materials')
-            <x-recapp.materials-section :subject-id="$subject['id']" />
-        @elseif ($activeTab === 'community')
-            <x-recapp.community-section :subject-id="$subject['id']" />
+        @if (! $canAccessContent)
+            <x-ui.empty
+                title="Iscriviti per accedere ai contenuti del corso"
+                description="Materiali didattici, piani di studio e discussioni della community sono riservati agli studenti iscritti a questo insegnamento."
+            >
+                <x-slot:action>
+                    <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                        @csrf
+                        <x-ui.honeypot />
+                        <x-ui.button type="submit" variant="primary">Iscriviti ora</x-ui.button>
+                    </form>
+                </x-slot:action>
+            </x-ui.empty>
         @else
-            <div class="grid gap-3 sm:grid-cols-3">
-                <x-ui.panel class="flex items-center gap-3 p-4">
-                    <x-ui.icon name="book-open" :size="22" class="text-brand" />
-                    <strong x-text="`${plans.length} piani pubblicati`"></strong>
-                </x-ui.panel>
-                <x-ui.panel class="flex items-center gap-3 p-4">
-                    <x-ui.icon name="file-text" :size="22" class="text-brand" />
-                    <strong x-text="`${files.length} materiali`"></strong>
-                </x-ui.panel>
-                <x-ui.panel class="flex items-center gap-3 p-4">
-                    <x-ui.icon name="messages-square" :size="22" class="text-brand" />
-                    <strong x-text="`${discussions.length} discussioni`"></strong>
-                </x-ui.panel>
-            </div>
+            <nav aria-label="Sezioni della materia" class="flex flex-wrap gap-1 border-b border-line">
+                @foreach ($tabs as $tabItem)
+                    @php
+                        $isActive = $activeTab === $tabItem['key'];
+                        $tabUrl = $tabItem['key'] !== ''
+                            ? route('materials.subject', ['course' => $course, 'tab' => $tabItem['key']])
+                            : route('materials.subject', ['course' => $course]);
+                    @endphp
+                    <a
+                        href="{{ $tabUrl }}"
+                        class="flex min-h-11 items-center border-b-2 px-3 font-bold {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
+                    >
+                        {{ $tabItem['label'] }}
+                    </a>
+                @endforeach
+            </nav>
 
-            <section>
-                <x-ui.section-title title="Piani più popolari" :to="route('materials.subject', ['id' => $subject['id'], 'tab' => 'plans'])" />
-                <template x-if="plans.length">
-                    <div class="grid gap-3 md:grid-cols-2">
-                        <template x-for="p in plans.slice(0, 2)" :key="p.id">
-                            <x-recapp.plan-card plan-expr="p" />
-                        </template>
+            @if ($activeTab === 'materials')
+                <section class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-display text-xl font-extrabold">Materiali del corso</h2>
+                        <x-ui.button variant="secondary" :href="route('materials.index')">
+                            Tutti i materiali
+                        </x-ui.button>
                     </div>
-                </template>
-                <template x-if="!plans.length">
-                    <x-ui.empty />
-                </template>
-            </section>
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <section>
-                    <x-ui.section-title title="Materiali recenti" :to="route('materials.subject', ['id' => $subject['id'], 'tab' => 'materials'])" />
-                    <x-ui.panel class="divide-y divide-line p-3">
-                        <template x-for="m in files.slice(0, 3)" :key="m.id">
-                            <a :href="`/subjects/${subject.id}/materials?document=${encodeURIComponent(m.id)}`" class="flex min-h-11 items-center gap-2 p-2 font-bold hover:text-brand">
-                                <x-ui.icon name="file-text" :size="17" class="shrink-0 text-brand" />
-                                <span x-text="m.title"></span>
-                            </a>
-                        </template>
+                    @if ($recentMaterials->isNotEmpty())
+                        <div class="grid gap-3 md:grid-cols-2">
+                            @foreach ($recentMaterials as $material)
+                                <x-ui.panel class="p-4">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-brand">{{ $material->type->label() }} · {{ $material->academic_year }}</p>
+                                            <h3 class="mt-1 truncate font-display text-base font-extrabold text-ink">{{ $material->title }}</h3>
+                                            <p class="mt-1 text-xs text-muted">
+                                                {{ $material->author->name ?? 'Utente eliminato' }}
+                                                &middot; {{ $material->download_count }} download
+                                            </p>
+                                        </div>
+                                        @if ($material->storedFile !== null)
+                                            <span class="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-muted">
+                                                {{ $material->storedFile->format->label() }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                </x-ui.panel>
+                            @endforeach
+                        </div>
+                    @else
+                        <x-ui.empty title="Nessun materiale caricato" description="Questo insegnamento non ha ancora materiali condivisi." />
+                    @endif
+                </section>
+            @elseif ($activeTab === 'plans')
+                <section class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-display text-xl font-extrabold">Piani di studio pubblici</h2>
+                        <x-ui.button variant="primary" :href="route('study-plans.create', ['course' => $course->id])">
+                            Nuovo piano di studio
+                        </x-ui.button>
+                    </div>
+
+                    @if ($publicPlans->isNotEmpty())
+                        <div class="grid gap-3 md:grid-cols-2">
+                            @foreach ($publicPlans as $plan)
+                                <x-ui.panel class="flex flex-col justify-between gap-3 p-4">
+                                    <div>
+                                        <h3 class="font-display text-base font-extrabold text-ink">{{ $plan->title }}</h3>
+                                        <p class="mt-1 text-xs text-muted">
+                                            Di {{ $plan->author->name ?? 'Studente RecApp' }}
+                                            &middot; {{ (int) ($plan->getAttribute('items_count') ?? 0) }} passaggi
+                                        </p>
+                                    </div>
+                                    <div class="flex gap-3">
+                                        <a href="{{ route('study-plans.show', $plan) }}" class="text-xs font-bold text-brand hover:underline">Apri piano →</a>
+                                        <a href="{{ route('gamification.leaderboard.study-plan', $plan) }}" class="text-xs font-bold text-muted hover:text-brand">Classifica</a>
+                                    </div>
+                                </x-ui.panel>
+                            @endforeach
+                        </div>
+                    @else
+                        <x-ui.empty title="Nessun piano pubblico" description="Crea il primo percorso di studio per questo insegnamento." />
+                    @endif
+                </section>
+            @elseif ($activeTab === 'community')
+                <section class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-display text-xl font-extrabold">Discussioni del corso</h2>
+                        <x-ui.button variant="primary" :href="route('community.create', ['course' => $course->id])">
+                            Nuova discussione
+                        </x-ui.button>
+                    </div>
+
+                    @if ($recentThreads->isNotEmpty())
+                        <div class="space-y-3">
+                            @foreach ($recentThreads as $thread)
+                                <x-ui.panel class="flex flex-wrap items-center justify-between gap-3 p-4">
+                                    <div class="min-w-0 flex-1">
+                                        <a href="{{ route('community.show', $thread) }}" class="font-display text-base font-extrabold text-ink hover:text-brand">
+                                            {{ $thread->title }}
+                                        </a>
+                                        <p class="mt-1 text-xs text-muted">
+                                            {{ $thread->author->name ?? 'Utente eliminato' }}
+                                            &middot; {{ (int) ($thread->getAttribute('replies_count') ?? 0) }} risposte
+                                        </p>
+                                    </div>
+                                    <a href="{{ route('community.show', $thread) }}" class="text-xs font-bold text-brand hover:underline">Apri →</a>
+                                </x-ui.panel>
+                            @endforeach
+                        </div>
+                    @else
+                        <x-ui.empty title="Nessuna discussione" description="Apri il primo quesito nella community di questo corso." />
+                    @endif
+                </section>
+            @elseif ($activeTab === 'leaderboard')
+                <x-ui.panel class="space-y-3 p-5">
+                    <h2 class="font-display text-xl font-extrabold text-ink">Classifiche del corso</h2>
+                    <p class="text-sm text-muted">Consulta la Classifica Generale oppure apri la classifica dedicata a uno dei piani di studio di questo insegnamento.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button variant="primary" :href="route('gamification.leaderboard')">Classifica generale</x-ui.button>
+                        @foreach ($publicPlans->take(4) as $plan)
+                            <x-ui.button variant="secondary" :href="route('gamification.leaderboard.study-plan', $plan)">
+                                {{ \Illuminate\Support\Str::limit($plan->title, 28) }}
+                            </x-ui.button>
+                        @endforeach
+                    </div>
+                </x-ui.panel>
+            @else
+                <div class="grid gap-3 sm:grid-cols-4">
+                    <x-ui.panel class="p-4">
+                        <p class="text-xs font-bold uppercase text-muted">Materiali</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-brand">{{ $materialsCount }}</p>
                     </x-ui.panel>
-                </section>
+                    <x-ui.panel class="p-4">
+                        <p class="text-xs font-bold uppercase text-muted">Piani</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-ink">{{ $plansCount }}</p>
+                    </x-ui.panel>
+                    <x-ui.panel class="p-4">
+                        <p class="text-xs font-bold uppercase text-muted">Discussioni</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-ink">{{ $threadsCount }}</p>
+                    </x-ui.panel>
+                    <x-ui.panel class="p-4">
+                        <p class="text-xs font-bold uppercase text-muted">Iscritti</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-[#146b56]">{{ $enrollmentsCount }}</p>
+                    </x-ui.panel>
+                </div>
 
-                <section>
-                    <x-ui.section-title title="Discussioni recenti" :to="route('materials.subject', ['id' => $subject['id'], 'tab' => 'community'])" />
-                    <template x-for="t in discussions.slice(0, 1)" :key="t.id">
-                        <x-recapp.thread-card thread-expr="t" />
-                    </template>
-                </section>
-            </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <x-ui.panel class="p-5">
+                        <x-ui.section-title title="Materiali recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'materials'])" link="Vedi tutti" />
+                        <ul class="divide-y divide-line">
+                            @forelse ($recentMaterials->take(4) as $material)
+                                <li class="py-2.5 text-sm font-semibold text-ink">{{ $material->title }}</li>
+                            @empty
+                                <li class="py-2.5 text-sm text-muted">Nessun materiale recente.</li>
+                            @endforelse
+                        </ul>
+                    </x-ui.panel>
+
+                    <x-ui.panel class="p-5">
+                        <x-ui.section-title title="Discussioni recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'community'])" link="Vedi tutte" />
+                        <ul class="divide-y divide-line">
+                            @forelse ($recentThreads->take(4) as $thread)
+                                <li class="py-2.5">
+                                    <a href="{{ route('community.show', $thread) }}" class="text-sm font-semibold text-ink hover:text-brand">{{ $thread->title }}</a>
+                                </li>
+                            @empty
+                                <li class="py-2.5 text-sm text-muted">Nessuna discussione recente.</li>
+                            @endforelse
+                        </ul>
+                    </x-ui.panel>
+                </div>
+            @endif
         @endif
     </div>
 @endsection
-
-@script
-document.addEventListener('alpine:init', () => {
-    window.Alpine.data('recappSubjectPage', ({ subject }) => ({
-        subject,
-        get plans() {
-            const store = this.$store.recapp;
-            return store.state.plans
-                .filter((p) => p.subject === this.subject.id && !p.draft)
-                .sort((a, b) => store.followers(b) - store.followers(a));
-        },
-        get files() {
-            return this.$store.recapp.state.materials
-                .filter((m) => m.subject === this.subject.id)
-                .sort((a, b) => b.date.localeCompare(a.date));
-        },
-        get discussions() {
-            return this.$store.recapp.state.threads
-                .filter((t) => t.subject === this.subject.id)
-                .sort((a, b) => b.date.localeCompare(a.date));
-        },
-    }));
-});
-@endscript
