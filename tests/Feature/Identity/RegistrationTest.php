@@ -27,7 +27,8 @@ test('guest can view registration page with active degree programs', function ()
         ->assertViewIs('identity.register')
         ->assertSee($activeProgram->name)
         ->assertDontSee($inactiveProgram->name)
-        ->assertSee('studenti.poliba.it');
+        ->assertSee('Email universitaria (@studenti.poliba.it)')
+        ->assertDontSee('<?php', false);
 });
 
 test('student can register with @studenti.poliba.it email and is automatically enrolled in active CdL courses', function (): void {

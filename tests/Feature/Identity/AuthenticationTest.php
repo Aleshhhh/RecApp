@@ -128,3 +128,20 @@ test('guest attempting logout is redirected to login', function (): void {
     $this->post(route('identity.logout'))
         ->assertRedirect(route('identity.login'));
 });
+
+test('authenticated layout displays real user identity, real logout form, and omits demo onboarding dialog', function (): void {
+    $student = User::factory()->create([
+        'name' => 'Marco Esposito',
+        'username' => 'marco_esposito',
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Marco Esposito')
+        ->assertSee('@marco_esposito')
+        ->assertSee('action="'.route('identity.logout').'"', false)
+        ->assertDontSee('Giulia Rinaldi')
+        ->assertDontSee('$store.recapp.logout()', false)
+        ->assertDontSee('Ricomincia le missioni');
+});

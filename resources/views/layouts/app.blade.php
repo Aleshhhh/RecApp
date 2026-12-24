@@ -52,7 +52,6 @@
     </div>
 
     <x-recapp.global-modals />
-    <x-recapp.onboarding-dialog />
 
     <div
         x-show="$store.recapp.storageError"
