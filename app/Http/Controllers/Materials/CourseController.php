@@ -24,28 +24,24 @@ final class CourseController extends Controller
 
     public function index(Request $request): View|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         $degreeProgramId = is_numeric($request->query('degree_program'))
             ? (int) $request->query('degree_program')
             : null;
-        $rawSearch = $request->query('q', '');
-        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $search = $request->string('q')->trim()->toString();
         $rawScope = $request->query('scope');
-
-        $catalogProbe = $this->catalogService->catalogForUser($user);
-        $defaultScope = $catalogProbe['enrolled_course_ids'] !== [] ? 'enrolled' : 'all';
-        $scope = is_string($rawScope) && in_array($rawScope, ['enrolled', 'all'], true)
-            ? $rawScope
-            : $defaultScope;
+        $onlyEnrolled = is_string($rawScope) && in_array($rawScope, ['enrolled', 'all'], true)
+            ? $rawScope === 'enrolled'
+            : null;
 
         $catalog = $this->catalogService->catalogForUser(
             user: $user,
             degreeProgramId: $degreeProgramId,
             search: $search,
-            onlyEnrolled: $scope === 'enrolled',
+            onlyEnrolled: $onlyEnrolled,
         );
+        $scope = $catalog['scope'];
 
         if ($request->expectsJson()) {
             return response()->json([

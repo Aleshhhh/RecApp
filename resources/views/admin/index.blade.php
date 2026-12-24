@@ -39,11 +39,11 @@
                 <table class="w-full border-collapse text-left text-sm">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase text-muted">
-                            <th class="py-2 pr-4">Chiave</th>
-                            <th class="py-2 pr-4">Tipo</th>
-                            <th class="py-2 pr-4">Descrizione</th>
-                            <th class="py-2 pr-4">Valore</th>
-                            <th class="py-2">Ultimo aggiornamento</th>
+                            <th scope="col" class="py-2 pr-4">Chiave</th>
+                            <th scope="col" class="py-2 pr-4">Tipo</th>
+                            <th scope="col" class="py-2 pr-4">Descrizione</th>
+                            <th scope="col" class="py-2 pr-4">Valore</th>
+                            <th scope="col" class="py-2">Ultimo aggiornamento</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -56,14 +56,14 @@
                                     <form method="POST" action="{{ route('admin.parameters.update', $parameter) }}" class="flex flex-wrap items-center gap-2">
                                         @csrf
                                         @method('PATCH')
-                                        <input
+                                        <x-ui.input
                                             type="text"
                                             name="value"
                                             value="{{ $parameter->value }}"
                                             required
                                             aria-label="Valore per {{ $parameter->key }}"
-                                            class="min-h-10 w-56 rounded-lg border border-line bg-white px-3 py-1.5 font-mono text-xs text-ink focus:border-brand focus:outline-none"
-                                        >
+                                            class="min-h-10 w-56 rounded-lg py-1.5 font-mono text-xs"
+                                        />
                                         <x-ui.button type="submit" variant="primary">Salva</x-ui.button>
                                     </form>
                                 </td>
@@ -89,25 +89,26 @@
                 <h2 class="font-display text-lg font-extrabold">Log eventi di sistema</h2>
 
                 <form method="GET" action="{{ route('admin.dashboard') }}" class="flex flex-wrap items-center gap-2">
-                    <select name="event_type" aria-label="Filtra per tipo evento" class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm">
+                    <x-ui.select name="event_type" aria-label="Filtra per tipo evento" class="min-h-10 w-auto rounded-lg py-1.5">
                         <option value="">Tutti i tipi</option>
                         @foreach ($eventTypes as $type)
                             <option value="{{ $type }}" @selected($filters['event_type'] === $type)>{{ $type }}</option>
                         @endforeach
-                    </select>
-                    <select name="level" aria-label="Filtra per livello" class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm">
+                    </x-ui.select>
+                    <x-ui.select name="level" aria-label="Filtra per livello" class="min-h-10 w-auto rounded-lg py-1.5">
                         <option value="">Tutti i livelli</option>
-                        <option value="info" @selected($filters['level'] === 'info')>info</option>
-                        <option value="warning" @selected($filters['level'] === 'warning')>warning</option>
-                        <option value="error" @selected($filters['level'] === 'error')>error</option>
-                    </select>
-                    <input
+                        <option value="info" @selected($filters['level'] === 'info')>Info</option>
+                        <option value="warning" @selected($filters['level'] === 'warning')>Avviso</option>
+                        <option value="error" @selected($filters['level'] === 'error')>Errore</option>
+                    </x-ui.select>
+                    <x-ui.input
                         type="search"
                         name="q"
+                        aria-label="Cerca nella descrizione eventi"
                         value="{{ $filters['q'] }}"
                         placeholder="Cerca descrizione..."
-                        class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm"
-                    >
+                        class="min-h-10 w-auto rounded-lg py-1.5"
+                    />
                     <x-ui.button type="submit" variant="secondary">Filtra</x-ui.button>
                 </form>
             </div>
@@ -116,11 +117,11 @@
                 <table class="w-full border-collapse text-left text-sm">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase text-muted">
-                            <th class="py-2 pr-4">Data</th>
-                            <th class="py-2 pr-4">Livello</th>
-                            <th class="py-2 pr-4">Evento</th>
-                            <th class="py-2 pr-4">Attore</th>
-                            <th class="py-2">Descrizione</th>
+                            <th scope="col" class="py-2 pr-4">Data</th>
+                            <th scope="col" class="py-2 pr-4">Livello</th>
+                            <th scope="col" class="py-2 pr-4">Evento</th>
+                            <th scope="col" class="py-2 pr-4">Attore</th>
+                            <th scope="col" class="py-2">Descrizione</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -152,11 +153,11 @@
                 <table class="w-full border-collapse text-left text-sm">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase text-muted">
-                            <th class="py-2 pr-4">Data</th>
-                            <th class="py-2 pr-4">Esito</th>
-                            <th class="py-2 pr-4">Email</th>
-                            <th class="py-2 pr-4">IP</th>
-                            <th class="py-2">Dettaglio</th>
+                            <th scope="col" class="py-2 pr-4">Data</th>
+                            <th scope="col" class="py-2 pr-4">Esito</th>
+                            <th scope="col" class="py-2 pr-4">Email</th>
+                            <th scope="col" class="py-2 pr-4">IP</th>
+                            <th scope="col" class="py-2">Dettaglio</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">

@@ -67,6 +67,7 @@
                         x-on:click="$store.recapp.mobileOpen = false"
                         title="{{ $link['title'] }}"
                         aria-label="{{ $link['title'] }}"
+                        @if ($isActive) aria-current="page" @endif
                         class="flex min-h-11 items-center gap-3 rounded-[10px] px-3 font-semibold {{ $isActive ? 'bg-[#eeecff] !font-bold text-brand' : 'text-muted hover:bg-surface hover:text-ink' }}"
                         :class="$store.recapp.compact && !@js($mobile) ? 'lg:justify-center lg:px-0' : ''"
                     >

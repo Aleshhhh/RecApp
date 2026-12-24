@@ -100,6 +100,7 @@
                     @endphp
                     <a
                         href="{{ $tabUrl }}"
+                        @if ($isActive) aria-current="page" @endif
                         class="flex min-h-11 items-center border-b-2 px-3 font-bold {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
                     >
                         {{ $tabItem['label'] }}

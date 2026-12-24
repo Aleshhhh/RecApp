@@ -35,6 +35,7 @@ Route::middleware('auth')->group(static function (): void {
         ->name('study-plans.update');
     Route::delete('/plans/{studyPlan}', [StudyPlanController::class, 'destroy'])
         ->whereNumber('studyPlan')
+        ->middleware('honeypot')
         ->name('study-plans.destroy');
     Route::post('/plans/{studyPlan}/clone', [StudyPlanController::class, 'clone'])
         ->whereNumber('studyPlan')
@@ -56,6 +57,6 @@ Route::middleware('auth')->group(static function (): void {
         ->name('study-plans.quiz.submit');
     Route::post('/plans/{studyPlan}/questions/{question}/report', [QuizController::class, 'report'])
         ->whereNumber(['studyPlan', 'question'])
-        ->middleware('throttle:study-plans.report')
+        ->middleware(['honeypot', 'throttle:study-plans.report'])
         ->name('study-plans.questions.report');
 });

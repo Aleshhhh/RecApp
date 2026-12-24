@@ -79,6 +79,21 @@ class StoredFile extends Model
         return $this->hasOne(Material::class);
     }
 
+    public static function createFromDto(StoredFileData $data, int $uploaderId): self
+    {
+        return self::query()->create([
+            'uuid' => $data->uuid,
+            'uploader_id' => $uploaderId,
+            'disk' => $data->disk,
+            'storage_path' => $data->storagePath,
+            'original_name' => $data->originalName,
+            'mime_type' => $data->mimeType,
+            'format' => $data->format,
+            'size_bytes' => $data->sizeBytes,
+            'sha256_hash' => $data->sha256Hash,
+        ]);
+    }
+
     public function toDto(): StoredFileData
     {
         return new StoredFileData(
@@ -89,6 +104,7 @@ class StoredFile extends Model
             format: $this->format,
             sizeBytes: $this->size_bytes,
             disk: $this->disk,
+            sha256Hash: $this->sha256_hash,
         );
     }
 

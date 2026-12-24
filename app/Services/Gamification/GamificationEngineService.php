@@ -23,7 +23,6 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 final class GamificationEngineService
@@ -155,7 +154,7 @@ final class GamificationEngineService
 
     public function handleQuizCompleted(QuizCompleted $event): GamificationResult
     {
-        $threshold = (float) $this->parameters->get('study_plans.quiz_pass_threshold_percent', 75.0);
+        $threshold = $this->parameters->getFloat('study_plans.quiz_pass_threshold_percent', 75.0);
 
         if (! $event->passed || $event->scorePercentage < $threshold) {
             return GamificationResult::skipped('below_threshold');
@@ -229,7 +228,7 @@ final class GamificationEngineService
             $dailyCapConfig = self::DAILY_CAP_PARAMETERS[$eventType->value] ?? null;
 
             if ($dailyCapConfig !== null) {
-                $dailyCap = max(0, $this->readIntParameter($dailyCapConfig['key'], $dailyCapConfig['default']));
+                $dailyCap = max(0, $this->parameters->getInt($dailyCapConfig['key'], $dailyCapConfig['default']));
                 $todayCount = GamificationTransaction::query()
                     ->where('user_id', $user->id)
                     ->where('event_type', $eventType->value)
@@ -244,7 +243,7 @@ final class GamificationEngineService
 
             $basePoints = max(
                 0,
-                $this->readIntParameter(
+                $this->parameters->getInt(
                     'gamification.points.'.$eventType->value,
                     self::DEFAULT_POINTS[$eventType->value],
                 ),
@@ -293,12 +292,7 @@ final class GamificationEngineService
                 ]);
             }
 
-            /** @var array<string, int> $counters */
-            $counters = UserEventCounter::query()
-                ->where('user_id', $user->id)
-                ->pluck('count', 'event_type')
-                ->map(static fn (mixed $count): int => (int) $count)
-                ->all();
+            $counters = UserEventCounter::countsForUser($user->id);
 
             $streakBonuses = $this->readStreakBonuses();
             $badgePoints = 0;
@@ -384,7 +378,7 @@ final class GamificationEngineService
             $user->save();
 
             DB::afterCommit(static function () use ($studyPlanId): void {
-                Cache::forget(self::LEADERBOARD_CACHE_KEY);
+                LeaderboardService::forgetGeneralCache();
 
                 if ($studyPlanId !== null) {
                     LeaderboardService::forgetStudyPlanCache($studyPlanId);
@@ -432,13 +426,6 @@ final class GamificationEngineService
         }
 
         return true;
-    }
-
-    private function readIntParameter(string $key, int $default): int
-    {
-        $value = $this->parameters->get($key, $default);
-
-        return is_numeric($value) ? (int) $value : $default;
     }
 
     /**

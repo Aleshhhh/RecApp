@@ -37,9 +37,7 @@
         {{-- Corpo discussione --}}
         <x-ui.panel class="p-5 sm:p-6">
             <div class="mb-4 flex flex-wrap items-center gap-3">
-                <div class="grid size-10 shrink-0 place-items-center rounded-full bg-[#eeecff] font-display text-sm font-extrabold text-brand">
-                    {{ strtoupper(mb_substr($thread->author?->name ?? 'UE', 0, 2)) }}
-                </div>
+                <x-ui.avatar :name="$thread->author?->name ?? 'Utente eliminato'" size="size-10" />
                 <div class="min-w-0 flex-1">
                     <p class="font-bold text-ink">{{ $thread->author?->name ?? 'Utente eliminato' }}</p>
                     <p class="text-xs text-muted">
@@ -107,9 +105,7 @@
             @forelse ($thread->replies as $reply)
                 <x-ui.panel class="p-5 {{ $reply->isCorrect() ? 'border-[#6cc4ab] bg-[#f7fdfb]' : '' }}">
                     <div class="mb-3 flex flex-wrap items-center gap-3">
-                        <div class="grid size-9 shrink-0 place-items-center rounded-full bg-[#eeecff] font-display text-xs font-extrabold text-brand">
-                            {{ strtoupper(mb_substr($reply->author?->name ?? 'UE', 0, 2)) }}
-                        </div>
+                        <x-ui.avatar :name="$reply->author?->name ?? 'Utente eliminato'" size="size-9 text-xs" />
                         <div class="min-w-0 flex-1">
                             <p class="font-bold text-ink">{{ $reply->author?->name ?? 'Utente eliminato' }}</p>
                             <p class="text-xs text-muted">
@@ -182,17 +178,13 @@
 
                 <x-ui.label title="Scrivi una risposta">
                     <x-ui.textarea name="body" required rows="5" minlength="3" maxlength="10000" placeholder="Condividi una spiegazione chiara o la soluzione passo passo...">{{ old('body') }}</x-ui.textarea>
-                    @error('body')
-                        <p role="alert" class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                    <x-ui.field-error name="body" />
                 </x-ui.label>
 
                 <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
                     <x-ui.input :safe="false" type="file" name="attachment" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                     <p class="mt-1 text-xs text-muted">Se l'allegato non supera i controlli di sicurezza, la risposta sarà comunque salvata.</p>
-                    @error('attachment')
-                        <p role="alert" class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                    <x-ui.field-error name="attachment" />
                 </x-ui.label>
 
                 <div>

@@ -10,6 +10,7 @@ use App\Http\Requests\Community\StoreReplyRequest;
 use App\Http\Requests\Community\StoreThreadRequest;
 use App\Models\Course;
 use App\Models\Reply;
+use App\Models\StoredFile;
 use App\Models\Thread;
 use App\Models\User;
 use App\Services\Community\CommunityService;
@@ -133,15 +134,7 @@ final class ThreadController extends Controller
     {
         Gate::authorize('view', $thread);
 
-        $thread->increment('views_count');
-        $thread->refresh();
-        $thread->load([
-            'course',
-            'author',
-            'storedFile',
-            'replies.author',
-            'replies.storedFile',
-        ]);
+        $thread = $this->communityService->recordViewAndLoad($thread);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -150,8 +143,7 @@ final class ThreadController extends Controller
             ]);
         }
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         return view('community.show', [
             'thread' => $thread,
@@ -214,17 +206,7 @@ final class ThreadController extends Controller
 
         $thread->loadMissing('storedFile');
 
-        if ($thread->storedFile === null) {
-            abort(404, 'Allegato non trovato per questa discussione.');
-        }
-
-        $url = $this->communityService->attachmentUrl($thread->storedFile);
-
-        if ($request->expectsJson()) {
-            return response()->json(['url' => $url]);
-        }
-
-        return redirect()->away($url);
+        return $this->respondWithAttachment($request, $thread->storedFile, 'Allegato non trovato per questa discussione.');
     }
 
     public function replyAttachment(Request $request, Thread $thread, Reply $reply): RedirectResponse|JsonResponse
@@ -237,11 +219,16 @@ final class ThreadController extends Controller
 
         $reply->loadMissing('storedFile');
 
-        if ($reply->storedFile === null) {
-            abort(404, 'Allegato non trovato per questa risposta.');
+        return $this->respondWithAttachment($request, $reply->storedFile, 'Allegato non trovato per questa risposta.');
+    }
+
+    private function respondWithAttachment(Request $request, ?StoredFile $storedFile, string $notFoundMessage): RedirectResponse|JsonResponse
+    {
+        if ($storedFile === null) {
+            abort(404, $notFoundMessage);
         }
 
-        $url = $this->communityService->attachmentUrl($reply->storedFile);
+        $url = $this->communityService->attachmentUrl($storedFile);
 
         if ($request->expectsJson()) {
             return response()->json(['url' => $url]);

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\StudyPlans;
 
 use App\Http\Controllers\Controller;
-use App\Models\DegreeProgram;
-use App\Models\User;
 use App\Services\StudyPlans\LearningDashboardService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -20,9 +18,8 @@ final class DashboardController extends Controller
 
     public function index(Request $request): View|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
-        $user->loadMissing('studentProfile');
+        $user = $this->authenticatedUser($request);
+        $user->loadMissing('studentProfile.degreeProgram');
 
         $dashboard = $this->dashboardService->forUser($user);
 
@@ -30,17 +27,13 @@ final class DashboardController extends Controller
             return response()->json($dashboard);
         }
 
-        $firstName = explode(' ', trim($user->name), 2)[0];
         $profile = $user->studentProfile;
-        $degreeProgram = $profile?->degree_program_id !== null
-            ? DegreeProgram::query()->find($profile->degree_program_id)
-            : null;
 
         return view('study-plans.dashboard', [
             'user' => $user,
-            'firstName' => $firstName !== '' ? $firstName : $user->username,
+            'firstName' => $user->firstName(),
             'profile' => $profile,
-            'degreeProgram' => $degreeProgram,
+            'degreeProgram' => $profile?->degreeProgram,
             'summary' => $dashboard['summary'],
             'inProgressPlans' => $dashboard['in_progress_plans'],
             'completedPlans' => $dashboard['completed_plans'],

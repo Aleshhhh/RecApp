@@ -142,8 +142,8 @@
 @script
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, initial }) => {
-        const h = window.RecAppHelpers;
-        const currYear = h ? h.academicYear() : new Date().getFullYear();
+        const now = new Date();
+        const currYear = now.getFullYear() - Number(now.getMonth() < 8);
 
         return {
             allowedDomain,
@@ -178,7 +178,7 @@ document.addEventListener('alpine:init', () => {
                 ];
             },
             academicLabel(y) {
-                return h ? h.academicLabel(y) : `${y}/${String(y + 1).slice(-2)}`;
+                return `${y}/${y + 1}`;
             },
             handleSubmit(e) {
                 this.error = '';

@@ -56,6 +56,9 @@ final class SiloFileStorageService implements FileStorageContract
             throw new RuntimeException('Impossibile leggere il percorso temporaneo del file caricato.');
         }
 
+        $computedHash = hash_file('sha256', $realPath);
+        $sha256Hash = is_string($computedHash) ? $computedHash : null;
+
         $stream = fopen($realPath, 'rb');
         if ($stream === false) {
             throw new RuntimeException('Impossibile aprire lo stream del file caricato.');
@@ -79,6 +82,7 @@ final class SiloFileStorageService implements FileStorageContract
             format: $format,
             sizeBytes: $sizeBytes,
             disk: $this->disk,
+            sha256Hash: $sha256Hash,
         );
     }
 

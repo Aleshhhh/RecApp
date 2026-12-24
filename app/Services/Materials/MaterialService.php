@@ -51,24 +51,11 @@ final class MaterialService
             abort(403, 'Devi essere iscritto al corso per caricare materiali didattici.');
         }
 
-        $realPath = $file->getRealPath();
-        $sha256Hash = $realPath !== false ? hash_file('sha256', $realPath) : false;
-
         $storedFileData = $this->fileStorage->store($file, $uploader->id, 'materials');
 
         try {
-            $material = DB::transaction(static function () use ($uploader, $course, $attributes, $storedFileData, $sha256Hash): Material {
-                $storedFile = StoredFile::query()->create([
-                    'uuid' => $storedFileData->uuid,
-                    'uploader_id' => $uploader->id,
-                    'disk' => $storedFileData->disk,
-                    'storage_path' => $storedFileData->storagePath,
-                    'original_name' => $storedFileData->originalName,
-                    'mime_type' => $storedFileData->mimeType,
-                    'format' => $storedFileData->format,
-                    'size_bytes' => $storedFileData->sizeBytes,
-                    'sha256_hash' => is_string($sha256Hash) ? $sha256Hash : null,
-                ]);
+            $material = DB::transaction(static function () use ($uploader, $course, $attributes, $storedFileData): Material {
+                $storedFile = StoredFile::createFromDto($storedFileData, $uploader->id);
 
                 $description = isset($attributes['description']) && trim($attributes['description']) !== ''
                     ? trim($attributes['description'])
@@ -136,19 +123,7 @@ final class MaterialService
      */
     public function accessibleCourses(User $user): Collection
     {
-        $query = Course::query()->active()->orderBy('name');
-
-        if (! $user->isAdmin()) {
-            $enrolledIds = $this->enrollmentChecker->enrolledCourseIds($user->id);
-
-            if ($enrolledIds === []) {
-                return new Collection;
-            }
-
-            $query->whereIn('id', $enrolledIds);
-        }
-
-        return $query->get();
+        return Course::accessibleFor($user, $this->enrollmentChecker);
     }
 
     /**

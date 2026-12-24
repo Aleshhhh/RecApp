@@ -8,9 +8,9 @@
             <x-slot:action>
                 <div class="flex flex-wrap gap-2">
                     @if ($user->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink hover:border-brand hover:text-brand">
+                        <x-ui.button variant="secondary" :href="route('admin.dashboard')">
                             Pannello Admin
-                        </a>
+                        </x-ui.button>
                     @endif
                     <x-ui.button type="button" variant="primary" x-on:click="editOpen = true">
                         <x-ui.icon name="pencil" :size="16" />
@@ -22,9 +22,7 @@
 
         <div class="mb-5 grid gap-4 md:grid-cols-[1.5fr_1fr]">
             <x-ui.panel class="flex flex-wrap items-center gap-4 p-5">
-                <div class="grid size-16 shrink-0 place-items-center rounded-full bg-[#eeecff] font-display text-xl font-extrabold text-brand">
-                    {{ strtoupper(mb_substr($user->name, 0, 2)) }}
-                </div>
+                <x-ui.avatar :name="$user->name" size="size-16 text-xl" />
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <h2 class="font-display text-2xl font-extrabold">{{ $user->name }}</h2>
@@ -64,9 +62,7 @@
                     <x-ui.pill>Streak {{ $user->current_streak }}g (max {{ $user->longest_streak }}g)</x-ui.pill>
                 </div>
                 <p class="text-muted">Livello {{ intdiv($user->total_points, 250) + 1 }} &middot; {{ 250 - ($user->total_points % 250) }} punti al prossimo livello</p>
-                <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface">
-                    <div class="h-full rounded-full bg-brand" style="width: {{ round(($user->total_points % 250) / 250 * 100) }}%"></div>
-                </div>
+                <x-ui.progress-bar :value="(int) round(($user->total_points % 250) / 250 * 100)" />
                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <a href="{{ route('identity.settings') }}" class="font-bold text-brand hover:underline">
                         Impostazioni account e privacy GDPR

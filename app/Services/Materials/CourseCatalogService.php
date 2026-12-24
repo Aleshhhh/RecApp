@@ -24,6 +24,7 @@ final class CourseCatalogService
 
     /**
      * @return array{
+     *     scope: string,
      *     degree_programs: Collection<int, DegreeProgram>,
      *     courses: Collection<int, Course>,
      *     enrolled_course_ids: list<int>,
@@ -35,7 +36,7 @@ final class CourseCatalogService
         User $user,
         ?int $degreeProgramId = null,
         ?string $search = null,
-        bool $onlyEnrolled = false,
+        ?bool $onlyEnrolled = null,
     ): array {
         $degreePrograms = DegreeProgram::query()
             ->active()
@@ -58,13 +59,17 @@ final class CourseCatalogService
             }
         }
 
+        $effectiveOnlyEnrolled = $onlyEnrolled ?? ($enrolledCourseIds !== []);
+        $scope = $effectiveOnlyEnrolled ? 'enrolled' : 'all';
+
         $rawProgramId = StudentProfile::query()
             ->where('user_id', $user->id)
             ->value('degree_program_id');
         $userDegreeProgramId = is_numeric($rawProgramId) ? (int) $rawProgramId : null;
 
-        if ($onlyEnrolled && $enrolledCourseIds === []) {
+        if ($effectiveOnlyEnrolled && $enrolledCourseIds === []) {
             return [
+                'scope' => $scope,
                 'degree_programs' => $degreePrograms,
                 'courses' => new Collection,
                 'enrolled_course_ids' => [],
@@ -78,7 +83,7 @@ final class CourseCatalogService
             ->with('degreeProgram')
             ->withCount(['materials', 'studyPlans', 'threads', 'enrollments']);
 
-        if ($onlyEnrolled) {
+        if ($effectiveOnlyEnrolled) {
             $query->whereIn('id', $enrolledCourseIds);
         }
 
@@ -105,6 +110,7 @@ final class CourseCatalogService
             ->get();
 
         return [
+            'scope' => $scope,
             'degree_programs' => $degreePrograms,
             'courses' => $courses,
             'enrolled_course_ids' => $enrolledCourseIds,

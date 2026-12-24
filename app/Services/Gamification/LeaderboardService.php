@@ -49,6 +49,39 @@ final class LeaderboardService
     }
 
     /**
+     * Compute a student's rank using the exact same tie-breaker order as generalLeaderboard():
+     * total_points DESC, user_badges_count DESC, id ASC.
+     */
+    public static function rankForUser(User $user): int
+    {
+        $userBadgesCount = $user->userBadges()->count();
+
+        $higherRanked = User::query()
+            ->active()
+            ->students()
+            ->where(static function ($query) use ($user, $userBadgesCount): void {
+                $query->where('total_points', '>', $user->total_points)
+                    ->orWhere(static function ($tieQuery) use ($user, $userBadgesCount): void {
+                        $tieQuery->where('total_points', $user->total_points)
+                            ->where(static function ($badgeTieQuery) use ($user, $userBadgesCount): void {
+                                $badgeTieQuery->whereRaw(
+                                    '(select count(*) from "user_badges" where "users"."id" = "user_badges"."user_id") > ?',
+                                    [$userBadgesCount],
+                                )->orWhere(static function ($idTieQuery) use ($user, $userBadgesCount): void {
+                                    $idTieQuery->whereRaw(
+                                        '(select count(*) from "user_badges" where "users"."id" = "user_badges"."user_id") = ?',
+                                        [$userBadgesCount],
+                                    )->where('id', '<', $user->id);
+                                });
+                            });
+                    });
+            })
+            ->count();
+
+        return $higherRanked + 1;
+    }
+
+    /**
      * @return list<array{
      *     rank: int,
      *     user_id: int,
@@ -331,12 +364,7 @@ final class LeaderboardService
             ->get()
             ->keyBy('badge_id');
 
-        /** @var array<string, int> $counters */
-        $counters = UserEventCounter::query()
-            ->where('user_id', $user->id)
-            ->pluck('count', 'event_type')
-            ->map(static fn (mixed $count): int => (int) $count)
-            ->all();
+        $counters = UserEventCounter::countsForUser($user->id);
 
         $badges = [];
         $unnotifiedBadges = [];

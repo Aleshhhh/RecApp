@@ -37,38 +37,28 @@
                             </option>
                         @endforeach
                     </x-ui.select>
-                    @error('course_id')
-                        <p role="alert" class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                    <x-ui.field-error name="course_id" />
                 </x-ui.label>
 
                 <x-ui.label title="Titolo della discussione">
                     <x-ui.input name="title" required minlength="5" maxlength="180" value="{{ old('title') }}" placeholder="Es. Dubbio sulla complessità ammortizzata di push()" />
-                    @error('title')
-                        <p role="alert" class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                    <x-ui.field-error name="title" />
                 </x-ui.label>
 
                 <x-ui.label title="Testo della discussione">
                     <x-ui.textarea name="body" required rows="7" minlength="10" maxlength="10000" placeholder="Descrivi il problema, cosa hai già provato e dove ti sei bloccato...">{{ old('body') }}</x-ui.textarea>
-                    @error('body')
-                        <p role="alert" class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                    <x-ui.field-error name="body" />
                 </x-ui.label>
 
                 <x-ui.label title="Tag separati da virgole (facoltativo, max 5)">
                     <x-ui.input name="tags" maxlength="200" value="{{ old('tags') }}" placeholder="esame, esercizi, teoria" />
-                    @error('tags')
-                        <p role="alert" class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                    <x-ui.field-error name="tags" />
                 </x-ui.label>
 
                 <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
                     <x-ui.input :safe="false" name="attachment" type="file" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                     <p class="mt-1 text-xs text-muted">Se l'allegato non è valido, la discussione verrà comunque pubblicata e l'errore sarà segnalato solo sul file.</p>
-                    @error('attachment')
-                        <p role="alert" class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                    <x-ui.field-error name="attachment" />
                 </x-ui.label>
 
                 <div class="flex flex-wrap gap-2 pt-2">
