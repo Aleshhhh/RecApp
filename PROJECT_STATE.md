@@ -31,7 +31,7 @@
 | F2-A1 | Fase 2 — Logica & Blade | Track A (`Identity` Reg) | Completato | aleh | track/identity-admin | 2026-12-23 20:58:37 |
 | F2-A2 | Fase 2 — Logica & Blade | Track A (`Identity` Auth) | Completato | aleh | track/identity-admin | 2026-12-23 20:59:51 |
 | F2-A3 | Fase 2 — Logica & Blade | Track A (`Admin` & GDPR) | Completato | aleh | track/identity-admin | 2026-12-23 21:03:45 |
-| F2-B1 | Fase 2 — Logica & Blade | Track B (`Materials` Corsi) | In lavorazione | aleh | track/materials | 2026-12-24 00:32:01 |
+| F2-B1 | Fase 2 — Logica & Blade | Track B (`Materials` Corsi) | Completato | aleh | track/materials | 2026-12-24 00:33:27 |
 | F2-B2 | Fase 2 — Logica & Blade | Track B (`Materials` Upload) | Da iniziare | - | - | - |
 | F2-B3 | Fase 2 — Logica & Blade | Track B (`Materials` Ricerca) | Da iniziare | - | - | - |
 | F2-C1 | Fase 2 — Logica & Blade | Track C (`StudyPlans` CRUD) | Completato | aleh | track/study-plans | 2026-12-23 21:21:10 |
