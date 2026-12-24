@@ -13,7 +13,11 @@ use App\Models\Material;
 use App\Models\StoredFile;
 use App\Models\StudyPlanItem;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -125,5 +129,175 @@ final class MaterialService
                 });
             }
         });
+    }
+
+    /**
+     * @return Collection<int, Course>
+     */
+    public function accessibleCourses(User $user): Collection
+    {
+        $query = Course::query()->active()->orderBy('name');
+
+        if (! $user->isAdmin()) {
+            $enrolledIds = $this->enrollmentChecker->enrolledCourseIds($user->id);
+
+            if ($enrolledIds === []) {
+                return new Collection;
+            }
+
+            $query->whereIn('id', $enrolledIds);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * @param  array{
+     *     course_id?: int|null,
+     *     type?: string|null,
+     *     academic_year?: string|null,
+     *     q?: string|null,
+     *     title?: string|null,
+     *     author?: string|null,
+     *     author_id?: int|null,
+     *     date_from?: string|null,
+     *     date_to?: string|null,
+     *     sort?: string|null
+     * }  $filters
+     * @return LengthAwarePaginator<int, Material>
+     */
+    public function search(User $user, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        $requestedCourseId = $filters['course_id'] ?? null;
+        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $requestedCourseId);
+
+        if ($accessibleCourseIds === []) {
+            return Material::query()
+                ->whereRaw('1 = 0')
+                ->paginate($perPage);
+        }
+
+        $query = Material::query()
+            ->whereIn('course_id', $accessibleCourseIds)
+            ->with(['course', 'author', 'storedFile']);
+
+        $rawType = $filters['type'] ?? null;
+        $type = $rawType !== null ? MaterialType::tryFrom($rawType) : null;
+        if ($type !== null) {
+            $query->ofType($type);
+        }
+
+        $academicYear = isset($filters['academic_year']) ? trim($filters['academic_year']) : '';
+        if ($academicYear !== '') {
+            $query->forAcademicYear($academicYear);
+        }
+
+        $rawTerm = $filters['q'] ?? $filters['title'] ?? null;
+        $term = $rawTerm !== null ? trim($rawTerm) : '';
+        if ($term !== '') {
+            $pattern = '%'.$term.'%';
+            $query->where(static function (Builder $subQuery) use ($pattern): void {
+                $subQuery->where('title', 'ilike', $pattern)
+                    ->orWhere('description', 'ilike', $pattern);
+            });
+        }
+
+        $authorTerm = isset($filters['author']) ? trim($filters['author']) : '';
+        if ($authorTerm !== '') {
+            $authorPattern = '%'.$authorTerm.'%';
+            $query->whereHas('author', static function (Builder $authorQuery) use ($authorPattern): void {
+                $authorQuery->where('name', 'ilike', $authorPattern)
+                    ->orWhere('username', 'ilike', $authorPattern);
+            });
+        }
+
+        if (isset($filters['author_id'])) {
+            $query->where('author_id', $filters['author_id']);
+        }
+
+        $dateFrom = isset($filters['date_from']) ? trim($filters['date_from']) : '';
+        if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) === 1) {
+            $query->where('created_at', '>=', CarbonImmutable::createFromFormat('Y-m-d', $dateFrom)?->startOfDay());
+        }
+
+        $dateTo = isset($filters['date_to']) ? trim($filters['date_to']) : '';
+        if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1) {
+            $query->where('created_at', '<=', CarbonImmutable::createFromFormat('Y-m-d', $dateTo)?->endOfDay());
+        }
+
+        $sort = $filters['sort'] ?? 'newest';
+
+        match ($sort) {
+            'oldest' => $query->orderBy('created_at')->orderBy('id'),
+            'downloads' => $query->orderByDesc('download_count')->orderByDesc('id'),
+            'title' => $query->orderBy('title')->orderBy('id'),
+            default => $query->orderByDesc('created_at')->orderByDesc('id'),
+        };
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function distinctAcademicYears(User $user, ?int $courseId = null): array
+    {
+        $accessibleCourseIds = $this->resolveAccessibleCourseIds($user, $courseId);
+
+        if ($accessibleCourseIds === []) {
+            return [];
+        }
+
+        return Material::query()
+            ->whereIn('course_id', $accessibleCourseIds)
+            ->distinct()
+            ->orderByDesc('academic_year')
+            ->pluck('academic_year')
+            ->filter(static fn (mixed $year): bool => is_string($year) && $year !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{url: string, original_name: string, download_count: int}
+     */
+    public function downloadUrl(Material $material, int $expirationMinutes = 15): array
+    {
+        $material->loadMissing('storedFile');
+        $storedFile = $material->storedFile;
+
+        if ($storedFile === null) {
+            abort(404, 'File associato al materiale non trovato.');
+        }
+
+        $material->increment('download_count');
+        $freshCount = (int) (Material::query()->whereKey($material->id)->value('download_count') ?? $material->download_count);
+
+        return [
+            'url' => $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes),
+            'original_name' => $storedFile->original_name,
+            'download_count' => $freshCount,
+        ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function resolveAccessibleCourseIds(User $user, ?int $courseId): array
+    {
+        $accessibleIds = $this->accessibleCourses($user)
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        if ($courseId === null) {
+            return $accessibleIds;
+        }
+
+        if (! in_array($courseId, $accessibleIds, true)) {
+            abort(403, 'Non sei iscritto al corso selezionato.');
+        }
+
+        return [$courseId];
     }
 }
