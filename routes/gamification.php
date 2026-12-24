@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(static function (): void {
     Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('gamification.leaderboard');
-    Route::get('/leaderboard/plans/{studyPlan}', [LeaderboardController::class, 'studyPlan'])->name('gamification.leaderboard.study-plan');
+    Route::get('/leaderboard/plans/{studyPlan}', [LeaderboardController::class, 'studyPlan'])
+        ->whereNumber('studyPlan')
+        ->name('gamification.leaderboard.study-plan');
     Route::get('/badges', [LeaderboardController::class, 'badges'])->name('gamification.badges');
 });

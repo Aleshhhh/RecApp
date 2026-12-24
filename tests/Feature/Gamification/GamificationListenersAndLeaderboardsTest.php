@@ -210,3 +210,51 @@ test('study plan leaderboard includes original and cloned plan participants and 
     LeaderboardService::forgetStudyPlanCache($clonedPlan->id);
     expect(Cache::has(LeaderboardService::studyPlanCacheKey($originalPlan->id)))->toBeFalse();
 });
+
+test('study plan leaderboard prefers cloned copy when a student has tied 0% progress on original and cloned plans', function (): void {
+    $course = Course::factory()->create();
+    $owner = User::factory()->create(['name' => 'Autore Piano']);
+    $cloner = User::factory()->create(['name' => 'Studente Clonatore']);
+
+    CourseEnrollment::factory()->create(['user_id' => $owner->id, 'course_id' => $course->id]);
+    CourseEnrollment::factory()->create(['user_id' => $cloner->id, 'course_id' => $course->id]);
+
+    $originalPlan = StudyPlan::factory()->create([
+        'course_id' => $course->id,
+        'author_id' => $owner->id,
+        'title' => 'Piano Tied Test',
+        'is_public' => true,
+    ]);
+    $clonedPlan = StudyPlan::factory()->create([
+        'course_id' => $course->id,
+        'author_id' => $cloner->id,
+        'source_study_plan_id' => $originalPlan->id,
+        'title' => 'Piano Tied Test',
+        'is_public' => false,
+    ]);
+
+    StudyPlanProgress::factory()->create([
+        'study_plan_id' => $originalPlan->id,
+        'user_id' => $owner->id,
+        'completion_percentage' => 50.0,
+    ]);
+    StudyPlanProgress::factory()->create([
+        'study_plan_id' => $originalPlan->id,
+        'user_id' => $cloner->id,
+        'completion_percentage' => 0.0,
+        'average_quiz_score' => null,
+    ]);
+    StudyPlanProgress::factory()->create([
+        'study_plan_id' => $clonedPlan->id,
+        'user_id' => $cloner->id,
+        'completion_percentage' => 0.0,
+        'average_quiz_score' => null,
+    ]);
+
+    $this->actingAs($owner)
+        ->getJson(route('gamification.leaderboard.study-plan', $originalPlan))
+        ->assertOk()
+        ->assertJsonPath('participants_count', 2)
+        ->assertJsonPath('rows.1.user_id', $cloner->id)
+        ->assertJsonPath('rows.1.is_cloned_copy', true);
+});

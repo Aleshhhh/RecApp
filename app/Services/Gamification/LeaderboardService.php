@@ -218,10 +218,19 @@ final class LeaderboardService
 
                     $existing = $bestByUser[$student->id];
 
+                    $candidateScore = $candidate['average_quiz_score'] ?? -1.0;
+                    $existingScore = $existing['average_quiz_score'] ?? -1.0;
+
                     $isBetter = $candidate['completion_percentage'] > $existing['completion_percentage']
                         || (
                             $candidate['completion_percentage'] === $existing['completion_percentage']
-                            && ($candidate['average_quiz_score'] ?? -1.0) > ($existing['average_quiz_score'] ?? -1.0)
+                            && $candidateScore > $existingScore
+                        )
+                        || (
+                            $candidate['completion_percentage'] === $existing['completion_percentage']
+                            && $candidateScore === $existingScore
+                            && $candidate['is_cloned_copy']
+                            && ! $existing['is_cloned_copy']
                         );
 
                     if ($isBetter) {

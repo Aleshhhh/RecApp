@@ -23,20 +23,27 @@ Route::middleware('auth')->group(static function (): void {
         ->middleware('honeypot')
         ->name('community.store');
 
-    Route::get('/threads/{thread}', [ThreadController::class, 'show'])->name('community.show');
+    Route::get('/threads/{thread}', [ThreadController::class, 'show'])
+        ->whereNumber('thread')
+        ->name('community.show');
     Route::post('/threads/{thread}/reply', [ThreadController::class, 'reply'])
+        ->whereNumber('thread')
         ->middleware('honeypot')
         ->name('community.reply');
 
     Route::get('/threads/{thread}/attachment', [ThreadController::class, 'threadAttachment'])
+        ->whereNumber('thread')
         ->name('community.threads.attachment');
     Route::get('/threads/{thread}/replies/{reply}/attachment', [ThreadController::class, 'replyAttachment'])
+        ->whereNumber(['thread', 'reply'])
         ->name('community.replies.attachment');
 
     Route::patch('/threads/{thread}/close', [ThreadController::class, 'close'])
+        ->whereNumber('thread')
         ->middleware('honeypot')
         ->name('community.close');
     Route::patch('/threads/{thread}/replies/{reply}/correct', [ThreadController::class, 'markCorrect'])
+        ->whereNumber(['thread', 'reply'])
         ->middleware('honeypot')
         ->name('community.replies.mark-correct');
 });
