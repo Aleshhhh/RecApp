@@ -25,7 +25,7 @@
                 @endcan
 
                 @can('delete', $studyPlan)
-                    <form method="POST" action="{{ route('study-plans.destroy', $studyPlan) }}" onsubmit="return confirm('Eliminare definitivamente questo piano di studio?');">
+                    <form method="POST" action="{{ route('study-plans.destroy', $studyPlan) }}" data-confirm="Eliminare definitivamente questo piano di studio?">
                         @csrf
                         @method('DELETE')
                         <x-ui.honeypot />
@@ -107,51 +107,12 @@
                         $activeState = $statesByItem->get($activeItem->id);
                     @endphp
                     <div
-                        x-data="{
-                            pdfUrl: '',
-                            loadingPdf: false,
-                            pdfError: '',
-                            currentPage: {{ (int) ($activeState?->last_page_viewed ?? 1) ?: 1 }},
-                            savedPage: {{ (int) ($activeState?->last_page_viewed ?? 0) }},
-                            pageFeedback: '',
-                            async loadPdf() {
-                                this.loadingPdf = true;
-                                this.pdfError = '';
-                                try {
-                                    const res = await fetch('{{ route('study-plans.items.pdf-url', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}', {
-                                        headers: { 'Accept': 'application/json' }
-                                    });
-                                    if (!res.ok) throw new Error('Impossibile caricare il documento.');
-                                    const data = await res.json();
-                                    this.pdfUrl = data.url;
-                                } catch (e) {
-                                    this.pdfError = e.message;
-                                } finally {
-                                    this.loadingPdf = false;
-                                }
-                            },
-                            async savePage() {
-                                this.pageFeedback = '';
-                                this.pdfError = '';
-                                const res = await fetch('{{ route('study-plans.items.page', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}', {
-                                    method: 'POST',
-                                    headers: {
-                                        'Content-Type': 'application/json',
-                                        'Accept': 'application/json',
-                                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || ''
-                                    },
-                                    body: JSON.stringify({ page: this.currentPage })
-                                });
-                                if (!res.ok) {
-                                    this.pdfError = 'Impossibile salvare la pagina raggiunta.';
-                                    return;
-                                }
-                                const data = await res.json();
-                                this.savedPage = Number(data.last_page_viewed ?? this.currentPage);
-                                this.currentPage = this.savedPage || this.currentPage;
-                                this.pageFeedback = `Pagina ${this.savedPage} salvata`;
-                            }
-                        }"
+                        x-data="studyPlanPlayer({
+                            pdfUrlEndpoint: @js(route('study-plans.items.pdf-url', ['studyPlan' => $studyPlan, 'item' => $activeItem])),
+                            savePageEndpoint: @js(route('study-plans.items.page', ['studyPlan' => $studyPlan, 'item' => $activeItem])),
+                            initialPage: {{ (int) ($activeState?->last_page_viewed ?? 1) ?: 1 }},
+                            initialSavedPage: {{ (int) ($activeState?->last_page_viewed ?? 0) }},
+                        })"
                         class="grid gap-5"
                     >
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -176,13 +137,14 @@
 
                                 <div class="flex items-center gap-2">
                                     <label class="text-xs font-bold text-muted" for="pdf_page_input">Pagina raggiunta:</label>
-                                    <input
-                                        id="pdf_page_input"
-                                        type="number"
-                                        min="1"
-                                        x-model.number="currentPage"
-                                        class="min-h-10 w-24 rounded-lg border border-line bg-white px-2.5 py-1 text-sm"
-                                    >
+                                    <div class="w-24">
+                                        <x-ui.input
+                                            id="pdf_page_input"
+                                            type="number"
+                                            min="1"
+                                            x-model.number="currentPage"
+                                        />
+                                    </div>
                                     <x-ui.button type="button" variant="secondary" x-on:click="savePage()">
                                         Salva pagina
                                     </x-ui.button>
@@ -288,3 +250,55 @@
         </div>
     </div>
 @endsection
+
+@script
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('studyPlanPlayer', ({ pdfUrlEndpoint, savePageEndpoint, initialPage, initialSavedPage }) => ({
+        pdfUrl: '',
+        loadingPdf: false,
+        pdfError: '',
+        currentPage: initialPage,
+        savedPage: initialSavedPage,
+        pageFeedback: '',
+        async loadPdf() {
+            this.loadingPdf = true;
+            this.pdfError = '';
+            try {
+                const res = await fetch(pdfUrlEndpoint, {
+                    headers: { Accept: 'application/json' },
+                });
+                if (!res.ok) {
+                    throw new Error('Impossibile caricare il documento.');
+                }
+                const data = await res.json();
+                this.pdfUrl = data.url;
+            } catch (error) {
+                this.pdfError = error.message;
+            } finally {
+                this.loadingPdf = false;
+            }
+        },
+        async savePage() {
+            this.pageFeedback = '';
+            this.pdfError = '';
+            const res = await fetch(savePageEndpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': window.RecAppSecurity.getCsrfToken(),
+                },
+                body: JSON.stringify({ page: this.currentPage }),
+            });
+            if (!res.ok) {
+                this.pdfError = 'Impossibile salvare la pagina raggiunta.';
+                return;
+            }
+            const data = await res.json();
+            this.savedPage = Number(data.last_page_viewed ?? this.currentPage);
+            this.currentPage = this.savedPage || this.currentPage;
+            this.pageFeedback = `Pagina ${this.savedPage} salvata`;
+        },
+    }));
+});
+@endscript

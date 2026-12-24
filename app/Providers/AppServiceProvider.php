@@ -44,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::directive('script', static fn (): string => "<?php \$__env->startPush('scripts'); ?><script>");
         Blade::directive('endscript', static fn (): string => '</script><?php $__env->stopPush(); ?>');
+        Blade::directive('css', static fn (): string => "<?php \$__env->startPush('styles'); ?><style>");
+        Blade::directive('endcss', static fn (): string => '</style><?php $__env->stopPush(); ?>');
 
         $this->configureRateLimiters();
     }

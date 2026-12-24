@@ -36,6 +36,16 @@ button:disabled {
     display: none !important;
 }
 
+@for $i from 0 through 100 {
+    .recapp-w-#{$i} {
+        width: #{$i}#{'%'};
+    }
+
+    .recapp-h-#{$i} {
+        height: #{$i}#{'%'};
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

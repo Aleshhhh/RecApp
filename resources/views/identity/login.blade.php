@@ -19,9 +19,13 @@
                     value="{{ old('email') }}"
                     x-model="email"
                 />
+                <x-ui.field-error name="email" />
             </x-ui.label>
 
-            <x-ui.password-field label="Password" name="password" model="password" />
+            <div>
+                <x-ui.password-field label="Password" name="password" model="password" />
+                <x-ui.field-error name="password" />
+            </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="flex min-h-11 items-center gap-2">

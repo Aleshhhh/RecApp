@@ -32,6 +32,7 @@
                                 </option>
                             @endforeach
                         </x-ui.select>
+                        <x-ui.field-error name="course_id" />
                     </x-ui.label>
 
                     <x-ui.label title="Tipologia">
@@ -42,25 +43,30 @@
                                 </option>
                             @endforeach
                         </x-ui.select>
+                        <x-ui.field-error name="type" />
                     </x-ui.label>
 
                     <x-ui.label title="Titolo">
                         <x-ui.input name="title" required minlength="3" maxlength="180" value="{{ old('title') }}" placeholder="Es. Dispensa Alberi Bilanciati" />
+                        <x-ui.field-error name="title" />
                     </x-ui.label>
 
                     <x-ui.label title="Anno accademico (es. 2025/2026)">
                         <x-ui.input name="academic_year" required pattern="\d{4}/\d{4}" value="{{ old('academic_year', date('Y').'/'.((int) date('Y') + 1)) }}" />
+                        <x-ui.field-error name="academic_year" />
                     </x-ui.label>
 
                     <div class="md:col-span-2">
                         <x-ui.label title="Descrizione (facoltativa)">
                             <x-ui.textarea name="description" rows="2" maxlength="2000" placeholder="Breve sintesi del contenuto o degli argomenti trattati...">{{ old('description') }}</x-ui.textarea>
+                            <x-ui.field-error name="description" />
                         </x-ui.label>
                     </div>
 
                     <div class="md:col-span-2">
                         <x-ui.label title="File (PDF, DOCX, PPTX, PNG, JPG)">
                             <x-ui.input :safe="false" type="file" name="file" required accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
+                            <x-ui.field-error name="file" />
                         </x-ui.label>
                     </div>
 
@@ -191,7 +197,7 @@
                         </x-ui.button>
 
                         @if ($user->isAdmin() || $material->author_id === $user->id)
-                            <form method="POST" action="{{ route('materials.destroy', $material) }}" onsubmit="return confirm('Eliminare definitivamente questo materiale?');">
+                            <form method="POST" action="{{ route('materials.destroy', $material) }}" data-confirm="Eliminare definitivamente questo materiale?">
                                 @csrf
                                 @method('DELETE')
                                 <x-ui.honeypot />

@@ -125,28 +125,34 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.label title="Nome">
                         <x-ui.input name="first" required maxlength="40" value="{{ old('first', $firstName) }}" />
+                        <x-ui.field-error name="first" />
                     </x-ui.label>
                     <x-ui.label title="Cognome">
                         <x-ui.input name="last" required maxlength="50" value="{{ old('last', $lastName) }}" />
+                        <x-ui.field-error name="last" />
                     </x-ui.label>
                 </div>
 
                 <x-ui.label title="Username">
                     <x-ui.input name="username" required maxlength="30" value="{{ old('username', $user->username) }}" />
+                    <x-ui.field-error name="username" />
                 </x-ui.label>
 
                 @if ($user->isStudent())
                     <div class="grid gap-3 sm:grid-cols-2">
                         <x-ui.label title="Anno immatricolazione">
                             <x-ui.input name="enrollment_year" type="number" min="2010" max="{{ (int) date('Y') + 1 }}" value="{{ old('enrollment_year', $profile?->enrollment_year) }}" />
+                            <x-ui.field-error name="enrollment_year" />
                         </x-ui.label>
                         <x-ui.label title="Matricola">
                             <x-ui.input name="matriculation_number" maxlength="32" value="{{ old('matriculation_number', $profile?->matriculation_number) }}" />
+                            <x-ui.field-error name="matriculation_number" />
                         </x-ui.label>
                     </div>
 
                     <x-ui.label title="Biografia (facoltativa)">
                         <x-ui.textarea name="bio" rows="3" maxlength="500">{{ old('bio', $profile?->bio) }}</x-ui.textarea>
+                        <x-ui.field-error name="bio" />
                     </x-ui.label>
                 @endif
 
