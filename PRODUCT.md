@@ -38,6 +38,7 @@ Unlike generic file-sharing drives or unmoderated student chat groups, RecApp bi
 - **Product name:** RecApp (displayed as `RECAPP.` in the workspace mark).
 - **Institution anchor:** Politecnico di Bari (`@studenti.poliba.it`).
 - **Voice:** Clear, encouraging, academic yet approachable Italian; action-oriented labels and transparent feedback.
+- **Visual register:** Sober *Libretto & Registro Accademico* identity — archival bond-paper workspace anchored by a bottle-green navigation rail, structural hairlines, and a coordinated low-glare dark study theme, avoiding purple-SaaS card grids or playful gamification styling.
 
 ## Evidence on Hand
 

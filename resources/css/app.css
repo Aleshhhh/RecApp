@@ -1,9 +1,4 @@
-@import '@fontsource/dm-sans/latin-400.css';
-@import '@fontsource/dm-sans/latin-500.css';
-@import '@fontsource/dm-sans/latin-600.css';
-@import '@fontsource/dm-sans/latin-700.css';
-@import '@fontsource/manrope/latin-700.css';
-@import '@fontsource/manrope/latin-800.css';
+@import './fonts.css';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -12,31 +7,71 @@
 @source '../js/**/*.js';
 
 @theme {
-    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
-    --color-ink: #171b35;
-    --color-muted: #555d76;
-    --color-brand: #4940cf;
-    --color-brand-hover: #3930ae;
-    --color-brand-soft: #eeebff;
-    --color-line: #e6e8f2;
-    --color-input-border: #8b92ab;
-    --color-surface: #f7f8fc;
+    --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+    --font-editorial: 'Literata', Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Academic bottle-green navigation rail */
+    --color-rail: #0e3329;
+    --color-rail-hover: #164639;
+    --color-rail-active: #1d5a49;
+    --color-rail-ink: #edf5f2;
+    --color-rail-muted: #9bc0b4;
+    --color-rail-line: #1b493c;
+    --color-rail-accent: #f2b454;
+
+    /* Archival bond-paper workspace */
+    --color-surface: #f2f4f1;
+    --color-surface-subtle: #e7ece8;
     --color-panel: #ffffff;
-    --color-danger: #b91c1c;
-    --color-danger-hover: #991b1b;
-    --color-danger-soft: #fdecec;
-    --color-success: #146b56;
-    --color-success-soft: #dff6ef;
-    --color-warning: #8e4c13;
-    --color-warning-soft: #fff0db;
-    --color-info: #2459a6;
-    --color-info-soft: #e8f1ff;
+    --color-ink: #111b18;
+    --color-muted: #475a53;
+    --color-line: #d2dcd6;
+    --color-line-strong: #aebfb6;
+    --color-input-border: #7b8f87;
+
+    /* Brand primary (deep academic emerald) */
+    --color-brand: #0e5a45;
+    --color-brand-hover: #094233;
+    --color-brand-contrast: #ffffff;
+    --color-brand-soft: #e1f0ea;
+    --color-brand-border: #a8cebf;
+
+    /* Academic metadata accent (Prussian slate-blue) */
+    --color-accent: #1b4f7a;
+    --color-accent-soft: #e4eff7;
+    --color-accent-border: #b1cee4;
+
+    /* Semantic statuses */
+    --color-success: #126347;
+    --color-success-soft: #def3ea;
+    --color-success-border: #99d1bb;
+    --color-warning: #924a0b;
+    --color-warning-contrast: #ffffff;
+    --color-warning-soft: #fdf2e1;
+    --color-warning-surface: #fffbf3;
+    --color-warning-border: #e7c48b;
+    --color-danger: #ad1f29;
+    --color-danger-hover: #8b1720;
+    --color-danger-solid: #ad1f29;
+    --color-danger-solid-hover: #8b1720;
+    --color-danger-soft: #fceaea;
+    --color-danger-border: #eab3b7;
+    --color-info: #1b4f7a;
+    --color-info-soft: #e4eff7;
+    --color-info-border: #b1cee4;
 }
 
 /* Browser surface theming */
+:root {
+    color-scheme: light;
+    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-width: thin;
+}
+
 ::selection {
-    background-color: color-mix(in srgb, var(--color-brand) 22%, transparent);
+    background-color: color-mix(in srgb, var(--color-brand) 20%, transparent);
     color: var(--color-ink);
 }
 
@@ -50,131 +85,92 @@ a {
     text-underline-offset: 3px;
 }
 
-/* Low-glare academic dark study theme */
+/* Low-glare pine-slate dark study theme */
 html[data-theme='dark'] {
     color-scheme: dark;
-    --color-ink: #edf0ff;
-    --color-muted: #a7b0ce;
-    --color-brand: #818cf8;
-    --color-brand-hover: #6366f1;
-    --color-brand-soft: #252652;
-    --color-line: #28304d;
-    --color-input-border: #647096;
-    --color-surface: #0e1222;
-    --color-panel: #151b2e;
-    --color-danger: #f87171;
-    --color-danger-hover: #ef4444;
-    --color-danger-soft: #3a1a22;
-    --color-success: #5eead4;
-    --color-success-soft: #133634;
-    --color-warning: #fbbf24;
-    --color-warning-soft: #3b2a14;
-    --color-info: #93c5fd;
-    --color-info-soft: #182b4d;
+    --color-rail: #081411;
+    --color-rail-hover: #10241f;
+    --color-rail-active: #18382f;
+    --color-rail-ink: #e8f0ec;
+    --color-rail-muted: #90aba2;
+    --color-rail-line: #172d27;
+
+    --color-surface: #0d1513;
+    --color-surface-subtle: #192622;
+    --color-panel: #131e1b;
+    --color-ink: #e8f0ec;
+    --color-muted: #9bb0a7;
+    --color-line: #23352f;
+    --color-line-strong: #365148;
+    --color-input-border: #4f6d63;
+
+    --color-brand: #34b88e;
+    --color-brand-hover: #2aa07a;
+    --color-brand-contrast: #071a14;
+    --color-brand-soft: #133128;
+    --color-brand-border: #245949;
+
+    --color-accent: #7bb5e8;
+    --color-accent-soft: #14283a;
+    --color-accent-border: #264a69;
+
+    --color-success: #4cd4a3;
+    --color-success-soft: #123328;
+    --color-success-border: #225d49;
+    --color-warning: #f2b454;
+    --color-warning-contrast: #171005;
+    --color-warning-soft: #312310;
+    --color-warning-surface: #1e1810;
+    --color-warning-border: #5a3e1a;
+    --color-danger: #f27b82;
+    --color-danger-hover: #dc5b63;
+    --color-danger-solid: #b92933;
+    --color-danger-solid-hover: #9e212a;
+    --color-danger-soft: #36171a;
+    --color-danger-border: #672c32;
+    --color-info: #7bb5e8;
+    --color-info-soft: #14283a;
+    --color-info-border: #264a69;
 }
 
+/* Safety fallback for third-party pagination or legacy utility classes in dark mode */
 html[data-theme='dark'] .bg-white {
     background-color: var(--color-panel);
 }
 
-html[data-theme='dark'] .bg-\[\#eeecff\],
-html[data-theme='dark'] .bg-\[\#eeebff\],
-html[data-theme='dark'] .bg-\[\#f1efff\] {
-    background-color: var(--color-brand-soft);
+/* Explicit 75% quiz pass threshold rule */
+.recapp-threshold-75 {
+    bottom: 75%;
 }
 
-html[data-theme='dark'] .hover\:bg-\[\#eeeff8\]:hover,
-html[data-theme='dark'] .hover\:bg-\[\#efedff\]:hover {
-    background-color: #202844;
-}
-
-html[data-theme='dark'] .text-\[\#4e3cc0\] {
-    color: #c7cbff;
-}
-
-html[data-theme='dark'] .bg-\[\#dff6ef\] {
-    background-color: var(--color-success-soft);
-}
-
-html[data-theme='dark'] .bg-\[\#f7fdfb\] {
-    background-color: #112826;
-}
-
-html[data-theme='dark'] .text-\[\#146b56\] {
-    color: var(--color-success);
-}
-
-html[data-theme='dark'] .bg-\[\#fff0db\],
-html[data-theme='dark'] .bg-\[\#ffecd1\] {
-    background-color: var(--color-warning-soft);
-}
-
-html[data-theme='dark'] .bg-\[\#fffaf2\] {
-    background-color: #241b11;
-}
-
-html[data-theme='dark'] .border-\[\#f5d5a7\] {
-    border-color: #5c4221;
-}
-
-html[data-theme='dark'] .border-\[\#dedafb\] {
-    border-color: #39396e;
-}
-
-html[data-theme='dark'] .border-\[\#c8ebdf\],
-html[data-theme='dark'] .border-\[\#9ad8c6\],
-html[data-theme='dark'] .border-\[\#6cc4ab\] {
-    border-color: #1e5249;
-}
-
-html[data-theme='dark'] .text-\[\#8e4c13\] {
-    color: var(--color-warning);
-}
-
-html[data-theme='dark'] .text-\[\#454665\] {
+/* Crisp tabular registry table utilities */
+.recapp-table thead th {
+    border-bottom: 1px solid var(--color-line-strong);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
     color: var(--color-muted);
+    text-transform: uppercase;
 }
 
-html[data-theme='dark'] .text-\[\#494177\] {
-    color: #c7cbff;
+.recapp-table tbody tr {
+    transition: background-color 150ms ease-out;
 }
 
-html[data-theme='dark'] .bg-\[\#fde9f3\] {
-    background-color: #381a2b;
+.recapp-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--color-surface-subtle) 55%, transparent);
 }
 
-html[data-theme='dark'] .text-\[\#9b3967\] {
-    color: #f9a8d4;
+/* Inset custom chevron for academic <select> controls */
+.recapp-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475a53' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+    padding-right: 2.5rem;
 }
 
-html[data-theme='dark'] .bg-\[\#e8f1ff\] {
-    background-color: var(--color-info-soft);
-}
-
-html[data-theme='dark'] .text-\[\#2459a6\] {
-    color: var(--color-info);
-}
-
-html[data-theme='dark'] .bg-\[\#fdecec\] {
-    background-color: var(--color-danger-soft);
-}
-
-html[data-theme='dark'] .text-\[\#a32929\] {
-    color: var(--color-danger);
-}
-
-html[data-theme='dark'] .bg-\[\#edecf7\] {
-    background-color: #242b47;
-}
-
-html[data-theme='dark'] .bg-indigo-50 {
-    background-color: var(--color-brand-soft);
-}
-
-html[data-theme='dark'] .border-indigo-200 {
-    border-color: #3d4080;
-}
-
-html[data-theme='dark'] .text-indigo-900 {
-    color: var(--color-ink);
+html[data-theme='dark'] .recapp-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239bb0a7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

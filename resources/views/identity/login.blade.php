@@ -28,11 +28,11 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="flex min-h-11 cursor-pointer items-center gap-2.5">
-                    <input type="checkbox" name="remember" value="1" class="size-5 rounded border-input-border text-brand" @checked(old('remember'))>
+                <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink">
+                    <input type="checkbox" name="remember" value="1" class="size-4 rounded border-input-border accent-brand" @checked(old('remember'))>
                     <span>Ricordami</span>
                 </label>
-                <a href="{{ route('identity.reset-password') }}" class="flex min-h-11 items-center font-bold text-brand hover:underline">
+                <a href="{{ route('identity.reset-password') }}" class="flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">
                     Password dimenticata?
                 </a>
             </div>
@@ -43,9 +43,9 @@
             </x-ui.button>
         </form>
 
-        <p class="mt-4 text-muted">
+        <p class="mt-4 text-sm text-muted">
             Non hai un account?
-            <a class="inline-flex min-h-11 items-center font-bold text-brand hover:underline" href="{{ route('identity.register') }}">
+            <a class="inline-flex min-h-11 items-center font-semibold text-brand hover:underline" href="{{ route('identity.register') }}">
                 Registrati
             </a>
         </p>

@@ -8,7 +8,7 @@
 
         <div class="grid max-w-3xl gap-4">
             <x-ui.panel class="p-5">
-                <h2 class="mb-2 font-display text-lg font-extrabold">Aspetto e tema di studio</h2>
+                <h2 class="mb-2 font-display text-lg font-bold text-ink">Aspetto e tema di studio</h2>
                 <p class="mb-4 text-pretty text-muted">
                     Passa dal tema chiaro al tema scuro a basso affaticamento visivo per le sessioni serali di studio.
                 </p>
@@ -25,9 +25,9 @@
             </x-ui.panel>
 
             <x-ui.panel class="p-5">
-                <h2 class="mb-2 font-display text-lg font-extrabold">Sessione attiva</h2>
+                <h2 class="mb-2 font-display text-lg font-bold text-ink">Sessione attiva</h2>
                 <p class="mb-4 text-muted">
-                    Connesso come <strong>{{ $user->name }}</strong> ({{ $user->email }}) &middot; Ruolo: {{ $user->role->label() }}.
+                    Connesso come <strong class="text-ink">{{ $user->name }}</strong> ({{ $user->email }}) &middot; Ruolo: {{ $user->role->label() }}.
                 </p>
                 <form method="POST" action="{{ route('identity.logout') }}">
                     @csrf
@@ -37,8 +37,8 @@
                 </form>
             </x-ui.panel>
 
-            <x-ui.panel class="border-red-200 p-5">
-                <h2 class="mb-2 font-display text-lg font-extrabold text-danger">Eliminazione account (GDPR)</h2>
+            <x-ui.panel class="border-danger-border p-5">
+                <h2 class="mb-2 font-display text-lg font-bold text-danger">Eliminazione account (GDPR)</h2>
                 <p class="mb-4 text-pretty text-muted">
                     Questa azione è irreversibile: rimuove in modo atomico i tuoi dati personali, il profilo studente e le iscrizioni ai corsi, anonimizzando i log di accesso e i contributi nella community secondo il GDPR.
                 </p>
