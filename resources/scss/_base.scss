@@ -6,11 +6,11 @@ html {
 }
 
 body {
-    background-color: $recapp-surface;
+    background-color: var(--color-surface, $recapp-surface);
     font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-    color: $recapp-ink;
+    color: var(--color-ink, $recapp-ink);
     font-size: 0.875rem;
-    line-height: 1.25rem;
+    line-height: 1.4;
 }
 
 h1,
@@ -28,7 +28,7 @@ button:disabled {
 }
 
 :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--color-brand, #4940cf);
     outline-offset: 2px;
 }
 
@@ -36,23 +36,14 @@ button:disabled {
     display: none !important;
 }
 
-@for $i from 0 through 100 {
-    .recapp-w-#{$i} {
-        width: #{$i}#{'%'};
-    }
-
-    .recapp-h-#{$i} {
-        height: #{$i}#{'%'};
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
     }
 }

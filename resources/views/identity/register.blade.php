@@ -12,11 +12,18 @@
             'name' => $program->name,
             'department' => $program->department,
         ])->values()->all();
+        $step1Fields = ['degree_program_id', 'enrollment_year', 'matriculation_number'];
+        $step0Fields = ['first', 'last', 'username', 'email', 'password'];
+        $initialStep = 0;
+        if (isset($errors) && $errors->any() && ! $errors->hasAny($step0Fields) && $errors->hasAny($step1Fields)) {
+            $initialStep = 1;
+        }
     @endphp
 
     <div x-data="recappRegister({
         allowedDomain: @js($allowedDomain),
         degreePrograms: @js($programsData),
+        initialStep: @js($initialStep),
         initial: {
             first: @js(old('first', '')),
             last: @js(old('last', '')),
@@ -60,26 +67,33 @@
             <div x-show="step === 0" class="grid gap-3">
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.label title="Nome">
-                        <x-ui.input id="register_first" required maxlength="40" x-model="p.first" />
+                        <x-ui.input id="register_first" x-bind:required="step === 0" maxlength="40" x-model="p.first" />
+                        <x-ui.field-error name="first" />
                     </x-ui.label>
                     <x-ui.label title="Cognome">
-                        <x-ui.input id="register_last" required maxlength="50" x-model="p.last" />
+                        <x-ui.input id="register_last" x-bind:required="step === 0" maxlength="50" x-model="p.last" />
+                        <x-ui.field-error name="last" />
                     </x-ui.label>
                 </div>
                 <x-ui.label title="Username">
                     <x-ui.input
                         id="register_username"
-                        required
+                        x-bind:required="step === 0"
                         pattern="[a-zA-Z0-9._]{3,30}"
                         title="Da 3 a 30 caratteri: lettere, numeri, punti o trattini bassi"
                         x-model="p.username"
                     />
+                    <x-ui.field-error name="username" />
                 </x-ui.label>
                 <x-ui.label :title="'Email universitaria (@' . $allowedDomain . ')'">
-                    <x-ui.input id="register_email" required type="email" placeholder="m.rossi{{ '@' . $allowedDomain }}" x-model="p.email" />
+                    <x-ui.input id="register_email" x-bind:required="step === 0" type="email" placeholder="m.rossi{{ '@' . $allowedDomain }}" x-model="p.email" />
+                    <x-ui.field-error name="email" />
                 </x-ui.label>
-                <x-ui.password-field label="Password" name="password_visible" model="password" :min-length="8" />
-                <x-ui.password-field label="Conferma password" name="password_confirmation_visible" model="confirm" :min-length="8" />
+                <div>
+                    <x-ui.password-field label="Password" name="password_visible" :omit-name="true" required-expr="step === 0" model="password" :min-length="8" />
+                    <x-ui.field-error name="password" />
+                </div>
+                <x-ui.password-field label="Conferma password" name="password_confirmation_visible" :omit-name="true" required-expr="step === 0" model="confirm" :min-length="8" />
             </div>
 
             <div x-show="step === 1" x-cloak class="grid gap-3">
@@ -93,6 +107,7 @@
                             <option value="">Nessun Corso di Laurea disponibile</option>
                         @endforelse
                     </x-ui.select>
+                    <x-ui.field-error name="degree_program_id" />
                 </x-ui.label>
                 <x-ui.label title="Anno accademico di immatricolazione">
                     <x-ui.select id="register_enrollment_year" x-model.number="p.enrollment_year">
@@ -100,9 +115,11 @@
                             <option :value="y" x-text="academicLabel(y)"></option>
                         </template>
                     </x-ui.select>
+                    <x-ui.field-error name="enrollment_year" />
                 </x-ui.label>
                 <x-ui.label title="Matricola (facoltativa)">
                     <x-ui.input id="register_matriculation_number" maxlength="32" x-model="p.matriculation_number" />
+                    <x-ui.field-error name="matriculation_number" />
                 </x-ui.label>
             </div>
 
@@ -141,7 +158,7 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, initial }) => {
+    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, initialStep = 0, initial }) => {
         const now = new Date();
         const currYear = now.getFullYear() - Number(now.getMonth() < 8);
 
@@ -149,8 +166,8 @@ document.addEventListener('alpine:init', () => {
             allowedDomain,
             degreePrograms,
             steps: ['Dati personali', 'Percorso', 'Riepilogo'],
-            step: 0,
-            furthest: 0,
+            step: initialStep,
+            furthest: initialStep,
             error: '',
             password: '',
             confirm: '',
@@ -169,13 +186,17 @@ document.addEventListener('alpine:init', () => {
                 return match ? `${match.name} (${match.code})` : 'Non selezionato';
             },
             get summaryRows() {
-                return [
+                const rows = [
                     ['Nome', `${this.p.first} ${this.p.last}`.trim()],
                     ['Username', this.p.username],
                     ['Email', this.p.email],
                     ['Corso di Laurea', this.selectedProgramName],
                     ['Immatricolazione', this.academicLabel(this.p.enrollment_year)],
                 ];
+                if (this.p.matriculation_number.trim() !== '') {
+                    rows.push(['Matricola', this.p.matriculation_number.trim()]);
+                }
+                return rows;
             },
             academicLabel(y) {
                 return `${y}/${y + 1}`;

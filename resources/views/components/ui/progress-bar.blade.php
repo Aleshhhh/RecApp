@@ -1,4 +1,7 @@
-@props(['value' => 0])
+@props([
+    'value' => 0,
+    'label' => 'Completamento',
+])
 
 @php
     $percent = max(0, min(100, (int) $value));
@@ -6,11 +9,11 @@
 
 <div
     role="progressbar"
-    aria-label="Completamento"
+    aria-label="{{ $label }}"
     aria-valuenow="{{ $percent }}"
     aria-valuemin="0"
     aria-valuemax="100"
     {{ $attributes->merge(['class' => 'h-2 overflow-hidden rounded-full bg-[#edecf7]']) }}
 >
-    <div class="h-full rounded-full bg-[#6556e5] recapp-w-{{ $percent }}"></div>
+    <div class="h-full rounded-full bg-brand transition-[width] duration-300 ease-out recapp-w-{{ $percent }}"></div>
 </div>

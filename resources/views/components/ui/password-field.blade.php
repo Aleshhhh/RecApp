@@ -4,18 +4,25 @@
     'model' => null,
     'minLength' => null,
     'required' => true,
+    'requiredExpr' => null,
+    'omitName' => false,
 ])
+
+@php
+    $hasError = ! $omitName && is_string($name) && $name !== '' && isset($errors) && $errors->has($name);
+@endphp
 
 <div class="relative" x-data="{ show: false }">
     <x-ui.label :title="$label">
         <input
             :type="show ? 'text' : 'password'"
-            name="{{ $name }}"
+            @if (! $omitName) name="{{ $name }}" @endif
             autocomplete="{{ $minLength ? 'new-password' : 'current-password' }}"
-            @if ($required) required @endif
+            @if ($requiredExpr) :required="{{ $requiredExpr }}" @elseif ($required) required @endif
             @if ($minLength) minlength="{{ $minLength }}" @endif
             @if ($model) x-model="{{ $model }}" @endif
-            class="min-h-11 w-full rounded-xl border border-line bg-white px-3 py-2.5 pr-12 text-sm text-ink placeholder:text-muted"
+            @if ($hasError) aria-invalid="true" @endif
+            class="min-h-11 w-full rounded-xl border bg-white px-3 py-2.5 pr-12 text-sm text-ink placeholder:text-muted transition-colors {{ $hasError ? 'border-danger' : 'border-input-border hover:border-ink/60' }}"
         >
     </x-ui.label>
     <button

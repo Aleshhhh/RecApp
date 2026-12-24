@@ -89,34 +89,39 @@ export function guardForm(form) {
     return { ok: true, message: '' };
 }
 
-function bindSafeInput(el) {
-    if (el.dataset.safeBound === '1') {
+function handleSafeInput(el) {
+    if (el.type === 'password' || el.type === 'file') {
         return;
     }
-    el.dataset.safeBound = '1';
-
-    el.addEventListener('input', () => {
-        if (el.type === 'password' || el.type === 'file') {
-            return;
-        }
-        const allowNewlines = el.tagName === 'TEXTAREA';
-        const raw = String(el.value ?? '');
-        const strippedControl = raw.replace(allowNewlines ? CONTROL_CHARS_MULTILINE : CONTROL_CHARS_SINGLE_LINE, '');
-        if (strippedControl !== raw) {
-            el.value = strippedControl;
-        }
-        if (hasMaliciousPayload(el.value)) {
-            el.setAttribute('aria-invalid', 'true');
-            el.setCustomValidity?.('Contenuto non consentito: rimuovi tag HTML o script.');
-        } else {
-            el.removeAttribute('aria-invalid');
-            el.setCustomValidity?.('');
-        }
-    });
+    const allowNewlines = el.tagName === 'TEXTAREA';
+    const raw = String(el.value ?? '');
+    const strippedControl = raw.replace(allowNewlines ? CONTROL_CHARS_MULTILINE : CONTROL_CHARS_SINGLE_LINE, '');
+    if (strippedControl !== raw) {
+        el.value = strippedControl;
+    }
+    if (hasMaliciousPayload(el.value)) {
+        el.setAttribute('aria-invalid', 'true');
+        el.setCustomValidity?.('Contenuto non consentito: rimuovi tag HTML o script.');
+    } else {
+        el.removeAttribute('aria-invalid');
+        el.setCustomValidity?.('');
+    }
 }
 
+let clientSecurityInitialized = false;
+
 export function initClientSecurity() {
-    document.querySelectorAll('[data-safe-input]').forEach(bindSafeInput);
+    if (clientSecurityInitialized) {
+        return;
+    }
+    clientSecurityInitialized = true;
+
+    document.addEventListener('input', (event) => {
+        const target = event.target;
+        if (target instanceof HTMLElement && target.matches('[data-safe-input]')) {
+            handleSafeInput(target);
+        }
+    });
 
     document.addEventListener('submit', (e) => {
         if (e.defaultPrevented) {
@@ -142,23 +147,6 @@ export function initClientSecurity() {
             }
         }
     });
-
-    if (typeof MutationObserver !== 'undefined') {
-        const observer = new MutationObserver((mutations) => {
-            for (const mutation of mutations) {
-                for (const node of mutation.addedNodes) {
-                    if (!(node instanceof Element)) {
-                        continue;
-                    }
-                    if (node.matches('[data-safe-input]')) {
-                        bindSafeInput(node);
-                    }
-                    node.querySelectorAll?.('[data-safe-input]').forEach(bindSafeInput);
-                }
-            }
-        });
-        observer.observe(document.documentElement, { childList: true, subtree: true });
-    }
 }
 
 window.RecAppSecurity = {

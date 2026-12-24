@@ -3,10 +3,27 @@
 @section('title', 'Impostazioni')
 
 @section('content')
-    <div>
-        <x-ui.title title="Impostazioni" description="Gestisci la sessione attiva, la sicurezza dell'account e i diritti GDPR." />
+    <div x-data="{ confirmDeleteOpen: @js($errors->has('current_password')) }">
+        <x-ui.title title="Impostazioni" description="Gestisci la sessione attiva, il tema di studio e la sicurezza del tuo account." />
 
         <div class="grid max-w-3xl gap-4">
+            <x-ui.panel class="p-5">
+                <h2 class="mb-2 font-display text-lg font-extrabold">Aspetto e tema di studio</h2>
+                <p class="mb-4 text-pretty text-muted">
+                    Passa dal tema chiaro al tema scuro a basso affaticamento visivo per le sessioni serali di studio.
+                </p>
+                <x-ui.button type="button" variant="secondary" x-on:click="$store.recapp.toggleDarkMode()">
+                    <span x-show="$store.recapp.darkMode" x-cloak class="inline-flex items-center gap-2">
+                        <x-ui.icon name="sun" :size="16" />
+                        Attiva tema chiaro
+                    </span>
+                    <span x-show="!$store.recapp.darkMode" class="inline-flex items-center gap-2">
+                        <x-ui.icon name="moon" :size="16" />
+                        Attiva tema scuro di studio
+                    </span>
+                </x-ui.button>
+            </x-ui.panel>
+
             <x-ui.panel class="p-5">
                 <h2 class="mb-2 font-display text-lg font-extrabold">Sessione attiva</h2>
                 <p class="mb-4 text-muted">
@@ -21,28 +38,42 @@
             </x-ui.panel>
 
             <x-ui.panel class="border-red-200 p-5">
-                <h2 class="mb-2 font-display text-lg font-extrabold text-red-900">Eliminazione account (GDPR — RNF-3.6)</h2>
-                <p class="mb-4 text-muted">
-                    L'eliminazione è definitiva e irreversibile: i tuoi dati personali, il profilo studente e le iscrizioni ai corsi saranno rimossi e i log di accesso saranno anonimizzati in modo atomico.
+                <h2 class="mb-2 font-display text-lg font-extrabold text-danger">Eliminazione account (GDPR)</h2>
+                <p class="mb-4 text-pretty text-muted">
+                    Questa azione è irreversibile: rimuove in modo atomico i tuoi dati personali, il profilo studente e le iscrizioni ai corsi, anonimizzando i log di accesso e i contributi nella community secondo il GDPR.
                 </p>
 
-                <form method="POST" action="{{ route('identity.profile.destroy') }}" class="grid max-w-md gap-3">
-                    @csrf
-                    @method('DELETE')
-                    <x-ui.honeypot />
-
-                    <x-ui.label title="Conferma con la tua password attuale">
-                        <x-ui.input name="current_password" type="password" required autocomplete="current-password" />
-                        <x-ui.field-error name="current_password" />
-                    </x-ui.label>
-
-                    <div>
-                        <x-ui.button type="submit" variant="danger">
-                            Elimina definitivamente il mio account
-                        </x-ui.button>
-                    </div>
-                </form>
+                <x-ui.button type="button" variant="danger" x-on:click="confirmDeleteOpen = true">
+                    <x-ui.icon name="trash-2" :size="16" />
+                    Elimina definitivamente il mio account
+                </x-ui.button>
             </x-ui.panel>
         </div>
+
+        <x-ui.modal title="Conferma eliminazione account" open-expr="confirmDeleteOpen" close-expr="confirmDeleteOpen = false">
+            <p class="mb-4 text-sm text-pretty text-muted">
+                Stai per eliminare permanentemente l'account <strong>{{ $user->email }}</strong>. L'operazione non può essere annullata. Inserisci la tua password attuale per confermare.
+            </p>
+
+            <form method="POST" action="{{ route('identity.profile.destroy') }}" class="grid gap-4">
+                @csrf
+                @method('DELETE')
+                <x-ui.honeypot />
+
+                <x-ui.label title="Password attuale">
+                    <x-ui.input name="current_password" type="password" required autocomplete="current-password" />
+                    <x-ui.field-error name="current_password" />
+                </x-ui.label>
+
+                <div class="flex flex-wrap gap-2">
+                    <x-ui.button type="submit" variant="danger">
+                        Conferma eliminazione definitiva
+                    </x-ui.button>
+                    <x-ui.button type="button" variant="secondary" x-on:click="confirmDeleteOpen = false">
+                        Annulla
+                    </x-ui.button>
+                </div>
+            </form>
+        </x-ui.modal>
     </div>
 @endsection

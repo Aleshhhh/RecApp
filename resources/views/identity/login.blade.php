@@ -28,9 +28,9 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="flex min-h-11 items-center gap-2">
-                    <input type="checkbox" name="remember" value="1" @checked(old('remember'))>
-                    Ricordami
+                <label class="flex min-h-11 cursor-pointer items-center gap-2.5">
+                    <input type="checkbox" name="remember" value="1" class="size-5 rounded border-input-border text-brand" @checked(old('remember'))>
+                    <span>Ricordami</span>
                 </label>
                 <a href="{{ route('identity.reset-password') }}" class="flex min-h-11 items-center font-bold text-brand hover:underline">
                     Password dimenticata?
