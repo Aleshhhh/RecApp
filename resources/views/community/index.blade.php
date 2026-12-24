@@ -41,10 +41,10 @@
                     </x-ui.select>
                 </x-ui.label>
 
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
                     @if ($selectedCourseId !== null || $activeFilter !== 'all' || $search !== '')
-                        <x-ui.button variant="secondary" :href="route('community.index')">Ripristina</x-ui.button>
+                        <x-ui.button variant="secondary" :href="route('community.index')">Azzera filtri</x-ui.button>
                     @endif
                 </div>
             </form>
@@ -63,28 +63,29 @@
                             <p class="text-xs text-muted">Discussioni aperte che attendono ancora una risposta segnata come soluzione.</p>
                         </div>
                     </div>
-                    <a href="{{ route('community.index', array_filter(['course' => $selectedCourseId, 'filter' => 'unresolved'])) }}" class="text-xs font-bold text-[#8e4c13] hover:underline">
-                        Vedi tutti →
+                    <a href="{{ route('community.index', array_filter(['course' => $selectedCourseId, 'filter' => 'unresolved'])) }}" class="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-[#8e4c13] hover:underline">
+                        Vedi tutti
+                        <x-ui.icon name="arrow-right" :size="14" />
                     </a>
                 </div>
 
                 <div class="grid gap-3 md:grid-cols-2">
                     @foreach ($unresolvedThreads as $unresolved)
-                        <article class="flex items-start justify-between gap-3 rounded-xl border border-[#f2dec0] bg-white p-3.5">
+                        <article class="flex items-start justify-between gap-3 rounded-xl bg-white p-3.5 shadow-xs">
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-[#8e4c13]">
                                     {{ $unresolved->course?->code }} · {{ $unresolved->course?->name }}
                                 </p>
-                                <a href="{{ route('community.show', $unresolved) }}" class="mt-0.5 block truncate font-display text-[15px] font-extrabold text-ink hover:text-brand">
+                                <a href="{{ route('community.show', $unresolved) }}" class="mt-0.5 block truncate font-display text-[15px] leading-snug font-extrabold text-ink hover:text-brand">
                                     {{ $unresolved->title }}
                                 </a>
-                                <p class="mt-1 text-xs text-muted">
+                                <p class="mt-1 text-xs text-muted tabular-nums">
                                     {{ $unresolved->author?->name ?? 'Utente eliminato' }}
                                     &middot; {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) }} risposte
                                     &middot; {{ $unresolved->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                                 </p>
                             </div>
-                            <a href="{{ route('community.show', $unresolved) }}" class="inline-flex min-h-9 shrink-0 items-center rounded-xl bg-[#ffecd1] px-3 text-xs font-bold text-[#8e4c13] hover:opacity-90">
+                            <a href="{{ route('community.show', $unresolved) }}" class="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-[#ffecd1] px-3.5 text-xs font-bold text-[#8e4c13] transition-opacity hover:opacity-90">
                                 Rispondi
                             </a>
                         </article>
@@ -100,8 +101,8 @@
                     $isResolved = $thread->correctReply !== null;
                     $repliesCount = (int) ($thread->getAttribute('replies_count') ?? 0);
                 @endphp
-                <article class="rounded-2xl border border-line bg-white p-4 transition hover:border-[#afa6fa] sm:p-5">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
+                <article class="rounded-2xl border border-line bg-white p-4 transition-colors hover:border-[#afa6fa] sm:p-5">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div class="min-w-0 flex-1">
                             <div class="mb-2 flex flex-wrap items-center gap-2">
                                 <x-ui.pill>{{ $thread->course?->code }} · {{ $thread->course?->name }}</x-ui.pill>
@@ -129,12 +130,12 @@
                                 @endif
                             </div>
 
-                            <h2 class="font-display text-lg font-extrabold tracking-[-.02em] text-ink">
-                                <a href="{{ route('community.show', $thread) }}" class="hover:text-brand">
+                            <h2 class="font-display text-lg leading-snug font-extrabold tracking-[-0.02em] text-ink text-balance">
+                                <a href="{{ route('community.show', $thread) }}" class="inline-block py-1 hover:text-brand">
                                     {{ $thread->title }}
                                 </a>
                             </h2>
-                            <p class="mt-1 line-clamp-2 text-sm text-muted">
+                            <p class="mt-1 line-clamp-2 text-sm leading-relaxed text-muted text-pretty">
                                 {{ \Illuminate\Support\Str::limit($thread->body, 180) }}
                             </p>
 
@@ -147,7 +148,7 @@
                             @endif
                         </div>
 
-                        <div class="flex shrink-0 flex-row items-center gap-4 text-right text-xs text-muted sm:flex-col sm:items-end sm:gap-1">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums sm:shrink-0 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
                             <span class="font-bold text-ink">{{ $repliesCount }} {{ $repliesCount === 1 ? 'risposta' : 'risposte' }}</span>
                             <span>{{ $thread->views_count }} visualizzazioni</span>
                             <span>{{ $thread->author?->name ?? 'Utente eliminato' }}</span>

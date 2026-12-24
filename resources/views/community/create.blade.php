@@ -3,9 +3,14 @@
 @section('title', 'Nuova discussione')
 
 @section('content')
+    @php
+        $parameters = app(\App\Contracts\SystemParameterContract::class);
+        $maxUploadSizeMb = $parameters->getInt('upload.max_file_size_mb', 100);
+        $dailyUploadQuota = $parameters->getInt('upload.daily_quota_per_student', 10);
+    @endphp
     <div class="space-y-6">
-        <div class="mb-4">
-            <a href="{{ route('community.index') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+        <div>
+            <a href="{{ route('community.index') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
                 <x-ui.icon name="arrow-left" :size="16" />
                 Torna alla Community
             </a>
@@ -57,7 +62,9 @@
 
                 <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
                     <x-ui.input :safe="false" name="attachment" type="file" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
-                    <p class="mt-1 text-xs text-muted">Se l'allegato non è valido, la discussione verrà comunque pubblicata e l'errore sarà segnalato solo sul file.</p>
+                    <p class="mt-1 text-xs text-muted tabular-nums">
+                        Max {{ $maxUploadSizeMb }} MB · Quota giornaliera: {{ $dailyUploadQuota }} file. Se l'allegato non è valido, la discussione verrà comunque pubblicata e l'errore sarà segnalato solo sul file.
+                    </p>
                     <x-ui.field-error name="attachment" />
                 </x-ui.label>
 
