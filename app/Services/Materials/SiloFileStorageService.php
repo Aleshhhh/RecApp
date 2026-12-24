@@ -9,7 +9,9 @@ use App\Contracts\FileStorageContract;
 use App\Contracts\SystemParameterContract;
 use App\Enums\FileFormat;
 use App\Models\StoredFile;
+use Aws\S3\S3Client;
 use finfo;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -86,7 +88,45 @@ final class SiloFileStorageService implements FileStorageContract
             throw new InvalidArgumentException('La durata di validità dell\'URL firmato deve essere almeno di 1 minuto.');
         }
 
-        return Storage::disk($this->disk)->temporaryUrl($storagePath, now()->addMinutes($expirationMinutes));
+        $adapter = Storage::disk($this->disk);
+        $diskConfig = config("filesystems.disks.{$this->disk}");
+
+        if (
+            $adapter instanceof AwsS3V3Adapter
+            && is_array($diskConfig)
+            && isset($diskConfig['public_endpoint'])
+            && is_string($diskConfig['public_endpoint'])
+            && trim($diskConfig['public_endpoint']) !== ''
+            && trim($diskConfig['public_endpoint']) !== trim((string) ($diskConfig['endpoint'] ?? ''))
+        ) {
+            $clientConfig = [
+                'version' => 'latest',
+                'region' => (string) ($diskConfig['region'] ?? 'eu-south-1'),
+                'endpoint' => trim($diskConfig['public_endpoint']),
+                'use_path_style_endpoint' => (bool) ($diskConfig['use_path_style_endpoint'] ?? false),
+            ];
+
+            $key = is_string($diskConfig['key'] ?? null) ? trim($diskConfig['key']) : '';
+            $secret = is_string($diskConfig['secret'] ?? null) ? trim($diskConfig['secret']) : '';
+            if ($key !== '' && $secret !== '') {
+                $clientConfig['credentials'] = [
+                    'key' => $key,
+                    'secret' => $secret,
+                ];
+            }
+
+            $publicClient = new S3Client($clientConfig);
+            $command = $publicClient->getCommand('GetObject', [
+                'Bucket' => (string) ($diskConfig['bucket'] ?? ''),
+                'Key' => ltrim($storagePath, '/'),
+            ]);
+
+            return (string) $publicClient
+                ->createPresignedRequest($command, now()->addMinutes($expirationMinutes))
+                ->getUri();
+        }
+
+        return $adapter->temporaryUrl($storagePath, now()->addMinutes($expirationMinutes));
     }
 
     public function delete(string $storagePath): void

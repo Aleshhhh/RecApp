@@ -154,3 +154,11 @@ test('unenrolled student does not see course materials or threads until enrolled
         ->assertOk()
         ->assertSee($plan->title);
 });
+
+test('non-numeric course route parameter returns 404 instead of PostgreSQL 500 error', function (): void {
+    $student = User::factory()->create();
+
+    $this->actingAs($student)
+        ->get('/subjects/analisi')
+        ->assertNotFound();
+});

@@ -9,6 +9,7 @@ use App\Services\Frontend\DemoCatalogService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 final class PrototypeController extends Controller
 {
@@ -121,9 +122,9 @@ final class PrototypeController extends Controller
         ]);
     }
 
-    public function notFound(): View
+    public function notFound(): Response
     {
-        return view('errors.404');
+        return response()->view('errors.404', [], 404);
     }
 
     public function handleDemoPost(Request $request): RedirectResponse
