@@ -143,3 +143,25 @@ test('rejects invalid expiration minutes for temporaryUrl', function (): void {
     expect(fn () => $service->temporaryUrl('materials/sample.pdf', 0))
         ->toThrow(InvalidArgumentException::class);
 });
+
+test('signs temporaryUrl against public_endpoint when configured on S3 disk', function (): void {
+    Storage::forgetDisk('s3');
+    config()->set('filesystems.disks.s3', [
+        'driver' => 's3',
+        'key' => 'test_key',
+        'secret' => 'test_secret',
+        'region' => 'eu-south-1',
+        'bucket' => 'recapp-files',
+        'endpoint' => 'http://silo:9000',
+        'public_endpoint' => 'http://localhost:9000',
+        'use_path_style_endpoint' => true,
+        'throw' => false,
+    ]);
+
+    $service = app(FileStorageContract::class);
+    $url = $service->temporaryUrl('materials/sample.pdf', 15);
+
+    expect($url)
+        ->toStartWith('http://localhost:9000/recapp-files/materials/sample.pdf?')
+        ->toContain('X-Amz-Signature=');
+});
