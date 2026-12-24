@@ -1,46 +1,150 @@
 @extends('layouts.app')
 
-@section('title', 'Le mie materie')
+@section('title', 'Catalogo insegnamenti')
 
 @section('content')
-    <div x-data="recappSubjects()">
-        <x-ui.title title="Le mie materie" description="Scopri i percorsi, i materiali e le discussioni del tuo corso di laurea." />
+    <div class="space-y-6">
+        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e iscriviti a corsi esterni come esami a scelta (ADR-002).">
+            <x-slot:action>
+                <div class="inline-flex rounded-xl border border-line bg-white p-1">
+                    <a
+                        href="{{ route('materials.subjects', array_filter(['scope' => 'enrolled', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
+                        class="rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'enrolled' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                    >
+                        I miei corsi ({{ count($enrolledCourseIds) }})
+                    </a>
+                    <a
+                        href="{{ route('materials.subjects', array_filter(['scope' => 'all', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
+                        class="rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'all' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                    >
+                        Tutti i corsi (Esami a scelta)
+                    </a>
+                </div>
+            </x-slot:action>
+        </x-ui.title>
 
-        <div class="mb-4 flex flex-wrap items-center gap-3">
-            <x-ui.search-field placeholder="Cerca una materia…" model="query" />
-            <x-ui.button type="button" variant="secondary" x-bind:aria-pressed="all.toString()" x-on:click="all = !all">
-                <span x-text="all ? 'Mostra il mio corso' : 'Mostra tutte le materie'"></span>
-            </x-ui.button>
-        </div>
+        <x-ui.panel class="p-4">
+            <form method="GET" action="{{ route('materials.subjects') }}" class="grid gap-3 md:grid-cols-[1fr_260px_auto] md:items-end">
+                <input type="hidden" name="scope" value="{{ $scope }}">
 
-        <template x-if="list.length">
-            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                <template x-for="s in list" :key="s.id">
-                    <x-recapp.subject-card subject-expr="s" />
-                </template>
+                <x-ui.label title="Cerca insegnamento, codice o docente">
+                    <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Es. Algoritmi, INF-101, Rossi..." />
+                </x-ui.label>
+
+                <x-ui.label title="Corso di Laurea">
+                    <x-ui.select name="degree_program">
+                        <option value="">Tutti i Corsi di Laurea</option>
+                        @foreach ($degreePrograms as $program)
+                            <option value="{{ $program->id }}" @selected($selectedDegreeProgramId === $program->id)>
+                                {{ $program->code }} · {{ $program->name }}
+                            </option>
+                        @endforeach
+                    </x-ui.select>
+                </x-ui.label>
+
+                <div class="flex gap-2">
+                    <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
+                    @if ($selectedDegreeProgramId !== null || $search !== '')
+                        <x-ui.button variant="secondary" :href="route('materials.subjects', ['scope' => $scope])">Reset</x-ui.button>
+                    @endif
+                </div>
+            </form>
+        </x-ui.panel>
+
+        @if ($courses->isNotEmpty())
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                @foreach ($courses as $course)
+                    @php
+                        $isEnrolled = in_array($course->id, $enrolledCourseIds, true);
+                        $isElective = in_array($course->id, $electiveCourseIds, true);
+                        $materialsCount = (int) ($course->getAttribute('materials_count') ?? 0);
+                        $plansCount = (int) ($course->getAttribute('study_plans_count') ?? 0);
+                        $threadsCount = (int) ($course->getAttribute('threads_count') ?? 0);
+                    @endphp
+                    <article class="flex flex-col justify-between rounded-2xl border border-line bg-white p-5 transition hover:border-[#afa6fa]">
+                        <div>
+                            <div class="mb-2 flex flex-wrap items-center gap-1.5">
+                                <x-ui.pill>{{ $course->code }}</x-ui.pill>
+                                <span class="rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-muted">
+                                    {{ $course->credits }} CFU · {{ $course->year_of_study }}° anno
+                                </span>
+
+                                @if ($isElective)
+                                    <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                                        Esame a scelta
+                                    </span>
+                                @elseif ($isEnrolled)
+                                    <span class="rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56]">
+                                        Iscritto
+                                    </span>
+                                @endif
+                            </div>
+
+                            <h2 class="font-display text-lg font-extrabold tracking-[-.02em] text-ink">
+                                <a href="{{ route('materials.subject', $course) }}" class="hover:text-brand">
+                                    {{ $course->name }}
+                                </a>
+                            </h2>
+
+                            <p class="mt-1 text-xs font-semibold text-brand">
+                                {{ $course->degreeProgram->name ?? 'Politecnico di Bari' }}
+                            </p>
+
+                            @if ($course->professor_name)
+                                <p class="mt-1 text-xs text-muted">Docente: {{ $course->professor_name }}</p>
+                            @endif
+
+                            @if ($course->description)
+                                <p class="mt-2 line-clamp-2 text-sm text-muted">{{ $course->description }}</p>
+                            @endif
+                        </div>
+
+                        <div class="mt-4 space-y-3 border-t border-line pt-3">
+                            <div class="flex flex-wrap gap-3 text-xs font-semibold text-muted">
+                                <span>{{ $materialsCount }} materiali</span>
+                                <span>{{ $plansCount }} piani</span>
+                                <span>{{ $threadsCount }} discussioni</span>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2">
+                                <x-ui.button variant="primary" :href="route('materials.subject', $course)">
+                                    Apri corso
+                                </x-ui.button>
+
+                                @if (! $isEnrolled)
+                                    <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                                        @csrf
+                                        <x-ui.honeypot />
+                                        <x-ui.button type="submit" variant="secondary">
+                                            Iscriviti
+                                        </x-ui.button>
+                                    </form>
+                                @elseif ($isElective)
+                                    <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.honeypot />
+                                        <x-ui.button type="submit" variant="secondary">
+                                            Rimuovi
+                                        </x-ui.button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    </article>
+                @endforeach
             </div>
-        </template>
-        <template x-if="!list.length">
-            <x-ui.empty />
-        </template>
+        @else
+            <x-ui.empty
+                title="{{ $scope === 'enrolled' ? 'Non risulti ancora iscritto a nessun corso' : 'Nessun insegnamento trovato' }}"
+                description="{{ $scope === 'enrolled' ? 'Esplora tutti i corsi disponibili per aggiungere insegnamenti o esami a scelta.' : 'Prova a modificare i filtri di ricerca o selezionare un altro Corso di Laurea.' }}"
+            >
+                <x-slot:action>
+                    <x-ui.button variant="primary" :href="route('materials.subjects', ['scope' => 'all'])">
+                        Mostra tutti i corsi
+                    </x-ui.button>
+                </x-slot:action>
+            </x-ui.empty>
+        @endif
     </div>
 @endsection
-
-@script
-document.addEventListener('alpine:init', () => {
-    window.Alpine.data('recappSubjects', () => ({
-        query: '',
-        all: false,
-        get list() {
-            const store = this.$store.recapp;
-            const me = store.me;
-            const degIdx = store.degrees.indexOf(me?.degree || '');
-            const pinned = (id) => store.isPinned(me?.id || '', id);
-            const q = this.query.toLowerCase();
-            return store.subjects
-                .filter((s) => (this.all || pinned(s.id) || s.degrees.includes(degIdx)) && s.name.toLowerCase().includes(q))
-                .sort((a, b) => Number(pinned(b.id)) - Number(pinned(a.id)));
-        },
-    }));
-});
-@endscript

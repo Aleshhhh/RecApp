@@ -87,6 +87,22 @@ class Course extends Model
     }
 
     /**
+     * @return HasMany<StudyPlan, $this>
+     */
+    public function studyPlans(): HasMany
+    {
+        return $this->hasMany(StudyPlan::class);
+    }
+
+    /**
+     * @return HasMany<Thread, $this>
+     */
+    public function threads(): HasMany
+    {
+        return $this->hasMany(Thread::class);
+    }
+
+    /**
      * @param  Builder<Course>  $query
      */
     #[Scope]
