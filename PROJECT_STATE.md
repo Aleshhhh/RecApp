@@ -39,7 +39,7 @@
 | F2-C3 | Fase 2 — Logica & Blade | Track C (`Quiz` & Report) | Completato | aleh | track/study-plans | 2026-12-23 21:25:05 |
 | F2-D1 | Fase 2 — Logica & Blade | Track D (`Community` Forum) | Completato | aleh | track/community-gamification | 2026-12-23 22:05:26 |
 | F2-D2 | Fase 2 — Logica & Blade | Track D (`Community` Close) | Completato | aleh | track/community-gamification | 2026-12-24 00:03:22 |
-| F2-D3 | Fase 2 — Logica & Blade | Track D (`Gamification` UI) | In lavorazione | aleh | track/community-gamification | 2026-12-24 00:03:32 |
+| F2-D3 | Fase 2 — Logica & Blade | Track D (`Gamification` UI) | Completato | aleh | track/community-gamification | 2026-12-24 00:05:15 |
 | F3-A1 | Fase 3 — Qualità & MVP | Track A (Sicurezza & Audit) | Completato | aleh | track/identity-admin | 2026-12-23 21:08:21 |
 | F3-B1 | Fase 3 — Qualità & MVP | Track B (Performance & Silo) | Da iniziare | - | - | - |
 | F3-C1 | Fase 3 — Qualità & MVP | Track C (Dashboard & E2E) | Completato | aleh | track/study-plans | 2026-12-23 21:37:29 |
