@@ -2,7 +2,7 @@
 
 @section('title', 'Accedi a RECAPP')
 @section('auth_title', 'Accedi a RECAPP')
-@section('auth_description', 'Inserisci le credenziali del tuo account universitario per riprendere lo studio.')
+@section('auth_description', 'Inserisci le credenziali del tuo account universitario per accedere.')
 
 @section('content')
     <div x-data="{ email: @js(old('email', '')), password: '' }">
@@ -28,12 +28,12 @@
                 <x-ui.field-error name="password" />
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label class="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-ink">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-ink">
                     <input type="checkbox" name="remember" value="1" class="size-4 rounded border-input-border accent-brand" @checked(old('remember'))>
-                    <span>Ricordami su questo dispositivo</span>
+                    <span>Ricordami</span>
                 </label>
-                <a href="{{ route('identity.reset-password') }}" class="flex min-h-10 items-center text-sm font-semibold text-brand hover:underline">
+                <a href="{{ route('identity.reset-password') }}" class="text-[13px] font-medium text-accent hover:underline">
                     Password dimenticata?
                 </a>
             </div>
@@ -43,10 +43,10 @@
             </x-ui.button>
         </form>
 
-        <p class="mt-6 border-t border-line pt-5 text-sm text-muted">
+        <p class="mt-5 border-t border-line pt-4 text-[13px] text-muted">
             Non hai ancora un account?
-            <a class="ml-1 font-semibold text-brand hover:underline" href="{{ route('identity.register') }}">
-                Registrati ora
+            <a class="ml-1 font-medium text-accent hover:underline" href="{{ route('identity.register') }}">
+                Registrati
             </a>
         </p>
     </div>

@@ -1,14 +1,8 @@
 @props([
     'name' => null,
-    'size' => 'size-9',
+    'size' => 'size-8',
     'tone' => 'default',
 ])
-
-@php
-    $toneClass = $tone === 'rail'
-        ? 'border-line bg-panel text-brand shadow-2xs'
-        : 'border-brand-border bg-brand-soft text-brand';
-@endphp
 
 @if (is_string($name) && trim($name) !== '')
     @php
@@ -19,11 +13,11 @@
     @endphp
     <span
         aria-label="{{ trim($name) }}"
-        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border text-xs font-bold tracking-tight {$toneClass}"]) }}
+        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-surface-subtle text-[11px] font-semibold text-ink"]) }}
     >{{ $initials }}</span>
 @else
     <span
         aria-label="Studente RecApp"
-        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border text-xs font-bold {$toneClass}"]) }}
+        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-surface-subtle text-[11px] font-semibold text-ink"]) }}
     >R</span>
 @endif

@@ -6,7 +6,7 @@
 
 @php
     $percent = max(0, min(100, (int) $value));
-    $fillClass = $tone === 'success' ? 'bg-success' : 'bg-brand';
+    $fillClass = $tone === 'success' ? 'bg-success' : 'bg-accent';
 @endphp
 
 <div
@@ -15,7 +15,7 @@
     aria-valuenow="{{ $percent }}"
     aria-valuemin="0"
     aria-valuemax="100"
-    {{ $attributes->merge(['class' => 'h-2 overflow-hidden rounded-full bg-surface-subtle']) }}
+    {{ $attributes->merge(['class' => 'h-1.5 overflow-hidden rounded-full bg-surface-subtle']) }}
 >
-    <div class="h-full rounded-full {{ $fillClass }} transition-[width] duration-300 ease-out recapp-w-{{ $percent }}"></div>
+    <div class="h-full rounded-full {{ $fillClass }} transition-[width] duration-200 ease-out recapp-w-{{ $percent }}"></div>
 </div>

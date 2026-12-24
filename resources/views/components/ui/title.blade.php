@@ -4,11 +4,11 @@
     'kicker' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'mb-7 flex flex-wrap items-end justify-between gap-4']) }}>
+<div {{ $attributes->merge(['class' => 'mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5']) }}>
     <div class="min-w-0">
-        <h1 class="font-display text-2xl font-bold tracking-[-0.025em] text-balance text-ink sm:text-[2rem] sm:leading-[1.15]">{{ $title }}</h1>
+        <h1 class="text-xl font-semibold tracking-[-0.02em] text-balance text-ink sm:text-2xl">{{ $title }}</h1>
         @if ($description)
-            <p class="mt-2 max-w-[66ch] text-sm leading-relaxed text-pretty text-muted">{{ $description }}</p>
+            <p class="mt-1 max-w-[66ch] text-[13px] leading-relaxed text-pretty text-muted">{{ $description }}</p>
         @endif
     </div>
     @isset($action)
