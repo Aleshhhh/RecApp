@@ -4,18 +4,20 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e iscriviti a corsi esterni come esami a scelta (ADR-002).">
+        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
             <x-slot:action>
                 <div class="inline-flex rounded-xl border border-line bg-white p-1">
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'enrolled', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
-                        class="rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'enrolled' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                        @if ($scope === 'enrolled') aria-current="page" @endif
+                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold tabular-nums {{ $scope === 'enrolled' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         I miei corsi ({{ count($enrolledCourseIds) }})
                     </a>
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'all', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
-                        class="rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'all' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                        @if ($scope === 'all') aria-current="page" @endif
+                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'all' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         Tutti i corsi (Esami a scelta)
                     </a>
@@ -45,7 +47,7 @@
                 <div class="flex gap-2">
                     <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
                     @if ($selectedDegreeProgramId !== null || $search !== '')
-                        <x-ui.button variant="secondary" :href="route('materials.subjects', ['scope' => $scope])">Ripristina</x-ui.button>
+                        <x-ui.button variant="secondary" :href="route('materials.subjects', ['scope' => $scope])">Azzera filtri</x-ui.button>
                     @endif
                 </div>
             </form>
