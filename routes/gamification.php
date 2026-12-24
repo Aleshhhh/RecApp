@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Frontend\PrototypeController;
+use App\Http\Controllers\Gamification\LeaderboardController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,4 +15,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/leaderboard', [PrototypeController::class, 'leaderboard'])->name('gamification.leaderboard');
+Route::middleware('auth')->group(static function (): void {
+    Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('gamification.leaderboard');
+    Route::get('/leaderboard/plans/{studyPlan}', [LeaderboardController::class, 'studyPlan'])->name('gamification.leaderboard.study-plan');
+    Route::get('/badges', [LeaderboardController::class, 'badges'])->name('gamification.badges');
+});

@@ -67,13 +67,58 @@
                 <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface">
                     <div class="h-full rounded-full bg-brand" style="width: {{ round(($user->total_points % 250) / 250 * 100) }}%"></div>
                 </div>
-                <div class="mt-2">
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <a href="{{ route('identity.settings') }}" class="font-bold text-brand hover:underline">
                         Impostazioni account e privacy GDPR
+                    </a>
+                    <a href="{{ route('gamification.leaderboard') }}" class="font-bold text-brand hover:underline">
+                        Classifiche
                     </a>
                 </div>
             </x-ui.panel>
         </div>
+
+        @if (! empty($badgeShowcase['unnotified_badges']))
+            <div role="status" class="mb-5 rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-4 text-sm text-indigo-900">
+                <p class="font-extrabold">Nuovi badge sbloccati!</p>
+                <p class="mt-1">
+                    {{ implode(', ', array_map(static fn (array $b): string => sprintf('%s (+%d pt)', $b['name'], $b['points']), $badgeShowcase['unnotified_badges'])) }}
+                </p>
+            </div>
+        @endif
+
+        <section aria-label="I miei badge e progressi" class="mb-6">
+            <x-ui.section-title
+                title="I miei badge ({{ $badgeShowcase['earned_count'] }}/{{ $badgeShowcase['total_count'] }})"
+                :to="route('gamification.badges')"
+                link="Vedi catalogo completo"
+            />
+            @if (! empty($badgeShowcase['badges']))
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach (array_slice($badgeShowcase['badges'], 0, 8) as $badge)
+                        <article class="rounded-2xl border p-4 {{ $badge['earned'] ? 'border-[#9ad8c6] bg-white' : 'border-line bg-surface/60' }}">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="grid size-9 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-[#dff6ef] text-[#146b56]' : 'bg-white text-muted border border-line' }}">
+                                    <x-ui.icon :name="$badge['icon_key']" :size="18" />
+                                </span>
+                                <span class="text-xs font-extrabold {{ $badge['earned'] ? 'text-[#146b56]' : 'text-muted' }}">
+                                    {{ $badge['earned'] ? '+'.$badge['points_awarded'].' pt' : $badge['progress_current'].'/'.$badge['progress_target'] }}
+                                </span>
+                            </div>
+                            <h3 class="mt-2.5 font-display text-sm font-extrabold text-ink">{{ $badge['name'] }}</h3>
+                            <p class="mt-1 text-xs text-muted line-clamp-2">{{ $badge['description'] }}</p>
+                            <div class="mt-2.5">
+                                <x-ui.progress-bar :value="$badge['progress_percent']" />
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @else
+                <x-ui.panel class="p-4 text-sm text-muted">
+                    Nessun badge disponibile al momento.
+                </x-ui.panel>
+            @endif
+        </section>
 
         <x-ui.modal title="Modifica profilo" open-expr="editOpen" close-expr="editOpen = false">
             <form method="POST" action="{{ route('identity.profile.update') }}" class="grid gap-3">
