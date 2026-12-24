@@ -7,16 +7,16 @@ html {
 
 body {
     background-color: var(--color-surface, $recapp-surface);
-    font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans, 'Source Sans 3', ui-sans-serif, system-ui, sans-serif);
     color: var(--color-ink, $recapp-ink);
     font-size: 0.875rem;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 h1,
 h2,
 h3 {
-    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-display, 'Source Sans 3', ui-sans-serif, system-ui, sans-serif);
 }
 
 button:not(:disabled) {
@@ -28,7 +28,7 @@ button:disabled {
 }
 
 :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
-    outline: 2px solid var(--color-brand, #4940cf);
+    outline: 2px solid var(--color-brand, #0e5a45);
     outline-offset: 2px;
 }
 
@@ -45,6 +45,7 @@ button:disabled {
     *::before,
     *::after {
         animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }
 

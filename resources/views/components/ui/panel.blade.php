@@ -1,3 +1,3 @@
-<div {{ $attributes->merge(['class' => 'rounded-2xl border border-line bg-white']) }}>
+<div {{ $attributes->merge(['class' => 'rounded-lg border border-line bg-panel']) }}>
     {{ $slot }}
 </div>

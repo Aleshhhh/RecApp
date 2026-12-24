@@ -10,8 +10,8 @@
     @endphp
     <div class="space-y-6">
         <div>
-            <a href="{{ route('community.index') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
-                <x-ui.icon name="arrow-left" :size="16" />
+            <a href="{{ route('community.index') }}" class="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+                <x-ui.icon name="arrow-left" :size="15" />
                 Torna alla Community
             </a>
         </div>
@@ -29,7 +29,7 @@
                 method="POST"
                 action="{{ route('community.store') }}"
                 enctype="multipart/form-data"
-                class="grid max-w-3xl gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6"
+                class="grid max-w-3xl gap-4 rounded-lg border border-line bg-panel p-5 sm:p-6"
             >
                 @csrf
                 <x-ui.honeypot />

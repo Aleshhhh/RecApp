@@ -1,18 +1,22 @@
-@props(['tone' => 'violet'])
+@props(['tone' => 'brand'])
 
 @php
     $tones = [
-        'violet' => 'bg-[#eeebff] text-[#4e3cc0]',
-        'blue' => 'bg-[#e8f1ff] text-[#2459a6]',
-        'teal' => 'bg-[#dff6ef] text-[#146b56]',
-        'orange' => 'bg-[#fff0db] text-[#8e4c13]',
-        'pink' => 'bg-[#fde9f3] text-[#9b3967]',
-        'neutral' => 'bg-surface text-muted',
-        'danger' => 'bg-[#fdecec] text-[#a32929]',
+        'brand' => 'border-brand-border bg-brand-soft text-brand',
+        'violet' => 'border-brand-border bg-brand-soft text-brand',
+        'blue' => 'border-info-border bg-info-soft text-info',
+        'info' => 'border-info-border bg-info-soft text-info',
+        'teal' => 'border-success-border bg-success-soft text-success',
+        'success' => 'border-success-border bg-success-soft text-success',
+        'orange' => 'border-warning-border bg-warning-soft text-warning',
+        'warning' => 'border-warning-border bg-warning-soft text-warning',
+        'danger' => 'border-danger-border bg-danger-soft text-danger',
+        'pink' => 'border-line bg-surface-subtle text-muted',
+        'neutral' => 'border-line bg-surface-subtle text-muted',
     ];
-    $toneClass = $tones[$tone] ?? $tones['violet'];
+    $toneClass = $tones[$tone] ?? $tones['brand'];
 @endphp
 
-<span {{ $attributes->merge(['class' => "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold {$toneClass}"]) }}>
+<span {{ $attributes->merge(['class' => "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold {$toneClass}"]) }}>
     {{ $slot }}
 </span>

@@ -57,7 +57,7 @@
         {{-- Form upload materiale --}}
         @if ($courses->isNotEmpty())
             <x-ui.panel x-show="uploadOpen" x-cloak class="p-5 sm:p-6">
-                <h2 class="mb-4 font-display text-lg font-extrabold text-ink">Carica un nuovo materiale didattico</h2>
+                <h2 class="mb-4 font-display text-lg font-bold text-ink">Carica un nuovo materiale didattico</h2>
 
                 <form method="POST" action="{{ route('materials.store') }}" enctype="multipart/form-data" class="grid gap-4 md:grid-cols-2">
                     @csrf
@@ -204,7 +204,7 @@
 
                     <div class="md:col-span-2 lg:col-span-5">
                         <label class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
-                            <input type="checkbox" name="mine" value="1" @checked($filters['mine']) class="size-5 rounded border-input-border text-brand">
+                            <input type="checkbox" name="mine" value="1" @checked($filters['mine']) class="size-4 rounded border-input-border accent-brand">
                             <span>Mostra solo i miei caricamenti</span>
                         </label>
                     </div>
@@ -213,60 +213,66 @@
         </x-ui.panel>
 
         {{-- Risultati --}}
-        <section aria-label="Elenco materiali didattici" class="space-y-3">
-            @forelse ($materials as $material)
-                @php
-                    $storedFile = $material->storedFile;
-                    $sizeKb = $storedFile !== null ? round($storedFile->size_bytes / 1024, 1) : 0;
-                    $sizeLabel = $sizeKb >= 1024 ? number_format($sizeKb / 1024, 2, ',', '.').' MB' : number_format($sizeKb, 1, ',', '.').' KB';
-                @endphp
-                <article class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-white p-5 transition hover:border-brand/50">
-                    <div class="min-w-0 flex-1">
-                        <div class="mb-2 flex flex-wrap items-center gap-2">
-                            <x-ui.pill>{{ $material->course->code ?? 'Corso' }} · {{ $material->course->name ?? 'Insegnamento' }}</x-ui.pill>
-                            <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
-                            @if ($storedFile !== null)
-                                <x-ui.pill tone="teal" class="tabular-nums">{{ $storedFile->format->label() }} &middot; {{ $sizeLabel }}</x-ui.pill>
-                            @endif
-                        </div>
+        <section aria-label="Elenco materiali didattici">
+            @if ($materials->isNotEmpty())
+                <div class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel">
+                    @foreach ($materials as $material)
+                        @php
+                            $storedFile = $material->storedFile;
+                            $sizeKb = $storedFile !== null ? round($storedFile->size_bytes / 1024, 1) : 0;
+                            $sizeLabel = $sizeKb >= 1024 ? number_format($sizeKb / 1024, 2, ',', '.').' MB' : number_format($sizeKb, 1, ',', '.').' KB';
+                        @endphp
+                        <article class="flex flex-wrap items-start justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-surface/60">
+                            <div class="min-w-0 flex-1">
+                                <h2 class="font-display text-base font-bold text-ink">{{ $material->title }}</h2>
+                                <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                    <x-ui.pill tone="info" class="font-mono">{{ $material->course->code ?? 'Corso' }}</x-ui.pill>
+                                    <span class="text-xs font-medium text-muted">{{ $material->course->name ?? 'Insegnamento' }}</span>
+                                    <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
+                                    @if ($storedFile !== null)
+                                        <x-ui.pill tone="neutral" class="font-mono tabular-nums">{{ $storedFile->format->label() }} &middot; {{ $sizeLabel }}</x-ui.pill>
+                                    @endif
+                                </div>
+                                @if ($material->description)
+                                    <p class="mt-2 max-w-[75ch] text-sm text-pretty text-muted">{{ $material->description }}</p>
+                                @endif
 
-                        <h2 class="font-display text-lg font-extrabold text-ink">{{ $material->title }}</h2>
-                        @if ($material->description)
-                            <p class="mt-1 text-sm text-pretty text-muted">{{ $material->description }}</p>
-                        @endif
+                                <p class="mt-2 text-xs text-muted tabular-nums">
+                                    Caricato da <strong class="font-semibold text-ink">{{ $material->author->name ?? 'Utente eliminato' }}</strong>
+                                    &middot; <span class="font-mono">{{ $material->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span>
+                                    &middot; <span class="font-mono">{{ $material->download_count }}</span> download
+                                </p>
+                            </div>
 
-                        <p class="mt-2 text-xs text-muted tabular-nums">
-                            Caricato da <strong>{{ $material->author->name ?? 'Utente eliminato' }}</strong>
-                            &middot; {{ $material->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
-                            &middot; {{ $material->download_count }} download
-                        </p>
-                    </div>
+                            <div class="flex shrink-0 flex-wrap gap-2">
+                                <x-ui.button variant="primary" :href="route('materials.download', $material)">
+                                    <x-ui.icon name="download" :size="15" />
+                                    Scarica
+                                </x-ui.button>
 
-                    <div class="flex shrink-0 flex-wrap gap-2">
-                        <x-ui.button variant="primary" :href="route('materials.download', $material)">
-                            <x-ui.icon name="download" :size="15" />
-                            Scarica
-                        </x-ui.button>
-
-                        @if ($user->isAdmin() || $material->author_id === $user->id)
-                            <x-ui.button
-                                type="button"
-                                variant="secondary"
-                                x-on:click="askDelete(@js(route('materials.destroy', $material)), @js($material->title))"
-                            >
-                                <x-ui.icon name="trash-2" :size="15" />
-                                Elimina
-                            </x-ui.button>
-                        @endif
-                    </div>
-                </article>
-            @empty
+                                @if ($user->isAdmin() || $material->author_id === $user->id)
+                                    <x-ui.button
+                                        type="button"
+                                        variant="secondary"
+                                        data-delete-url="{{ route('materials.destroy', $material) }}"
+                                        data-delete-title="{{ $material->title }}"
+                                        x-on:click="askDelete($el.dataset.deleteUrl, $el.dataset.deleteTitle)"
+                                    >
+                                        <x-ui.icon name="trash-2" :size="15" />
+                                        Elimina
+                                    </x-ui.button>
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @else
                 <x-ui.empty title="Nessun materiale trovato" description="Nessun materiale corrisponde ai filtri selezionati oppure non sei ancora iscritto a un corso.">
                     <x-slot:action>
                         <x-ui.button variant="primary" :href="route('materials.subjects')">Esplora i corsi</x-ui.button>
                     </x-slot:action>
                 </x-ui.empty>
-            @endforelse
+            @endif
         </section>
 
         @if ($materials->hasPages())

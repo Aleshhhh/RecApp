@@ -1,0 +1,735 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T17:34:42Z",
+  "title": "Design System: RecApp",
+  "extensions": {
+    "colorMeta": {
+      "bottle-green": {
+        "role": "primary",
+        "displayName": "Bottle Green",
+        "canonical": "oklch(29.1% 0.0459 172.1)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0253 172.1)",
+          "oklch(26.0% 0.0358 172.1)",
+          "oklch(37.0% 0.0432 172.1)",
+          "oklch(49.0% 0.0459 172.1)",
+          "oklch(61.0% 0.0423 172.1)",
+          "oklch(73.0% 0.0331 172.1)",
+          "oklch(85.0% 0.0207 172.1)",
+          "oklch(95.0% 0.0101 172.1)"
+        ]
+      },
+      "bottle-green-active": {
+        "role": "primary",
+        "displayName": "Bottle Green Active",
+        "canonical": "oklch(42.3% 0.0687 171.2)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0378 171.2)",
+          "oklch(26.0% 0.0536 171.2)",
+          "oklch(37.0% 0.0646 171.2)",
+          "oklch(49.0% 0.0687 171.2)",
+          "oklch(61.0% 0.0632 171.2)",
+          "oklch(73.0% 0.0495 171.2)",
+          "oklch(85.0% 0.0309 171.2)",
+          "oklch(95.0% 0.0151 171.2)"
+        ]
+      },
+      "bottle-green-ink": {
+        "role": "primary",
+        "displayName": "Bottle Green Ink",
+        "canonical": "oklch(96.3% 0.0093 171.8)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0051 171.8)",
+          "oklch(26.0% 0.0073 171.8)",
+          "oklch(37.0% 0.0088 171.8)",
+          "oklch(49.0% 0.0093 171.8)",
+          "oklch(61.0% 0.0086 171.8)",
+          "oklch(73.0% 0.0067 171.8)",
+          "oklch(85.0% 0.0042 171.8)",
+          "oklch(95.0% 0.0021 171.8)"
+        ]
+      },
+      "bottle-green-muted": {
+        "role": "primary",
+        "displayName": "Bottle Green Muted",
+        "canonical": "oklch(77.7% 0.0432 173.4)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0238 173.4)",
+          "oklch(26.0% 0.0337 173.4)",
+          "oklch(37.0% 0.0406 173.4)",
+          "oklch(49.0% 0.0432 173.4)",
+          "oklch(61.0% 0.0397 173.4)",
+          "oklch(73.0% 0.0311 173.4)",
+          "oklch(85.0% 0.0194 173.4)",
+          "oklch(95.0% 0.0095 173.4)"
+        ]
+      },
+      "bottle-green-accent": {
+        "role": "primary",
+        "displayName": "Brass Rail Accent",
+        "canonical": "oklch(81.0% 0.1329 75.7)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0731 75.7)",
+          "oklch(26.0% 0.1036 75.7)",
+          "oklch(37.0% 0.1249 75.7)",
+          "oklch(49.0% 0.1329 75.7)",
+          "oklch(61.0% 0.1222 75.7)",
+          "oklch(73.0% 0.0957 75.7)",
+          "oklch(85.0% 0.0598 75.7)",
+          "oklch(95.0% 0.0292 75.7)"
+        ]
+      },
+      "archival-paper": {
+        "role": "neutral",
+        "displayName": "Archival Paper",
+        "canonical": "oklch(96.5% 0.0045 134.8)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0025 134.8)",
+          "oklch(26.0% 0.0035 134.8)",
+          "oklch(37.0% 0.0042 134.8)",
+          "oklch(49.0% 0.0045 134.8)",
+          "oklch(61.0% 0.0041 134.8)",
+          "oklch(73.0% 0.0032 134.8)",
+          "oklch(85.0% 0.0020 134.8)",
+          "oklch(95.0% 0.0010 134.8)"
+        ]
+      },
+      "archival-subtle": {
+        "role": "neutral",
+        "displayName": "Archival Subtle",
+        "canonical": "oklch(93.8% 0.0075 151.9)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0041 151.9)",
+          "oklch(26.0% 0.0059 151.9)",
+          "oklch(37.0% 0.0071 151.9)",
+          "oklch(49.0% 0.0075 151.9)",
+          "oklch(61.0% 0.0069 151.9)",
+          "oklch(73.0% 0.0054 151.9)",
+          "oklch(85.0% 0.0034 151.9)",
+          "oklch(95.0% 0.0017 151.9)"
+        ]
+      },
+      "folio-white": {
+        "role": "neutral",
+        "displayName": "Folio White",
+        "canonical": "oklch(100.0% 0.0000 89.9)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0000 89.9)",
+          "oklch(26.0% 0.0000 89.9)",
+          "oklch(37.0% 0.0000 89.9)",
+          "oklch(49.0% 0.0000 89.9)",
+          "oklch(61.0% 0.0000 89.9)",
+          "oklch(73.0% 0.0000 89.9)",
+          "oklch(85.0% 0.0000 89.9)",
+          "oklch(95.0% 0.0000 89.9)"
+        ]
+      },
+      "deep-ink": {
+        "role": "neutral",
+        "displayName": "Deep Ink",
+        "canonical": "oklch(21.1% 0.0157 174.3)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0086 174.3)",
+          "oklch(26.0% 0.0122 174.3)",
+          "oklch(37.0% 0.0148 174.3)",
+          "oklch(49.0% 0.0157 174.3)",
+          "oklch(61.0% 0.0144 174.3)",
+          "oklch(73.0% 0.0113 174.3)",
+          "oklch(85.0% 0.0071 174.3)",
+          "oklch(95.0% 0.0035 174.3)"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "oklch(44.9% 0.0260 170.7)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0143 170.7)",
+          "oklch(26.0% 0.0203 170.7)",
+          "oklch(37.0% 0.0244 170.7)",
+          "oklch(49.0% 0.0260 170.7)",
+          "oklch(61.0% 0.0239 170.7)",
+          "oklch(73.0% 0.0187 170.7)",
+          "oklch(85.0% 0.0117 170.7)",
+          "oklch(95.0% 0.0057 170.7)"
+        ]
+      },
+      "hairline-rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "oklch(88.5% 0.0135 159.9)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0074 159.9)",
+          "oklch(26.0% 0.0105 159.9)",
+          "oklch(37.0% 0.0127 159.9)",
+          "oklch(49.0% 0.0135 159.9)",
+          "oklch(61.0% 0.0124 159.9)",
+          "oklch(73.0% 0.0097 159.9)",
+          "oklch(85.0% 0.0061 159.9)",
+          "oklch(95.0% 0.0030 159.9)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "oklch(78.9% 0.0225 162.9)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0124 162.9)",
+          "oklch(26.0% 0.0176 162.9)",
+          "oklch(37.0% 0.0212 162.9)",
+          "oklch(49.0% 0.0225 162.9)",
+          "oklch(61.0% 0.0207 162.9)",
+          "oklch(73.0% 0.0162 162.9)",
+          "oklch(85.0% 0.0101 162.9)",
+          "oklch(95.0% 0.0050 162.9)"
+        ]
+      },
+      "input-border": {
+        "role": "neutral",
+        "displayName": "Input Border",
+        "canonical": "oklch(63.2% 0.0259 169.4)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0142 169.4)",
+          "oklch(26.0% 0.0202 169.4)",
+          "oklch(37.0% 0.0243 169.4)",
+          "oklch(49.0% 0.0259 169.4)",
+          "oklch(61.0% 0.0238 169.4)",
+          "oklch(73.0% 0.0186 169.4)",
+          "oklch(85.0% 0.0116 169.4)",
+          "oklch(95.0% 0.0057 169.4)"
+        ]
+      },
+      "academic-emerald": {
+        "role": "primary",
+        "displayName": "Academic Emerald",
+        "canonical": "oklch(41.8% 0.0785 168.9)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0432 168.9)",
+          "oklch(26.0% 0.0612 168.9)",
+          "oklch(37.0% 0.0738 168.9)",
+          "oklch(49.0% 0.0785 168.9)",
+          "oklch(61.0% 0.0722 168.9)",
+          "oklch(73.0% 0.0565 168.9)",
+          "oklch(85.0% 0.0353 168.9)",
+          "oklch(95.0% 0.0173 168.9)"
+        ]
+      },
+      "academic-emerald-hover": {
+        "role": "primary",
+        "displayName": "Academic Emerald Hover",
+        "canonical": "oklch(34.0% 0.0621 170.3)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0342 170.3)",
+          "oklch(26.0% 0.0485 170.3)",
+          "oklch(37.0% 0.0584 170.3)",
+          "oklch(49.0% 0.0621 170.3)",
+          "oklch(61.0% 0.0572 170.3)",
+          "oklch(73.0% 0.0447 170.3)",
+          "oklch(85.0% 0.0280 170.3)",
+          "oklch(95.0% 0.0137 170.3)"
+        ]
+      },
+      "academic-emerald-soft": {
+        "role": "primary",
+        "displayName": "Academic Emerald Soft",
+        "canonical": "oklch(94.2% 0.0178 170.1)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0098 170.1)",
+          "oklch(26.0% 0.0139 170.1)",
+          "oklch(37.0% 0.0167 170.1)",
+          "oklch(49.0% 0.0178 170.1)",
+          "oklch(61.0% 0.0163 170.1)",
+          "oklch(73.0% 0.0128 170.1)",
+          "oklch(85.0% 0.0080 170.1)",
+          "oklch(95.0% 0.0039 170.1)"
+        ]
+      },
+      "academic-emerald-border": {
+        "role": "primary",
+        "displayName": "Academic Emerald Border",
+        "canonical": "oklch(82.0% 0.0455 169.2)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0250 169.2)",
+          "oklch(26.0% 0.0355 169.2)",
+          "oklch(37.0% 0.0427 169.2)",
+          "oklch(49.0% 0.0455 169.2)",
+          "oklch(61.0% 0.0418 169.2)",
+          "oklch(73.0% 0.0327 169.2)",
+          "oklch(85.0% 0.0205 169.2)",
+          "oklch(95.0% 0.0100 169.2)"
+        ]
+      },
+      "prussian-slate": {
+        "role": "secondary",
+        "displayName": "Prussian Slate",
+        "canonical": "oklch(41.5% 0.0903 247.3)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0496 247.3)",
+          "oklch(26.0% 0.0704 247.3)",
+          "oklch(37.0% 0.0848 247.3)",
+          "oklch(49.0% 0.0903 247.3)",
+          "oklch(61.0% 0.0830 247.3)",
+          "oklch(73.0% 0.0650 247.3)",
+          "oklch(85.0% 0.0406 247.3)",
+          "oklch(95.0% 0.0199 247.3)"
+        ]
+      },
+      "prussian-slate-soft": {
+        "role": "secondary",
+        "displayName": "Prussian Slate Soft",
+        "canonical": "oklch(94.6% 0.0160 239.1)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0088 239.1)",
+          "oklch(26.0% 0.0125 239.1)",
+          "oklch(37.0% 0.0150 239.1)",
+          "oklch(49.0% 0.0160 239.1)",
+          "oklch(61.0% 0.0147 239.1)",
+          "oklch(73.0% 0.0115 239.1)",
+          "oklch(85.0% 0.0072 239.1)",
+          "oklch(95.0% 0.0035 239.1)"
+        ]
+      },
+      "prussian-slate-border": {
+        "role": "secondary",
+        "displayName": "Prussian Slate Border",
+        "canonical": "oklch(83.7% 0.0439 240.8)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0241 240.8)",
+          "oklch(26.0% 0.0342 240.8)",
+          "oklch(37.0% 0.0412 240.8)",
+          "oklch(49.0% 0.0439 240.8)",
+          "oklch(61.0% 0.0404 240.8)",
+          "oklch(73.0% 0.0316 240.8)",
+          "oklch(85.0% 0.0197 240.8)",
+          "oklch(95.0% 0.0097 240.8)"
+        ]
+      },
+      "pass-green": {
+        "role": "tertiary",
+        "displayName": "Pass Green",
+        "canonical": "oklch(44.6% 0.0878 164.3)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0483 164.3)",
+          "oklch(26.0% 0.0685 164.3)",
+          "oklch(37.0% 0.0826 164.3)",
+          "oklch(49.0% 0.0878 164.3)",
+          "oklch(61.0% 0.0808 164.3)",
+          "oklch(73.0% 0.0632 164.3)",
+          "oklch(85.0% 0.0395 164.3)",
+          "oklch(95.0% 0.0193 164.3)"
+        ]
+      },
+      "pass-green-soft": {
+        "role": "tertiary",
+        "displayName": "Pass Green Soft",
+        "canonical": "oklch(94.6% 0.0251 168.2)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0138 168.2)",
+          "oklch(26.0% 0.0196 168.2)",
+          "oklch(37.0% 0.0236 168.2)",
+          "oklch(49.0% 0.0251 168.2)",
+          "oklch(61.0% 0.0231 168.2)",
+          "oklch(73.0% 0.0181 168.2)",
+          "oklch(85.0% 0.0113 168.2)",
+          "oklch(95.0% 0.0055 168.2)"
+        ]
+      },
+      "pass-green-border": {
+        "role": "tertiary",
+        "displayName": "Pass Green Border",
+        "canonical": "oklch(81.6% 0.0657 168.5)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0362 168.5)",
+          "oklch(26.0% 0.0513 168.5)",
+          "oklch(37.0% 0.0618 168.5)",
+          "oklch(49.0% 0.0657 168.5)",
+          "oklch(61.0% 0.0605 168.5)",
+          "oklch(73.0% 0.0473 168.5)",
+          "oklch(85.0% 0.0296 168.5)",
+          "oklch(95.0% 0.0145 168.5)"
+        ]
+      },
+      "exam-amber": {
+        "role": "tertiary",
+        "displayName": "Exam-Call Amber",
+        "canonical": "oklch(48.9% 0.1179 53.8)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0649 53.8)",
+          "oklch(26.0% 0.0920 53.8)",
+          "oklch(37.0% 0.1109 53.8)",
+          "oklch(49.0% 0.1179 53.8)",
+          "oklch(61.0% 0.1085 53.8)",
+          "oklch(73.0% 0.0849 53.8)",
+          "oklch(85.0% 0.0531 53.8)",
+          "oklch(95.0% 0.0259 53.8)"
+        ]
+      },
+      "exam-amber-soft": {
+        "role": "tertiary",
+        "displayName": "Exam-Call Amber Soft",
+        "canonical": "oklch(96.5% 0.0254 78.9)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0140 78.9)",
+          "oklch(26.0% 0.0198 78.9)",
+          "oklch(37.0% 0.0239 78.9)",
+          "oklch(49.0% 0.0254 78.9)",
+          "oklch(61.0% 0.0233 78.9)",
+          "oklch(73.0% 0.0183 78.9)",
+          "oklch(85.0% 0.0114 78.9)",
+          "oklch(95.0% 0.0056 78.9)"
+        ]
+      },
+      "exam-amber-surface": {
+        "role": "tertiary",
+        "displayName": "Exam-Call Amber Surface",
+        "canonical": "oklch(98.9% 0.0114 84.6)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0063 84.6)",
+          "oklch(26.0% 0.0089 84.6)",
+          "oklch(37.0% 0.0107 84.6)",
+          "oklch(49.0% 0.0114 84.6)",
+          "oklch(61.0% 0.0105 84.6)",
+          "oklch(73.0% 0.0082 84.6)",
+          "oklch(85.0% 0.0051 84.6)",
+          "oklch(95.0% 0.0025 84.6)"
+        ]
+      },
+      "exam-amber-border": {
+        "role": "tertiary",
+        "displayName": "Exam-Call Amber Border",
+        "canonical": "oklch(83.7% 0.0836 79.4)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0460 79.4)",
+          "oklch(26.0% 0.0652 79.4)",
+          "oklch(37.0% 0.0786 79.4)",
+          "oklch(49.0% 0.0836 79.4)",
+          "oklch(61.0% 0.0770 79.4)",
+          "oklch(73.0% 0.0602 79.4)",
+          "oklch(85.0% 0.0376 79.4)",
+          "oklch(95.0% 0.0184 79.4)"
+        ]
+      },
+      "fail-crimson": {
+        "role": "tertiary",
+        "displayName": "Fail Crimson",
+        "canonical": "oklch(48.6% 0.1763 23.8)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0969 23.8)",
+          "oklch(26.0% 0.1375 23.8)",
+          "oklch(37.0% 0.1657 23.8)",
+          "oklch(49.0% 0.1763 23.8)",
+          "oklch(61.0% 0.1622 23.8)",
+          "oklch(73.0% 0.1269 23.8)",
+          "oklch(85.0% 0.0793 23.8)",
+          "oklch(95.0% 0.0388 23.8)"
+        ]
+      },
+      "fail-crimson-hover": {
+        "role": "tertiary",
+        "displayName": "Fail Crimson Hover",
+        "canonical": "oklch(41.4% 0.1499 23.5)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0824 23.5)",
+          "oklch(26.0% 0.1169 23.5)",
+          "oklch(37.0% 0.1409 23.5)",
+          "oklch(49.0% 0.1499 23.5)",
+          "oklch(61.0% 0.1379 23.5)",
+          "oklch(73.0% 0.1079 23.5)",
+          "oklch(85.0% 0.0675 23.5)",
+          "oklch(95.0% 0.0330 23.5)"
+        ]
+      },
+      "fail-crimson-soft": {
+        "role": "tertiary",
+        "displayName": "Fail Crimson Soft",
+        "canonical": "oklch(95.1% 0.0196 17.5)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0108 17.5)",
+          "oklch(26.0% 0.0153 17.5)",
+          "oklch(37.0% 0.0184 17.5)",
+          "oklch(49.0% 0.0196 17.5)",
+          "oklch(61.0% 0.0180 17.5)",
+          "oklch(73.0% 0.0141 17.5)",
+          "oklch(85.0% 0.0088 17.5)",
+          "oklch(95.0% 0.0043 17.5)"
+        ]
+      },
+      "fail-crimson-border": {
+        "role": "tertiary",
+        "displayName": "Fail Crimson Border",
+        "canonical": "oklch(81.8% 0.0643 13.7)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0353 13.7)",
+          "oklch(26.0% 0.0501 13.7)",
+          "oklch(37.0% 0.0604 13.7)",
+          "oklch(49.0% 0.0643 13.7)",
+          "oklch(61.0% 0.0591 13.7)",
+          "oklch(73.0% 0.0463 13.7)",
+          "oklch(85.0% 0.0289 13.7)",
+          "oklch(95.0% 0.0141 13.7)"
+        ]
+      },
+      "study-dark-rail": {
+        "role": "neutral",
+        "displayName": "Study Dark Rail",
+        "canonical": "oklch(17.9% 0.0186 176.6)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0102 176.6)",
+          "oklch(26.0% 0.0145 176.6)",
+          "oklch(37.0% 0.0175 176.6)",
+          "oklch(49.0% 0.0186 176.6)",
+          "oklch(61.0% 0.0171 176.6)",
+          "oklch(73.0% 0.0134 176.6)",
+          "oklch(85.0% 0.0084 176.6)",
+          "oklch(95.0% 0.0041 176.6)"
+        ]
+      },
+      "study-dark-ground": {
+        "role": "neutral",
+        "displayName": "Study Dark Ground",
+        "canonical": "oklch(18.7% 0.0127 177.8)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0070 177.8)",
+          "oklch(26.0% 0.0099 177.8)",
+          "oklch(37.0% 0.0120 177.8)",
+          "oklch(49.0% 0.0127 177.8)",
+          "oklch(61.0% 0.0117 177.8)",
+          "oklch(73.0% 0.0092 177.8)",
+          "oklch(85.0% 0.0057 177.8)",
+          "oklch(95.0% 0.0028 177.8)"
+        ]
+      },
+      "study-dark-panel": {
+        "role": "neutral",
+        "displayName": "Study Dark Panel",
+        "canonical": "oklch(22.3% 0.0168 176.0)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0092 176.0)",
+          "oklch(26.0% 0.0131 176.0)",
+          "oklch(37.0% 0.0158 176.0)",
+          "oklch(49.0% 0.0168 176.0)",
+          "oklch(61.0% 0.0154 176.0)",
+          "oklch(73.0% 0.0121 176.0)",
+          "oklch(85.0% 0.0076 176.0)",
+          "oklch(95.0% 0.0037 176.0)"
+        ]
+      },
+      "study-dark-emerald": {
+        "role": "primary",
+        "displayName": "Study Dark Emerald",
+        "canonical": "oklch(70.2% 0.1287 167.1)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0708 167.1)",
+          "oklch(26.0% 0.1004 167.1)",
+          "oklch(37.0% 0.1210 167.1)",
+          "oklch(49.0% 0.1287 167.1)",
+          "oklch(61.0% 0.1184 167.1)",
+          "oklch(73.0% 0.0927 167.1)",
+          "oklch(85.0% 0.0579 167.1)",
+          "oklch(95.0% 0.0283 167.1)"
+        ]
+      },
+      "study-dark-ink": {
+        "role": "neutral",
+        "displayName": "Study Dark Ink",
+        "canonical": "oklch(94.8% 0.0100 164.9)",
+        "tonalRamp": [
+          "oklch(16.0% 0.0055 164.9)",
+          "oklch(26.0% 0.0078 164.9)",
+          "oklch(37.0% 0.0094 164.9)",
+          "oklch(49.0% 0.0100 164.9)",
+          "oklch(61.0% 0.0092 164.9)",
+          "oklch(73.0% 0.0072 164.9)",
+          "oklch(85.0% 0.0045 164.9)",
+          "oklch(95.0% 0.0022 164.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-editorial": {
+        "displayName": "Display Editorial",
+        "purpose": "Landing hero and auth split headings in Literata serif."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Primary workspace page h1 titles in Source Sans 3."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Heading-first titles on cards, syllabus rows, and sections."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default Operate prose, descriptions, form values, and buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase rail groups, table column headers, and academic pills."
+      },
+      "mono-data": {
+        "displayName": "Mono Data",
+        "purpose": "Tabular JetBrains Mono reserved strictly for codes, scores, dates, sizes, ranks, and handles."
+      }
+    },
+    "shadows": [
+      {
+        "name": "workspace-sheet",
+        "value": "none",
+        "purpose": "Standard workspace folio sheets rely on 1px hairline borders instead of elevation."
+      },
+      {
+        "name": "specimen-folio",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Elevates the dark bottle-green illustrative study plan aside on the landing page."
+      },
+      {
+        "name": "dialog-overlay",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+        "purpose": "Separates native mobile drawer and modal dialogs above the tinted backdrop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-control",
+        "value": "cubic-bezier(0, 0, 0.2, 1)",
+        "purpose": "Crisp 150ms color and border transitions on buttons, inputs, and table rows."
+      },
+      {
+        "name": "duration-control",
+        "value": "150ms",
+        "purpose": "Default interactive hover and focus transition duration."
+      },
+      {
+        "name": "duration-progress",
+        "value": "300ms",
+        "purpose": "Width animation on academic completion progress bars."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "dashboard-split",
+        "value": "1110px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary academic action such as creating a study plan or downloading a material.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/></svg><span>Crea piano di studio</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 6px; background: var(--color-brand, #0e5a45); color: var(--color-brand-contrast, #ffffff); font-family: \"Source Sans 3\", ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-primary:hover { background: var(--color-brand-hover, #094233); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-brand, #0e5a45); outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Balanced hairline-bordered action paired next to a primary button.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Esplora le materie</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--color-line-strong, #aebfb6); border-radius: 6px; background: var(--color-panel, #ffffff); color: var(--color-ink, #111b18); font-family: \"Source Sans 3\", ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 150ms ease-out, color 150ms ease-out; } .ds-btn-secondary:hover { border-color: var(--color-brand, #0e5a45); color: var(--color-brand, #0e5a45); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-brand, #0e5a45); outline-offset: 2px; } .ds-btn-secondary:active { background: var(--color-surface-subtle, #e7ece8); }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Solid crimson confirmation button strictly for irreversible deletions.",
+      "html": "<button type=\"button\" class=\"ds-btn-danger\">Elimina definitivamente</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 6px; background: var(--color-danger-solid, #ad1f29); color: #ffffff; font-family: \"Source Sans 3\", ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-danger:hover { background: var(--color-danger-solid-hover, #8b1720); } .ds-btn-danger:focus-visible { outline: 2px solid var(--color-danger-solid, #ad1f29); outline-offset: 2px; } .ds-btn-danger:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Academic Pill",
+      "kind": "chip",
+      "refersTo": "pill-info",
+      "description": "Rectangular metadata tag separating Prussian slate course codes, neutral attributes, pass status, and exam-call amber reviews.",
+      "html": "<div class=\"ds-pill-row\"><span class=\"ds-pill ds-pill-info\">INF-101</span><span class=\"ds-pill ds-pill-success\">Completato</span><span class=\"ds-pill ds-pill-warning\">Esame a scelta</span><span class=\"ds-pill ds-pill-neutral\">PDF · 1,26 MB</span></div>",
+      "css": ".ds-pill-row { display: flex; flex-wrap: wrap; gap: 8px; font-family: \"Source Sans 3\", ui-sans-serif, system-ui, sans-serif; } .ds-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; border: 1px solid; font-size: 12px; font-weight: 600; line-height: 1.4; } .ds-pill-info { font-family: \"JetBrains Mono\", ui-monospace, monospace; background: var(--color-info-soft, #e4eff7); border-color: var(--color-info-border, #b1cee4); color: var(--color-info, #1b4f7a); } .ds-pill-success { background: var(--color-success-soft, #def3ea); border-color: var(--color-success-border, #99d1bb); color: var(--color-success, #126347); } .ds-pill-warning { background: var(--color-warning-soft, #fdf2e1); border-color: var(--color-warning-border, #e7c48b); color: var(--color-warning, #924a0b); } .ds-pill-neutral { font-family: \"JetBrains Mono\", ui-monospace, monospace; background: var(--color-surface-subtle, #e7ece8); border-color: var(--color-line, #d2dcd6); color: var(--color-muted, #475a53); }"
+    },
+    {
+      "name": "Form Field & Inset Select",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "44px bordered text input and custom inset chevron dropdown used across course and material filters.",
+      "html": "<div class=\"ds-form-grid\"><label class=\"ds-label\"><span>Cerca insegnamento</span><input class=\"ds-input\" type=\"search\" placeholder=\"Es. Algoritmi, INF-101...\" /></label><label class=\"ds-label\"><span>Corso di Laurea</span><select class=\"ds-select\"><option>Tutti i Corsi di Laurea</option><option>L8-INF · Ingegneria Informatica</option></select></label></div>",
+      "css": ".ds-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); font-family: \"Source Sans 3\", ui-sans-serif, system-ui, sans-serif; } .ds-label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-ink, #111b18); } .ds-input, .ds-select { min-height: 44px; width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--color-input-border, #7b8f87); border-radius: 6px; background: var(--color-panel, #ffffff); color: var(--color-ink, #111b18); font-size: 14px; font-weight: 400; transition: border-color 150ms ease-out; } .ds-input::placeholder { color: var(--color-muted, #475a53); } .ds-select { appearance: none; padding-right: 40px; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475a53' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\"); background-position: right 12px center; background-repeat: no-repeat; background-size: 16px 16px; } .ds-input:hover, .ds-select:hover { border-color: var(--color-ink, #111b18); } .ds-input:focus-visible, .ds-select:focus-visible { outline: 2px solid var(--color-brand, #0e5a45); outline-offset: 2px; }"
+    },
+    {
+      "name": "Bottle-Green Navigation Rail",
+      "kind": "nav",
+      "refersTo": "nav-rail",
+      "description": "Persistent dark academic navigation rail with serif brand seal and brass-amber active icon cue.",
+      "html": "<aside class=\"ds-rail\"><div class=\"ds-rail-brand\"><span class=\"ds-seal\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M9.5 4v16M13 9h4M13 13h4\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\"/></svg></span><span class=\"ds-wordmark\">RECAPP<span class=\"ds-dot\">.</span></span></div><div class=\"ds-group\">WORKSPACE</div><a href=\"#\" class=\"ds-nav-item ds-active\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg><span>Dashboard</span></a><a href=\"#\" class=\"ds-nav-item\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg><span>Le mie materie</span></a></aside>",
+      "css": ".ds-rail { width: 248px; padding: 12px; border-radius: 8px; border: 1px solid var(--color-rail-line, #1b493c); background: var(--color-rail, #0e3329); color: var(--color-rail-ink, #edf5f2); font-family: \"Source Sans 3\", ui-sans-serif, system-ui, sans-serif; } .ds-rail-brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px; border-bottom: 1px solid var(--color-rail-line, #1b493c); margin-bottom: 16px; } .ds-seal { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--color-rail-line, #1b493c); background: var(--color-rail-active, #1d5a49); color: var(--color-rail-ink, #edf5f2); } .ds-wordmark { font-family: \"Literata\", Georgia, serif; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; } .ds-dot { color: var(--color-rail-accent, #f2b454); } .ds-group { padding: 0 12px 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: var(--color-rail-muted, #9bc0b4); } .ds-nav-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 6px; color: var(--color-rail-muted, #9bc0b4); font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color 150ms ease-out, color 150ms ease-out; } .ds-nav-item:hover { background: var(--color-rail-hover, #164639); color: var(--color-rail-ink, #edf5f2); } .ds-nav-item:focus-visible { outline: 2px solid var(--color-rail-accent, #f2b454); outline-offset: 2px; } .ds-nav-item.ds-active { background: var(--color-rail-active, #1d5a49); color: var(--color-rail-ink, #edf5f2); font-weight: 600; } .ds-nav-item.ds-active svg { color: var(--color-rail-accent, #f2b454); }"
+    },
+    {
+      "name": "Fascia Libretto & Appelli",
+      "kind": "custom",
+      "refersTo": "folio-panel",
+      "description": "Signature 5-column hairline-divided student registry strip replacing hero clipart and pastel KPI tiles.",
+      "html": "<div class=\"ds-strip\"><a class=\"ds-cell\" href=\"#\"><span class=\"ds-cell-label\">Punti · Streak 1g</span><span class=\"ds-cell-val\">425</span></a><a class=\"ds-cell\" href=\"#\"><span class=\"ds-cell-label\">PDF completati</span><span class=\"ds-cell-val\">2</span></a><a class=\"ds-cell\" href=\"#\"><span class=\"ds-cell-label\">Quiz superati · 100%</span><span class=\"ds-cell-val ds-pass\">1</span></a><a class=\"ds-cell\" href=\"#\"><span class=\"ds-cell-label\">Piani seguiti (1 concluso)</span><span class=\"ds-cell-val\">2</span></a><a class=\"ds-cell ds-due\" href=\"#\"><span class=\"ds-cell-label\">Ripassi in scadenza</span><span class=\"ds-cell-val\">1</span></a></div>",
+      "css": ".ds-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--color-line, #d2dcd6); border-radius: 8px; background: var(--color-panel, #ffffff); font-family: \"Source Sans 3\", ui-sans-serif, system-ui, sans-serif; } .ds-cell { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 16px 20px; border-right: 1px solid var(--color-line, #d2dcd6); text-decoration: none; transition: background-color 150ms ease-out; } .ds-cell:last-child { border-right: 0; } .ds-cell:hover { background: var(--color-surface, #f2f4f1); } .ds-cell:focus-visible { outline: 2px solid var(--color-brand, #0e5a45); outline-offset: -2px; } .ds-cell-label { font-size: 12px; font-weight: 500; color: var(--color-muted, #475a53); } .ds-cell-val { font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink, #111b18); } .ds-cell-val.ds-pass { color: var(--color-success, #126347); } .ds-due { background: var(--color-warning-surface, #fffbf3); } .ds-due:hover { background: var(--color-warning-soft, #fdf2e1); } .ds-due .ds-cell-label, .ds-due .ds-cell-val { color: var(--color-warning, #924a0b); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Libretto & Registro Accademico",
+    "overview": "RecApp serves Politecnico di Bari students through long daylight and evening exam-prep sessions, so the visual system treats the browser like an Italian polytechnic *Libretto & Registro Accademico* — calm archival bond paper framed by a deep bottle-green navigation rail, crisp single-pixel rules, and tabular exam-session strips. Every screen prioritizes scanability under exam pressure: headings come first, metadata sits cleanly below, and numerical indicators line up in tabular columns without decorative noise.\n\nThe identity deliberately rejects the generic purple-on-white SaaS dashboard template, puffy rounded card grids, pastel KPI tiles, and playful gamification ornament. Entry surfaces (landing and authentication) carry editorial warmth through Literata serif display headlines alongside a bottle-green specimen folio, while the authenticated workspace shifts to sober, high-legibility Source Sans 3 ergonomics backed by a coordinated low-glare pine-slate dark study theme (`html[data-theme='dark']`).",
+    "keyCharacteristics": [
+      "Archival bond-paper ground (`#f2f4f1`) paired with pure white reading sheets (`#ffffff`) and hairline rules (`#d2dcd6`) in light mode, inverted coherently to pine-slate (`#0d1513` / `#131e1b` / `#23352f`) in dark study mode.",
+      "Committed collapsible bottle-green navigation rail (`#0e3329`, `248px` expanded / `72px` compact) with warm brass-amber active icon highlight (`#f2b454`).",
+      "Three self-hosted variable font families (`Source Sans 3`, `Literata`, `JetBrains Mono`) with strict role separation between Operate prose, Persuade serif headlines, and tabular data tokens.",
+      "Flat, architectural geometry (`4px`, `6px`, and `8px` radii) with zero drop shadows on standard workspace sheets and strict reservation of exam-call amber (`#924a0b`) for due Spaced Retrieval reviews and elective courses."
+    ],
+    "rules": [
+      {
+        "name": "The Exam-Call Amber Rule",
+        "body": "Amber (`#924a0b` light / `#f2b454` dark) signals only time-sensitive Spaced Retrieval reviews and elective courses (`Esame a scelta`). Never spend amber on level badges, unresolved community questions, format tags, or decorative highlights.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hairline Ledger Rule",
+        "body": "Separate sibling entries, KPI cells, and table rows with single-pixel structural rules (`#d2dcd6`) inside one unified folio sheet instead of floating nested cards inside cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-For-Data-Only Rule",
+        "body": "Wrap only machine or numeric tokens — course codes, CFU counts, dates, timestamps, percentages, ranks, sizes, and `@handle` strings — in `JetBrains Mono`. Keep surrounding Italian prose labels (`Media quiz`, `Streak`, `Immatricolazione`, `Ottenuto il`) in `Source Sans 3`.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do lead every card, ledger row, and specimen block with its primary heading (`h2`/`h3`), placing course codes, CFU counts, and status pills beneath it.",
+      "Do reserve Exam-Call Amber (`#924a0b` light / `#f2b454` dark) exclusively for due Spaced Retrieval reviews and elective course tags (`Esame a scelta`).",
+      "Do restrict `JetBrains Mono` with `tabular-nums` strictly to numeric values, scores, dates, file sizes, course codes, and `@username` handles.",
+      "Do verify every new token and component in both light archival paper mode and dark pine-slate study mode (`html[data-theme='dark']`) with ≥4.5:1 text contrast.",
+      "Do keep all controls at least `44px` tall on touch screens and use `.recapp-select` for styled native `<select>` dropdowns."
+    ],
+    "donts": [
+      "Don't reintroduce indigo/purple SaaS accents, gradient text, puffy `rounded-2xl`/`rounded-3xl` cards, or pastel KPI tile grids.",
+      "Don't place eyebrow/kicker lines, numeric prefixes on non-sequential feature lists, or uppercase metadata chips above headings.",
+      "Don't add colored left/top border stripes on rounded cards or nest bordered card boxes inside bordered folio panels.",
+      "Don't inject inline `style=\"...\"` attributes, `<script>` tags, `<style>` blocks, or unescaped `{!! !!}` output in Blade templates (enforced by `BladeViewSecurityTest`).",
+      "Don't hardcode hex colors inside Blade views; always reference semantic Tailwind tokens from `resources/css/app.css`."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "81d5dd8c760774b45b0314a1f1da88157988ffc16e14afe7ab9688145ae44854"
+  }
+}
