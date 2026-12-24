@@ -3,34 +3,61 @@
 @section('title', $thread->title)
 
 @section('content')
+    @php
+        $parameters = app(\App\Contracts\SystemParameterContract::class);
+        $maxUploadSizeMb = $parameters->getInt('upload.max_file_size_mb', 100);
+        $dailyUploadQuota = $parameters->getInt('upload.daily_quota_per_student', 10);
+    @endphp
     <div class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <a href="{{ route('community.index', ['course' => $thread->course_id]) }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+            <a href="{{ route('community.index', ['course' => $thread->course_id]) }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
                 <x-ui.icon name="arrow-left" :size="16" />
                 Torna alle discussioni di {{ $thread->course?->name }}
             </a>
         </div>
 
         <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
+            <div class="min-w-0">
                 <p class="mb-2 text-sm font-bold text-brand">
                     {{ $thread->course?->code }} · {{ $thread->course?->name }}
                 </p>
-                <h1 class="font-display text-3xl font-extrabold tracking-[-.045em] text-ink md:text-4xl">
+                <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em] text-ink text-balance md:text-4xl">
                     {{ $thread->title }}
                 </h1>
             </div>
 
             @if ($canClose && $thread->isOpen())
-                <form method="POST" action="{{ route('community.close', $thread) }}">
-                    @csrf
-                    @method('PATCH')
-                    <x-ui.honeypot />
-                    <x-ui.button type="submit" variant="secondary">
+                <div x-data="{ confirmCloseThread: false }">
+                    <x-ui.button type="button" variant="secondary" x-on:click="confirmCloseThread = true">
                         <x-ui.icon name="lock-keyhole" :size="16" />
                         Chiudi discussione
                     </x-ui.button>
-                </form>
+
+                    <x-ui.modal
+                        title="Chiudi discussione"
+                        open-expr="confirmCloseThread"
+                        close-expr="confirmCloseThread = false"
+                    >
+                        <div class="grid gap-4">
+                            <p class="text-sm leading-relaxed text-muted text-pretty">
+                                Confermi di voler chiudere la discussione <strong class="text-ink">{{ $thread->title }}</strong>? Una volta chiusa non sarà più possibile pubblicare nuove risposte.
+                            </p>
+                            <div class="flex flex-wrap justify-end gap-2">
+                                <x-ui.button type="button" variant="secondary" x-on:click="confirmCloseThread = false">
+                                    Annulla
+                                </x-ui.button>
+                                <form method="POST" action="{{ route('community.close', $thread) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <x-ui.honeypot />
+                                    <x-ui.button type="submit" variant="primary">
+                                        Conferma chiusura
+                                    </x-ui.button>
+                                </form>
+                            </div>
+                        </div>
+                    </x-ui.modal>
+                </div>
             @endif
         </div>
 
@@ -40,7 +67,7 @@
                 <x-ui.avatar :name="$thread->author?->name ?? 'Utente eliminato'" size="size-10" />
                 <div class="min-w-0 flex-1">
                     <p class="font-bold text-ink">{{ $thread->author?->name ?? 'Utente eliminato' }}</p>
-                    <p class="text-xs text-muted">
+                    <p class="text-xs text-muted tabular-nums">
                         {{ $thread->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                         &middot; {{ $thread->views_count }} visualizzazioni
                     </p>
@@ -68,7 +95,7 @@
                 <div class="mt-4">
                     <a
                         href="{{ route('community.threads.attachment', $thread) }}"
-                        class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-bold text-brand hover:border-brand"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-bold text-brand transition-colors hover:border-brand"
                     >
                         <x-ui.icon name="paperclip" :size="16" />
                         <span>Scarica allegato: {{ $thread->storedFile->original_name }}</span>
@@ -87,7 +114,7 @@
         </x-ui.panel>
 
         @if ($thread->isClosed())
-            <div role="status" class="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted">
+            <div role="status" class="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted tabular-nums">
                 Questa discussione è stata chiusa
                 @if ($thread->closed_at !== null)
                     il {{ $thread->closed_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
@@ -98,7 +125,7 @@
 
         {{-- Risposte --}}
         <section aria-label="Risposte" class="space-y-4">
-            <h2 class="font-display text-xl font-extrabold text-ink">
+            <h2 class="font-display text-xl font-extrabold text-ink tabular-nums">
                 {{ count($thread->replies) }} {{ count($thread->replies) === 1 ? 'risposta' : 'risposte' }}
             </h2>
 
@@ -108,7 +135,7 @@
                         <x-ui.avatar :name="$reply->author?->name ?? 'Utente eliminato'" size="size-9 text-xs" />
                         <div class="min-w-0 flex-1">
                             <p class="font-bold text-ink">{{ $reply->author?->name ?? 'Utente eliminato' }}</p>
-                            <p class="text-xs text-muted">
+                            <p class="text-xs text-muted tabular-nums">
                                 {{ $reply->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                             </p>
                         </div>
@@ -127,7 +154,7 @@
                         <div class="mt-3">
                             <a
                                 href="{{ route('community.replies.attachment', ['thread' => $thread, 'reply' => $reply]) }}"
-                                class="inline-flex min-h-9 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand hover:border-brand"
+                                class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-brand transition-colors hover:border-brand"
                             >
                                 <x-ui.icon name="paperclip" :size="14" />
                                 <span>{{ $reply->storedFile->original_name }}</span>
@@ -183,7 +210,9 @@
 
                 <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
                     <x-ui.input :safe="false" type="file" name="attachment" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
-                    <p class="mt-1 text-xs text-muted">Se l'allegato non supera i controlli di sicurezza, la risposta sarà comunque salvata.</p>
+                    <p class="mt-1 text-xs text-muted tabular-nums">
+                        Max {{ $maxUploadSizeMb }} MB · Quota giornaliera: {{ $dailyUploadQuota }} file. Se l'allegato non supera i controlli di sicurezza, la risposta sarà comunque salvata.
+                    </p>
                     <x-ui.field-error name="attachment" />
                 </x-ui.label>
 
