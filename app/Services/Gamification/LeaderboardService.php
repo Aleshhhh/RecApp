@@ -5,18 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Gamification;
 
 use App\Contracts\EnrollmentCheckerContract;
-use App\Enums\GamificationEventType;
-use App\Enums\UserRole;
 use App\Models\Badge;
 use App\Models\Course;
 use App\Models\StudyPlan;
-use App\Models\StudyPlanProgress;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Models\UserEventCounter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use stdClass;
 
 final class LeaderboardService
 {
@@ -48,12 +47,27 @@ final class LeaderboardService
         return sprintf('gamification.leaderboard.study_plan.%d', $rootPlanId);
     }
 
+    public function findPlanForLeaderboard(int $planId): ?StudyPlan
+    {
+        return StudyPlan::query()->with('course')->find($planId);
+    }
+
     /**
-     * Compute a student's rank using the exact same tie-breaker order as generalLeaderboard():
-     * total_points DESC, user_badges_count DESC, id ASC.
+     * Compute a student's rank via the v_user_leaderboard PostgreSQL view
+     * (total_points DESC, badges_count DESC, user_id ASC).
      */
     public static function rankForUser(User $user): int
     {
+        if (DB::getDriverName() === 'pgsql') {
+            $rank = DB::table('v_user_leaderboard')
+                ->where('user_id', $user->id)
+                ->value('rank');
+
+            if (is_numeric($rank)) {
+                return (int) $rank;
+            }
+        }
+
         $userBadgesCount = $user->userBadges()->count();
 
         $higherRanked = User::query()
@@ -65,11 +79,11 @@ final class LeaderboardService
                         $tieQuery->where('total_points', $user->total_points)
                             ->where(static function ($badgeTieQuery) use ($user, $userBadgesCount): void {
                                 $badgeTieQuery->whereRaw(
-                                    '(select count(*) from "user_badges" where "users"."id" = "user_badges"."user_id") > ?',
+                                    '(select count(*) from user_badges where users.id = user_badges.user_id) > ?',
                                     [$userBadgesCount],
                                 )->orWhere(static function ($idTieQuery) use ($user, $userBadgesCount): void {
                                     $idTieQuery->whereRaw(
-                                        '(select count(*) from "user_badges" where "users"."id" = "user_badges"."user_id") = ?',
+                                        '(select count(*) from user_badges where users.id = user_badges.user_id) = ?',
                                         [$userBadgesCount],
                                     )->where('id', '<', $user->id);
                                 });
@@ -103,24 +117,34 @@ final class LeaderboardService
             self::GENERAL_CACHE_KEY,
             self::CACHE_TTL_SECONDS,
             static function (): array {
-                /** @var Collection<int, User> $students */
-                $students = User::query()
-                    ->active()
-                    ->students()
-                    ->withCount('userBadges')
-                    ->with(['userBadges.badge', 'eventCounters'])
-                    ->orderByDesc('total_points')
-                    ->orderByDesc('user_badges_count')
-                    ->orderBy('id')
+                /** @var \Illuminate\Support\Collection<int, stdClass> $viewRows */
+                $viewRows = DB::table('v_user_leaderboard')
+                    ->orderBy('rank')
                     ->limit(self::GENERAL_CACHE_LIMIT)
                     ->get();
 
+                if ($viewRows->isEmpty()) {
+                    return [];
+                }
+
+                $userIds = $viewRows
+                    ->pluck('user_id')
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->all();
+
+                $badgesByUser = UserBadge::query()
+                    ->whereIn('user_id', $userIds)
+                    ->with('badge:id,slug,name,icon_key')
+                    ->get()
+                    ->groupBy('user_id');
+
                 $result = [];
 
-                foreach ($students as $index => $student) {
+                foreach ($viewRows as $row) {
+                    $userId = (int) $row->user_id;
                     $badges = [];
 
-                    foreach ($student->userBadges as $userBadge) {
+                    foreach ($badgesByUser->get($userId, new Collection) as $userBadge) {
                         $badge = $userBadge->badge;
 
                         if ($badge === null) {
@@ -134,29 +158,18 @@ final class LeaderboardService
                         ];
                     }
 
-                    $completedFiles = 0;
-                    $passedQuizzes = 0;
-
-                    foreach ($student->eventCounters as $counter) {
-                        if ($counter->event_type === GamificationEventType::FileCompleted) {
-                            $completedFiles = $counter->count;
-                        } elseif ($counter->event_type === GamificationEventType::QuizCompleted) {
-                            $passedQuizzes = $counter->count;
-                        }
-                    }
-
                     $result[] = [
-                        'rank' => $index + 1,
-                        'user_id' => $student->id,
-                        'name' => $student->name,
-                        'username' => $student->username,
-                        'total_points' => $student->total_points,
-                        'current_streak' => $student->current_streak,
-                        'badges_count' => (int) ($student->getAttribute('user_badges_count') ?? count($badges)),
+                        'rank' => (int) $row->rank,
+                        'user_id' => $userId,
+                        'name' => (string) $row->name,
+                        'username' => (string) $row->username,
+                        'total_points' => (int) $row->total_points,
+                        'current_streak' => (int) $row->current_streak,
+                        'badges_count' => (int) $row->badges_count,
                         'badges' => $badges,
-                        'completed_files' => $completedFiles,
-                        'passed_quizzes' => $passedQuizzes,
-                        'level' => intdiv($student->total_points, 250) + 1,
+                        'completed_files' => (int) $row->completed_files,
+                        'passed_quizzes' => (int) $row->passed_quizzes,
+                        'level' => (int) $row->level,
                     ];
                 }
 
@@ -201,114 +214,28 @@ final class LeaderboardService
                 /** @var Course|null $course */
                 $course = $rootPlan->course;
 
-                /** @var list<int> $familyPlanIds */
-                $familyPlanIds = StudyPlan::query()
-                    ->where('id', $rootPlanId)
-                    ->orWhere('source_study_plan_id', $rootPlanId)
-                    ->pluck('id')
-                    ->map(static fn (mixed $id): int => (int) $id)
-                    ->all();
-
-                if (! in_array($plan->id, $familyPlanIds, true)) {
-                    $familyPlanIds[] = $plan->id;
-                }
-
-                /** @var Collection<int, StudyPlanProgress> $progressRows */
-                $progressRows = StudyPlanProgress::query()
-                    ->whereIn('study_plan_id', $familyPlanIds)
-                    ->whereHas('user', static function ($userQuery): void {
-                        $userQuery->where('is_active', true)
-                            ->where('role', UserRole::Student->value);
-                    })
-                    ->with('user:id,name,username')
+                /** @var \Illuminate\Support\Collection<int, stdClass> $viewRows */
+                $viewRows = DB::table('v_study_plan_family_leaderboard')
+                    ->where('root_plan_id', $rootPlanId)
+                    ->orderBy('rank')
                     ->get();
-
-                /** @var array<int, array{user_id: int, name: string, username: string, completion_percentage: float, average_quiz_score: float|null, completed_at: string|null, is_cloned_copy: bool}> $bestByUser */
-                $bestByUser = [];
-
-                foreach ($progressRows as $progress) {
-                    $student = $progress->user;
-
-                    if ($student === null) {
-                        continue;
-                    }
-
-                    $candidate = [
-                        'user_id' => $student->id,
-                        'name' => $student->name,
-                        'username' => $student->username,
-                        'completion_percentage' => $progress->completion_percentage,
-                        'average_quiz_score' => $progress->average_quiz_score,
-                        'completed_at' => $progress->completed_at?->toIso8601String(),
-                        'is_cloned_copy' => $progress->study_plan_id !== $rootPlanId,
-                    ];
-
-                    if (! array_key_exists($student->id, $bestByUser)) {
-                        $bestByUser[$student->id] = $candidate;
-
-                        continue;
-                    }
-
-                    $existing = $bestByUser[$student->id];
-
-                    $candidateScore = $candidate['average_quiz_score'] ?? -1.0;
-                    $existingScore = $existing['average_quiz_score'] ?? -1.0;
-
-                    $isBetter = $candidate['completion_percentage'] > $existing['completion_percentage']
-                        || (
-                            $candidate['completion_percentage'] === $existing['completion_percentage']
-                            && $candidateScore > $existingScore
-                        )
-                        || (
-                            $candidate['completion_percentage'] === $existing['completion_percentage']
-                            && $candidateScore === $existingScore
-                            && $candidate['is_cloned_copy']
-                            && ! $existing['is_cloned_copy']
-                        );
-
-                    if ($isBetter) {
-                        $bestByUser[$student->id] = $candidate;
-                    }
-                }
-
-                $sorted = array_values($bestByUser);
-
-                usort(
-                    $sorted,
-                    static function (array $a, array $b): int {
-                        if ($a['completion_percentage'] !== $b['completion_percentage']) {
-                            return $b['completion_percentage'] <=> $a['completion_percentage'];
-                        }
-
-                        $scoreA = $a['average_quiz_score'] ?? -1.0;
-                        $scoreB = $b['average_quiz_score'] ?? -1.0;
-
-                        if ($scoreA !== $scoreB) {
-                            return $scoreB <=> $scoreA;
-                        }
-
-                        if ($a['completed_at'] !== $b['completed_at']) {
-                            if ($a['completed_at'] === null) {
-                                return 1;
-                            }
-
-                            if ($b['completed_at'] === null) {
-                                return -1;
-                            }
-
-                            return $a['completed_at'] <=> $b['completed_at'];
-                        }
-
-                        return $a['user_id'] <=> $b['user_id'];
-                    },
-                );
 
                 $ranked = [];
 
-                foreach ($sorted as $index => $row) {
+                foreach ($viewRows as $row) {
+                    $completedAt = is_string($row->completed_at)
+                        ? CarbonImmutable::parse($row->completed_at)->toIso8601String()
+                        : null;
+
                     $ranked[] = [
-                        'rank' => $index + 1,
-                        ...$row,
+                        'rank' => (int) $row->rank,
+                        'user_id' => (int) $row->user_id,
+                        'name' => (string) $row->name,
+                        'username' => (string) $row->username,
+                        'completion_percentage' => (float) $row->completion_percentage,
+                        'average_quiz_score' => $row->average_quiz_score !== null ? (float) $row->average_quiz_score : null,
+                        'completed_at' => $completedAt,
+                        'is_cloned_copy' => (bool) $row->is_cloned_copy,
                     ];
                 }
 

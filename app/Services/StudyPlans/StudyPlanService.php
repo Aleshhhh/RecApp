@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\StudyPlans;
 
+use App\Contracts\EnrollmentCheckerContract;
 use App\Contracts\QuizGeneratorInterface;
+use App\Enums\QuestionType;
 use App\Enums\StudyItemStatus;
+use App\Models\Course;
 use App\Models\Material;
 use App\Models\Question;
+use App\Models\QuestionOption;
 use App\Models\Quiz;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
 use App\Models\StudyPlanItemState;
 use App\Models\StudyPlanProgress;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -21,7 +26,26 @@ final class StudyPlanService
 {
     public function __construct(
         private readonly QuizGeneratorInterface $quizGenerator,
+        private readonly EnrollmentCheckerContract $enrollmentChecker,
     ) {}
+
+    /**
+     * @return Collection<int, Course>
+     */
+    public function coursesWithMaterialsForAuthor(User $user): Collection
+    {
+        $query = Course::query()
+            ->active()
+            ->with(['materials' => static fn ($q) => $q->orderBy('title')])
+            ->orderBy('name');
+
+        if (! $user->isAdmin()) {
+            $enrolledIds = $this->enrollmentChecker->enrolledCourseIds($user->id);
+            $query->whereIn('id', $enrolledIds);
+        }
+
+        return $query->get();
+    }
 
     /**
      * Atomically create a StudyPlan, ordered StudyPlanItems, optional Quizzes/Questions,
@@ -61,10 +85,22 @@ final class StudyPlanService
                     : true,
             ]);
 
+            $materialIds = array_values(array_unique(array_map(
+                static fn (array $itemData): int => (int) $itemData['material_id'],
+                $data['items'],
+            )));
+            $materialsById = Material::query()->whereIn('id', $materialIds)->get()->keyBy('id');
+
             $createdItems = [];
 
             foreach ($data['items'] as $index => $itemData) {
-                $material = Material::query()->findOrFail((int) $itemData['material_id']);
+                $materialId = (int) $itemData['material_id'];
+                /** @var Material|null $material */
+                $material = $materialsById->get($materialId);
+
+                if ($material === null) {
+                    throw new InvalidArgumentException(sprintf('Materiale #%d non trovato.', $materialId));
+                }
 
                 if ($material->course_id !== $courseId) {
                     throw new InvalidArgumentException(
@@ -93,17 +129,17 @@ final class StudyPlanService
 
             $this->initializeProgressForItems($author, $plan, $createdItems);
 
-            return $plan->fresh(['course', 'items.material', 'items.quiz.questions']) ?? $plan;
+            return $plan;
         });
     }
 
     /**
-     * Atomically clone a public StudyPlan (including items, quizzes, questions) for another student.
+     * Atomically clone a public StudyPlan (including items, quizzes, questions & options) for another student.
      */
     public function clonePlan(User $student, StudyPlan $source): StudyPlan
     {
         return DB::transaction(function () use ($student, $source): StudyPlan {
-            $source->loadMissing(['items.quiz.questions']);
+            $source->loadMissing(['items.quiz.questions.questionOptions']);
 
             $clonedPlan = StudyPlan::query()->create([
                 'course_id' => $source->course_id,
@@ -116,6 +152,7 @@ final class StudyPlanService
             ]);
 
             $clonedItems = [];
+            $now = now();
 
             foreach ($source->items as $sourceItem) {
                 $clonedItem = StudyPlanItem::query()->create([
@@ -135,15 +172,29 @@ final class StudyPlanService
                     ]);
 
                     foreach ($sourceItem->quiz->questions as $sourceQuestion) {
-                        Question::query()->create([
+                        $clonedQuestion = Question::query()->create([
                             'quiz_id' => $clonedQuiz->id,
                             'position' => $sourceQuestion->position,
                             'type' => $sourceQuestion->type,
                             'prompt' => $sourceQuestion->prompt,
-                            'options' => $sourceQuestion->options,
                             'correct_answer' => $sourceQuestion->correct_answer,
                             'explanation' => $sourceQuestion->explanation,
                         ]);
+
+                        if ($sourceQuestion->questionOptions->isNotEmpty()) {
+                            $optionRows = [];
+                            foreach ($sourceQuestion->questionOptions as $sourceOption) {
+                                $optionRows[] = [
+                                    'question_id' => $clonedQuestion->id,
+                                    'position' => $sourceOption->position,
+                                    'label' => $sourceOption->label,
+                                    'is_correct' => $sourceOption->is_correct,
+                                    'created_at' => $now,
+                                    'updated_at' => $now,
+                                ];
+                            }
+                            QuestionOption::query()->insert($optionRows);
+                        }
                     }
                 }
 
@@ -152,28 +203,28 @@ final class StudyPlanService
 
             $this->initializeProgressForItems($student, $clonedPlan, $clonedItems);
 
-            return $clonedPlan->fresh(['course', 'items.material', 'items.quiz.questions']) ?? $clonedPlan;
+            return $clonedPlan;
         });
     }
 
     /**
      * Idempotently initialize a student's progress on a StudyPlan (item 1 unlocked, remaining items locked).
      */
-    public function startProgress(User $student, StudyPlan $plan): StudyPlanProgress
+    public function startProgress(User $student, StudyPlan $plan, bool $withStates = true): StudyPlanProgress
     {
-        return DB::transaction(function () use ($student, $plan): StudyPlanProgress {
+        return DB::transaction(function () use ($student, $plan, $withStates): StudyPlanProgress {
             $existing = StudyPlanProgress::query()
                 ->where('study_plan_id', $plan->id)
                 ->where('user_id', $student->id)
                 ->first();
 
             if ($existing !== null) {
-                return $existing->load('itemStates');
+                return $withStates ? $existing->load('itemStates') : $existing;
             }
 
             $items = $plan->items()->orderBy('position')->get()->all();
 
-            return $this->initializeProgressForItems($student, $plan, $items);
+            return $this->initializeProgressForItems($student, $plan, $items, $withStates);
         });
     }
 
@@ -234,16 +285,35 @@ final class StudyPlanService
             'pass_threshold_percent' => $passThreshold,
         ]);
 
+        $now = now();
         foreach ($normalizedQuestions as $questionIndex => $questionData) {
-            Question::query()->create([
+            $isMultipleChoice = $questionData['type'] === QuestionType::MultipleChoice;
+
+            $question = Question::query()->create([
                 'quiz_id' => $quiz->id,
                 'position' => $questionIndex + 1,
                 'type' => $questionData['type'],
                 'prompt' => $questionData['prompt'],
-                'options' => $questionData['options'],
-                'correct_answer' => $questionData['correct_answer'],
+                'correct_answer' => $isMultipleChoice ? null : $questionData['correct_answer'],
                 'explanation' => $questionData['explanation'],
             ]);
+
+            if ($isMultipleChoice && is_array($questionData['options'])) {
+                $optionRows = [];
+                foreach ($questionData['options'] as $optIndex => $label) {
+                    $optionRows[] = [
+                        'question_id' => $question->id,
+                        'position' => $optIndex + 1,
+                        'label' => $label,
+                        'is_correct' => $label === $questionData['correct_answer'],
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+                if ($optionRows !== []) {
+                    QuestionOption::query()->insert($optionRows);
+                }
+            }
         }
 
         return $quiz;
@@ -252,7 +322,7 @@ final class StudyPlanService
     /**
      * @param  list<StudyPlanItem>  $items
      */
-    private function initializeProgressForItems(User $student, StudyPlan $plan, array $items): StudyPlanProgress
+    private function initializeProgressForItems(User $student, StudyPlan $plan, array $items, bool $withStates = true): StudyPlanProgress
     {
         $now = now();
 
@@ -265,19 +335,24 @@ final class StudyPlanService
             'last_activity_at' => $now,
         ]);
 
-        foreach ($items as $index => $item) {
-            $isFirst = $index === 0;
-
-            StudyPlanItemState::query()->create([
-                'study_plan_progress_id' => $progress->id,
-                'study_plan_item_id' => $item->id,
-                'status' => $isFirst ? StudyItemStatus::Unlocked : StudyItemStatus::Locked,
-                'last_page_viewed' => 0,
-                'consecutive_quiz_passes' => 0,
-                'unlocked_at' => $isFirst ? $now : null,
-            ]);
+        if ($items !== []) {
+            $stateRows = [];
+            foreach ($items as $index => $item) {
+                $isFirst = $index === 0;
+                $stateRows[] = [
+                    'study_plan_progress_id' => $progress->id,
+                    'study_plan_item_id' => $item->id,
+                    'status' => $isFirst ? StudyItemStatus::Unlocked->value : StudyItemStatus::Locked->value,
+                    'last_page_viewed' => 0,
+                    'consecutive_quiz_passes' => 0,
+                    'unlocked_at' => $isFirst ? $now : null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+            StudyPlanItemState::query()->insert($stateRows);
         }
 
-        return $progress->load('itemStates');
+        return $withStates ? $progress->load('itemStates') : $progress;
     }
 }

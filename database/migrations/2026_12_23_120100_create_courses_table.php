@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -25,7 +26,12 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['degree_program_id', 'year_of_study']);
+            $table->index(['is_active', 'degree_program_id', 'year_of_study', 'semester', 'name'], 'courses_catalog_idx');
         });
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE courses ADD CONSTRAINT courses_academic_bounds CHECK (credits >= 1 AND year_of_study >= 1 AND semester >= 1)');
+        }
     }
 
     public function down(): void

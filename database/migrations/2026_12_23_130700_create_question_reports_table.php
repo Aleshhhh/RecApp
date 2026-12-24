@@ -21,6 +21,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['question_id', 'status']);
+            $table->index('reporter_id');
         });
     }
 

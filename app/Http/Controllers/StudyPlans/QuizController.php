@@ -10,7 +10,6 @@ use App\Http\Requests\StudyPlans\SubmitQuizAttemptRequest;
 use App\Models\Question;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
-use App\Models\User;
 use App\Services\StudyPlans\QuizExecutionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,8 +25,7 @@ final class QuizController extends Controller
     {
         Gate::authorize('view', $studyPlan);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         /** @var array<int|string, mixed> $answers */
         $answers = $request->validated('answers');
@@ -60,8 +58,7 @@ final class QuizController extends Controller
     {
         Gate::authorize('view', $studyPlan);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         $reason = (string) $request->validated('reason');
         $details = is_string($request->validated('details')) ? $request->validated('details') : null;

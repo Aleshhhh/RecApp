@@ -91,7 +91,6 @@ test('end-to-end study flow from registration and Silo upload through study plan
             'disk' => $dto->disk,
             'storage_path' => $dto->storagePath,
             'original_name' => $dto->originalName,
-            'mime_type' => $dto->mimeType,
             'format' => $dto->format,
             'size_bytes' => $dto->sizeBytes,
         ]);

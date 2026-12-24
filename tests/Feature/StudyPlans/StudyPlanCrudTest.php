@@ -112,7 +112,7 @@ test('transactional rollback prevents partial StudyPlan persistence when nested 
             ],
         ])
         ->assertRedirect(route('study-plans.create'))
-        ->assertSessionHasErrors('items');
+        ->assertSessionHasErrors('items.0.quiz.questions.0.correct_answer');
 
     expect(StudyPlan::query()->count())->toBe(0)
         ->and(StudyPlanItem::query()->count())->toBe(0)

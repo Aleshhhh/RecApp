@@ -6,14 +6,16 @@ namespace App\Http\Controllers\Materials;
 
 use App\Enums\MaterialType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Materials\EnrollCourseRequest;
+use App\Http\Requests\Materials\IndexCoursesRequest;
+use App\Http\Requests\Materials\SearchMaterialsRequest;
+use App\Http\Requests\Materials\UnenrollCourseRequest;
 use App\Models\Course;
-use App\Models\User;
 use App\Services\Materials\CourseCatalogService;
 use App\Services\Materials\MaterialService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 final class CourseController extends Controller
 {
@@ -22,15 +24,15 @@ final class CourseController extends Controller
         private readonly MaterialService $materialService,
     ) {}
 
-    public function index(Request $request): View|JsonResponse
+    public function index(IndexCoursesRequest $request): View|JsonResponse
     {
         $user = $this->authenticatedUser($request);
 
-        $degreeProgramId = is_numeric($request->query('degree_program'))
-            ? (int) $request->query('degree_program')
-            : null;
-        $search = $request->string('q')->trim()->toString();
-        $rawScope = $request->query('scope');
+        $rawDegreeProgram = $request->validated('degree_program');
+        $degreeProgramId = is_numeric($rawDegreeProgram) ? (int) $rawDegreeProgram : null;
+        $rawSearch = $request->validated('q');
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $rawScope = $request->validated('scope');
         $onlyEnrolled = is_string($rawScope) && in_array($rawScope, ['enrolled', 'all'], true)
             ? $rawScope === 'enrolled'
             : null;
@@ -66,10 +68,9 @@ final class CourseController extends Controller
         ]);
     }
 
-    public function show(Request $request, Course $course, ?string $tab = null): View|JsonResponse
+    public function show(SearchMaterialsRequest $request, Course $course, ?string $tab = null): View|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $activeTab = $tab ?? '';
         $details = $this->catalogService->courseDetails($user, $course);
 
@@ -86,29 +87,20 @@ final class CourseController extends Controller
         ];
 
         if ($details['can_access_content'] && $activeTab === 'materials') {
-            $rawType = $request->query('type');
-            $rawYear = $request->query('academic_year');
-            $rawQuery = $request->query('q');
-            $rawAuthor = $request->query('author');
-            $rawDateFrom = $request->query('date_from');
-            $rawDateTo = $request->query('date_to');
-            $rawSort = $request->query('sort', 'newest');
-
+            $parsedFilters = $request->toFilters($user, forcedCourseId: $course->id);
             $materialFilters = [
-                'type' => is_string($rawType) ? $rawType : '',
-                'academic_year' => is_string($rawYear) ? $rawYear : '',
-                'q' => is_string($rawQuery) ? $rawQuery : '',
-                'author' => is_string($rawAuthor) ? $rawAuthor : '',
-                'date_from' => is_string($rawDateFrom) ? $rawDateFrom : '',
-                'date_to' => is_string($rawDateTo) ? $rawDateTo : '',
-                'sort' => is_string($rawSort) ? $rawSort : 'newest',
+                'type' => $parsedFilters['type'] ?? '',
+                'academic_year' => $parsedFilters['academic_year'] ?? '',
+                'q' => $parsedFilters['q'] ?? '',
+                'author' => $parsedFilters['author'] ?? '',
+                'date_from' => $parsedFilters['date_from'] ?? '',
+                'date_to' => $parsedFilters['date_to'] ?? '',
+                'sort' => $parsedFilters['sort'],
             ];
 
-            $filteredMaterials = $this->materialService->search($user, [
-                'course_id' => $course->id,
-                ...$materialFilters,
-            ]);
-            $academicYears = $this->materialService->distinctAcademicYears($user, $course->id);
+            $preResolvedCourseIds = [$course->id];
+            $filteredMaterials = $this->materialService->search($user, $parsedFilters, preResolvedCourseIds: $preResolvedCourseIds);
+            $academicYears = $this->materialService->distinctAcademicYears($user, $course->id, preResolvedCourseIds: $preResolvedCourseIds);
         }
 
         if ($request->expectsJson()) {
@@ -141,10 +133,9 @@ final class CourseController extends Controller
         ]);
     }
 
-    public function enroll(Request $request, Course $course): RedirectResponse|JsonResponse
+    public function enroll(EnrollCourseRequest $request, Course $course): RedirectResponse|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $enrollment = $this->catalogService->enrollInCourse($user, $course);
 
         if ($request->expectsJson()) {
@@ -166,10 +157,9 @@ final class CourseController extends Controller
             ->with('success', $message);
     }
 
-    public function unenroll(Request $request, Course $course): RedirectResponse|JsonResponse
+    public function unenroll(UnenrollCourseRequest $request, Course $course): RedirectResponse|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $this->catalogService->unenrollFromElective($user, $course);
 
         if ($request->expectsJson()) {

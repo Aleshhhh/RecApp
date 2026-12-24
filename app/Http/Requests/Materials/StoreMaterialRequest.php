@@ -33,19 +33,24 @@ final class StoreMaterialRequest extends FormRequest
         ];
     }
 
-    public function withValidator(Validator $validator): void
+    /**
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
     {
-        $validator->after(function (Validator $v): void {
-            $academicYear = $this->input('academic_year');
+        return [
+            function (Validator $validator): void {
+                $academicYear = $this->input('academic_year');
 
-            if (! is_string($academicYear) || ! preg_match('/^(\d{4})\/(\d{4})$/', $academicYear, $matches)) {
-                return;
-            }
+                if (! is_string($academicYear) || ! preg_match('/^(\d{4})\/(\d{4})$/', $academicYear, $matches)) {
+                    return;
+                }
 
-            if ((int) $matches[2] !== (int) $matches[1] + 1) {
-                $v->errors()->add('academic_year', 'L\'anno accademico deve indicare due anni consecutivi (es. 2025/2026).');
-            }
-        });
+                if ((int) $matches[2] !== (int) $matches[1] + 1) {
+                    $validator->errors()->add('academic_year', 'L\'anno accademico deve indicare due anni consecutivi (es. 2025/2026).');
+                }
+            },
+        ];
     }
 
     /**

@@ -82,14 +82,14 @@ test('enrolled student creates thread and reply with valid PDF attachments and d
     ]);
 
     /** @var Thread $thread */
-    $thread = Thread::query()->with('storedFile')->where('title', 'Dubbio sugli alberi AVL')->firstOrFail();
+    $thread = Thread::query()->with(['storedFile', 'tags'])->where('title', 'Dubbio sugli alberi AVL')->firstOrFail();
 
     $threadResponse->assertRedirect(route('community.show', $thread))
         ->assertSessionHas('success')
         ->assertSessionMissing('warning');
 
     expect($thread->stored_file_id)->not->toBeNull()
-        ->and($thread->tags)->toBe(['algoritmi', 'alberi', 'esame'])
+        ->and($thread->tagNames())->toBe(['alberi', 'algoritmi', 'esame'])
         ->and(Storage::disk('s3')->exists($thread->storedFile->storage_path ?? ''))->toBeTrue();
 
     Event::assertDispatched(ThreadCreated::class, static fn (ThreadCreated $e): bool => $e->threadId === $thread->id && $e->authorId === $author->id);

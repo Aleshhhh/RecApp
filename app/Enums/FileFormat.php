@@ -23,6 +23,11 @@ enum FileFormat: string
         };
     }
 
+    public function mimeType(): string
+    {
+        return $this->allowedMimeTypes()[0];
+    }
+
     /**
      * @return list<string>
      */

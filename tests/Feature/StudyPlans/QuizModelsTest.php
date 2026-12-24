@@ -38,7 +38,6 @@ test('Quiz, Question, QuizAttempt and QuestionReport persist casts, relations an
         'user_id' => $student->id,
         'total_questions' => 2,
         'correct_answers' => 2,
-        'score_percentage' => 100.0,
         'passed' => true,
         'answers' => [$mcqQuestion->id => 'Opzione A'],
     ]);
@@ -53,15 +52,20 @@ test('Quiz, Question, QuizAttempt and QuestionReport persist casts, relations an
         'status' => 'open',
     ]);
 
-    $loadedItem = StudyPlanItem::query()->with('quiz.questions')->findOrFail($item->id);
+    $loadedItem = StudyPlanItem::query()->with('quiz.questions.questionOptions')->findOrFail($item->id);
+    $freshMcq = Question::query()->with('questionOptions')->findOrFail($mcqQuestion->id);
+    $freshOpen = Question::query()->with('questionOptions')->findOrFail($openQuestion->id);
 
     expect($loadedItem->quiz?->id)->toBe($quiz->id)
         ->and($loadedItem->quiz?->questions->pluck('position')->all())->toBe([1, 2])
-        ->and($mcqQuestion->fresh()?->type)->toBe(QuestionType::MultipleChoice)
-        ->and($mcqQuestion->fresh()?->isMultipleChoice())->toBeTrue()
-        ->and($openQuestion->fresh()?->type)->toBe(QuestionType::OpenEnded)
-        ->and($openQuestion->fresh()?->isOpenEnded())->toBeTrue()
-        ->and($openQuestion->fresh()?->options)->toBeNull()
+        ->and($freshMcq->type)->toBe(QuestionType::MultipleChoice)
+        ->and($freshMcq->isMultipleChoice())->toBeTrue()
+        ->and($freshMcq->optionLabels())->toBe(['Opzione A', 'Opzione B', 'Opzione C', 'Opzione D'])
+        ->and($freshMcq->resolvedCorrectAnswer())->toBe('Opzione A')
+        ->and($freshOpen->type)->toBe(QuestionType::OpenEnded)
+        ->and($freshOpen->isOpenEnded())->toBeTrue()
+        ->and($freshOpen->optionLabels())->toBeNull()
+        ->and($passedAttempt->fresh()?->score_percentage)->toBe(100.0)
         ->and(QuizAttempt::query()->passed()->pluck('id')->all())->toBe([$passedAttempt->id])
         ->and(QuestionReport::query()->open()->pluck('id')->all())->toBe([$report->id]);
 

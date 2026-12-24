@@ -6,11 +6,13 @@ namespace App\Http\Requests\StudyPlans;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class SubmitQuizAttemptRequest extends FormRequest
+final class SubmitQuizAttemptRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        $user = $this->user();
+
+        return $user !== null && $user->is_active;
     }
 
     /**

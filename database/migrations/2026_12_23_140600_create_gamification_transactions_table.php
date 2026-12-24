@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('deduplication_key', 120);
             $table->unsignedInteger('points_awarded')->default(0);
             $table->date('awarded_on');
-            $table->json('metadata')->nullable();
+            $table->jsonb('metadata')->nullable();
             $table->timestamp('occurred_at');
             $table->timestamps();
 

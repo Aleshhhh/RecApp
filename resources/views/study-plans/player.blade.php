@@ -184,12 +184,12 @@
                                         <div class="grid gap-2 rounded-xl border border-line bg-white p-4">
                                             <p class="font-bold text-ink">{{ $question->position }}. {{ $question->prompt }}</p>
 
-                                            @if ($question->isMultipleChoice() && is_array($question->options))
+                                            @if ($question->isMultipleChoice() && $question->questionOptions->isNotEmpty())
                                                 <div class="grid gap-1.5">
-                                                    @foreach ($question->options as $option)
+                                                    @foreach ($question->questionOptions as $option)
                                                         <label class="flex items-center gap-2 text-sm">
-                                                            <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option }}" required>
-                                                            <span>{{ $option }}</span>
+                                                            <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" required>
+                                                            <span>{{ $option->label }}</span>
                                                         </label>
                                                     @endforeach
                                                 </div>

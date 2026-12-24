@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Identity;
 
-use App\Contracts\EnrollmentCheckerContract;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Identity\DeleteAccountRequest;
 use App\Http\Requests\Identity\UpdateProfileRequest;
+use App\Models\CourseEnrollment;
 use App\Services\Gamification\LeaderboardService;
 use App\Services\Identity\ProfileService;
 use Illuminate\Contracts\View\View;
@@ -19,7 +19,6 @@ final class ProfileController extends Controller
 {
     public function __construct(
         private readonly ProfileService $profileService,
-        private readonly EnrollmentCheckerContract $enrollmentChecker,
         private readonly LeaderboardService $leaderboardService,
     ) {}
 
@@ -28,8 +27,8 @@ final class ProfileController extends Controller
         $user = $this->authenticatedUser($request);
         $user->load('studentProfile.degreeProgram');
 
-        $enrolledCourseCount = count($this->enrollmentChecker->enrolledCourseIds($user->id));
-        $nameParts = explode(' ', trim($user->name), 2);
+        $enrolledCourseCount = CourseEnrollment::query()->where('user_id', $user->id)->count();
+        $lastName = explode(' ', trim($user->name), 2)[1] ?? '';
         $badgeShowcase = $this->leaderboardService->studentBadgeShowcase($user, markNotified: true);
 
         return view('identity.profile', [
@@ -37,8 +36,8 @@ final class ProfileController extends Controller
             'profile' => $user->studentProfile,
             'degreeProgram' => $user->studentProfile?->degreeProgram,
             'enrolledCourseCount' => $enrolledCourseCount,
-            'firstName' => $nameParts[0],
-            'lastName' => $nameParts[1] ?? '',
+            'firstName' => $user->firstName(),
+            'lastName' => $lastName,
             'badgeShowcase' => $badgeShowcase,
         ]);
     }

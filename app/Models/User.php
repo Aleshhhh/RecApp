@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -101,6 +102,122 @@ class User extends Authenticatable
     public function eventCounters(): HasMany
     {
         return $this->hasMany(UserEventCounter::class);
+    }
+
+    /**
+     * @return HasMany<CourseEnrollment, $this>
+     */
+    public function courseEnrollments(): HasMany
+    {
+        return $this->hasMany(CourseEnrollment::class);
+    }
+
+    /**
+     * @return BelongsToMany<Course, $this>
+     */
+    public function courses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'course_enrollments')
+            ->withPivot(['is_elective', 'enrolled_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<StoredFile, $this>
+     */
+    public function storedFiles(): HasMany
+    {
+        return $this->hasMany(StoredFile::class, 'uploader_id');
+    }
+
+    /**
+     * @return HasMany<Material, $this>
+     */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(Material::class, 'author_id');
+    }
+
+    /**
+     * @return HasMany<StudyPlan, $this>
+     */
+    public function studyPlans(): HasMany
+    {
+        return $this->hasMany(StudyPlan::class, 'author_id');
+    }
+
+    /**
+     * @return HasMany<StudyPlanProgress, $this>
+     */
+    public function studyPlanProgresses(): HasMany
+    {
+        return $this->hasMany(StudyPlanProgress::class);
+    }
+
+    /**
+     * @return HasMany<QuizAttempt, $this>
+     */
+    public function quizAttempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
+    }
+
+    /**
+     * @return HasMany<QuestionReport, $this>
+     */
+    public function questionReports(): HasMany
+    {
+        return $this->hasMany(QuestionReport::class, 'reporter_id');
+    }
+
+    /**
+     * @return HasMany<Thread, $this>
+     */
+    public function threads(): HasMany
+    {
+        return $this->hasMany(Thread::class, 'author_id');
+    }
+
+    /**
+     * @return HasMany<Reply, $this>
+     */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(Reply::class, 'author_id');
+    }
+
+    /**
+     * @return BelongsToMany<Badge, $this>
+     */
+    public function badges(): BelongsToMany
+    {
+        return $this->belongsToMany(Badge::class, 'user_badges')
+            ->withPivot(['points_awarded', 'awarded_at', 'notified_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<GamificationTransaction, $this>
+     */
+    public function gamificationTransactions(): HasMany
+    {
+        return $this->hasMany(GamificationTransaction::class);
+    }
+
+    /**
+     * @return HasMany<SystemEventLog, $this>
+     */
+    public function systemEventLogs(): HasMany
+    {
+        return $this->hasMany(SystemEventLog::class, 'actor_user_id');
+    }
+
+    /**
+     * @return HasMany<SystemParameter, $this>
+     */
+    public function updatedSystemParameters(): HasMany
+    {
+        return $this->hasMany(SystemParameter::class, 'updated_by_user_id');
     }
 
     public function isAdmin(): bool

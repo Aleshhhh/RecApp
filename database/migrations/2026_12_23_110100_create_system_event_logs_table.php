@@ -16,9 +16,12 @@ return new class extends Migration
             $table->string('event_type', 100)->index();
             $table->string('level', 20)->default('info')->index();
             $table->text('description');
-            $table->json('context')->nullable();
+            $table->jsonb('context')->nullable();
             $table->string('ip_address', 45)->nullable();
             $table->timestamp('created_at')->useCurrent()->index();
+
+            $table->index('actor_user_id');
+            $table->index(['event_type', 'level', 'id'], 'system_event_logs_filter_idx');
         });
     }
 

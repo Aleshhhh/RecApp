@@ -39,6 +39,7 @@ class StudentProfile extends Model
     protected function casts(): array
     {
         return [
+            'user_id' => 'integer',
             'degree_program_id' => 'integer',
             'enrollment_year' => 'integer',
             'created_at' => 'immutable_datetime',

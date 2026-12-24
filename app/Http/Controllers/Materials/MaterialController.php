@@ -6,10 +6,11 @@ namespace App\Http\Controllers\Materials;
 
 use App\Enums\MaterialType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Materials\DeleteMaterialRequest;
+use App\Http\Requests\Materials\SearchMaterialsRequest;
 use App\Http\Requests\Materials\StoreMaterialRequest;
 use App\Models\Course;
 use App\Models\Material;
-use App\Models\User;
 use App\Services\Materials\MaterialService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -24,38 +25,27 @@ final class MaterialController extends Controller
         private readonly MaterialService $materialService,
     ) {}
 
-    public function index(Request $request): View|JsonResponse
+    public function index(SearchMaterialsRequest $request): View|JsonResponse
     {
-        Gate::authorize('viewAny', Material::class);
-
-        /** @var User $user */
-        $user = $request->user();
-
-        $courseId = is_numeric($request->query('course')) ? (int) $request->query('course') : null;
-        $mine = $request->boolean('mine');
-        $rawType = $request->query('type');
-        $rawYear = $request->query('academic_year');
-        $rawQuery = $request->query('q', $request->query('title'));
-        $rawAuthor = $request->query('author');
-        $rawDateFrom = $request->query('date_from');
-        $rawDateTo = $request->query('date_to');
-        $rawSort = $request->query('sort', 'newest');
-
-        $filters = [
-            'course_id' => $courseId,
-            'type' => is_string($rawType) ? $rawType : null,
-            'academic_year' => is_string($rawYear) ? $rawYear : null,
-            'q' => is_string($rawQuery) ? $rawQuery : null,
-            'author' => is_string($rawAuthor) ? $rawAuthor : null,
-            'author_id' => $mine ? $user->id : null,
-            'date_from' => is_string($rawDateFrom) ? $rawDateFrom : null,
-            'date_to' => is_string($rawDateTo) ? $rawDateTo : null,
-            'sort' => is_string($rawSort) ? $rawSort : 'newest',
-        ];
+        $user = $this->authenticatedUser($request);
+        $filters = $request->toFilters($user);
+        $courseId = $filters['course_id'];
+        $mine = $filters['author_id'] !== null;
 
         $courses = $this->materialService->accessibleCourses($user);
-        $materials = $this->materialService->search($user, $filters);
-        $academicYears = $this->materialService->distinctAcademicYears($user, $courseId);
+        $accessibleCourseIds = $courses->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+
+        if ($courseId !== null) {
+            if (! in_array($courseId, $accessibleCourseIds, true)) {
+                abort(403, 'Non sei iscritto al corso selezionato.');
+            }
+            $scopedCourseIds = [$courseId];
+        } else {
+            $scopedCourseIds = $accessibleCourseIds;
+        }
+
+        $materials = $this->materialService->search($user, $filters, preResolvedCourseIds: $scopedCourseIds);
+        $academicYears = $this->materialService->distinctAcademicYears($user, $courseId, preResolvedCourseIds: $scopedCourseIds);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -91,8 +81,7 @@ final class MaterialController extends Controller
 
     public function store(StoreMaterialRequest $request): RedirectResponse|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         /** @var array{course_id: int|string, title: string, description?: string|null, type: string, academic_year: string} $validated */
         $validated = $request->validated();
@@ -144,10 +133,8 @@ final class MaterialController extends Controller
         return redirect()->away($download['url']);
     }
 
-    public function destroy(Request $request, Material $material): RedirectResponse|JsonResponse
+    public function destroy(DeleteMaterialRequest $request, Material $material): RedirectResponse|JsonResponse
     {
-        Gate::authorize('delete', $material);
-
         $courseId = $material->course_id;
         $this->materialService->delete($material);
 

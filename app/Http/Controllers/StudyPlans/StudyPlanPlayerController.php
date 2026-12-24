@@ -27,39 +27,10 @@ final class StudyPlanPlayerController extends Controller
         Gate::authorize('view', $studyPlan);
 
         $user = $this->authenticatedUser($request);
-
-        $studyPlan->load([
-            'course',
-            'author',
-            'items.material.storedFile',
-            'items.quiz.questions',
-        ]);
-
-        $progress = $this->progressService->ensureProgress($user, $studyPlan);
-        $statesByItem = $progress->itemStates->keyBy('study_plan_item_id');
-
         $requestedItemId = is_numeric($request->query('item')) ? (int) $request->query('item') : null;
-        $activeItem = null;
+        $playerState = $this->progressService->loadPlayerState($user, $studyPlan, $requestedItemId);
 
-        if ($requestedItemId !== null) {
-            $candidate = $studyPlan->items->firstWhere('id', $requestedItemId);
-            if ($candidate !== null && isset($statesByItem[$candidate->id]) && ! $statesByItem[$candidate->id]->isLocked()) {
-                $activeItem = $candidate;
-            }
-        }
-
-        if ($activeItem === null) {
-            $activeItem = $studyPlan->items->first(
-                static fn (StudyPlanItem $item): bool => isset($statesByItem[$item->id]) && $statesByItem[$item->id]->isUnlocked()
-            ) ?? $studyPlan->items->first();
-        }
-
-        return view('study-plans.player', [
-            'studyPlan' => $studyPlan,
-            'progress' => $progress,
-            'statesByItem' => $statesByItem,
-            'activeItem' => $activeItem,
-        ]);
+        return view('study-plans.player', $playerState);
     }
 
     public function pdfUrl(Request $request, StudyPlan $studyPlan, StudyPlanItem $item): JsonResponse

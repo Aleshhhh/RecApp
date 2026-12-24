@@ -304,6 +304,7 @@ test('general and study plan leaderboards meet RNF-1.3 (< 2s) on cold and warm c
         ->sequence(static fn ($sequence): array => [
             'total_points' => ($sequence->index + 1) * 10,
             'current_streak' => ($sequence->index % 10) + 1,
+            'longest_streak' => ($sequence->index % 10) + 1,
         ])
         ->create();
 

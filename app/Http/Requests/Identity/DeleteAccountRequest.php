@@ -7,7 +7,7 @@ namespace App\Http\Requests\Identity;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
-class DeleteAccountRequest extends FormRequest
+final class DeleteAccountRequest extends FormRequest
 {
     public function authorize(): bool
     {

@@ -128,17 +128,15 @@ class SystemParameterService implements SystemParameterContract
         $serialized = SystemParameter::serializeValue($value);
 
         DB::transaction(function () use ($normalizedKey, $serialized, $updatedByUserId): void {
-            $existing = SystemParameter::query()->where('key', $normalizedKey)->first();
-            $oldValue = $existing?->value;
+            $parameter = SystemParameter::query()->firstOrNew(['key' => $normalizedKey]);
+            $oldValue = $parameter->exists ? $parameter->value : null;
 
-            SystemParameter::query()->updateOrCreate(
-                ['key' => $normalizedKey],
-                [
-                    'value' => $serialized['value'],
-                    'type' => $serialized['type'],
-                    'updated_by_user_id' => $updatedByUserId,
-                ],
-            );
+            $parameter->fill([
+                'value' => $serialized['value'],
+                'type' => $serialized['type'],
+                'updated_by_user_id' => $updatedByUserId,
+            ]);
+            $parameter->save();
 
             SystemEventLog::query()->create([
                 'actor_user_id' => $updatedByUserId,

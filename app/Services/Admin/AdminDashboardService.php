@@ -26,12 +26,13 @@ final class AdminDashboardService
      */
     public function stats(): array
     {
+        $userStats = User::query()
+            ->selectRaw('COUNT(*) AS total_users, SUM(CASE WHEN role = ? AND is_active = ? THEN 1 ELSE 0 END) AS active_students', [UserRole::Student->value, true])
+            ->first();
+
         return [
-            'total_users' => User::query()->count(),
-            'active_students' => User::query()
-                ->where('role', UserRole::Student->value)
-                ->where('is_active', true)
-                ->count(),
+            'total_users' => (int) ($userStats?->getAttribute('total_users') ?? 0),
+            'active_students' => (int) ($userStats?->getAttribute('active_students') ?? 0),
             'total_parameters' => SystemParameter::query()->count(),
             'total_event_logs' => SystemEventLog::query()->count(),
             'denied_accesses_24h' => AccessLog::query()

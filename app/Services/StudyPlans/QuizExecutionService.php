@@ -49,7 +49,7 @@ final class QuizExecutionService
     {
         $state = $this->progressService->assertItemAccessible($student, $plan, $item);
 
-        $item->loadMissing('quiz.questions');
+        $item->loadMissing('quiz.questions.questionOptions');
         $quiz = $item->quiz;
 
         if ($quiz === null || $quiz->questions->isEmpty()) {
@@ -73,7 +73,7 @@ final class QuizExecutionService
                 'question_id' => $question->id,
                 'type' => $question->type->value,
                 'submitted' => $submittedText,
-                'correct_answer' => $question->correct_answer,
+                'correct_answer' => $question->resolvedCorrectAnswer(),
                 'is_correct' => $isCorrect,
                 'explanation' => $question->explanation,
             ];
@@ -100,11 +100,12 @@ final class QuizExecutionService
                 'user_id' => $student->id,
                 'total_questions' => $totalQuestions,
                 'correct_answers' => $correctAnswers,
-                'score_percentage' => $scorePercentage,
                 'passed' => $passed,
                 'answers' => $results,
                 'completed_at' => $completedAt,
             ]);
+            // Refresh to load PostgreSQL GENERATED ALWAYS AS (...) STORED score_percentage.
+            $attempt->refresh();
 
             $lockedState = StudyPlanItemState::query()
                 ->whereKey($state->id)
@@ -211,7 +212,7 @@ final class QuizExecutionService
 
         $submitted = is_string($submittedRaw) ? trim($submittedRaw) : '';
         $isCorrect = $submitted !== ''
-            && mb_strtolower($submitted) === mb_strtolower(trim($question->correct_answer));
+            && mb_strtolower($submitted) === mb_strtolower(trim($question->resolvedCorrectAnswer()));
 
         return [$submitted, $isCorrect];
     }

@@ -24,7 +24,6 @@ class QuizAttemptFactory extends Factory
             'user_id' => User::factory(),
             'total_questions' => 4,
             'correct_answers' => 3,
-            'score_percentage' => 75.0,
             'passed' => true,
             'answers' => [],
             'completed_at' => now(),
@@ -35,7 +34,6 @@ class QuizAttemptFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'correct_answers' => 1,
-            'score_percentage' => 25.0,
             'passed' => false,
         ]);
     }

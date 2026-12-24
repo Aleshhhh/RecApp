@@ -59,6 +59,14 @@ class DegreeProgram extends Model
     }
 
     /**
+     * @return HasMany<StudentProfile, $this>
+     */
+    public function studentProfiles(): HasMany
+    {
+        return $this->hasMany(StudentProfile::class);
+    }
+
+    /**
      * @param  Builder<DegreeProgram>  $query
      */
     #[Scope]

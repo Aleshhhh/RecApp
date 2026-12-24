@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -23,7 +24,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null $stored_file_id
  * @property string $title
  * @property string $body
- * @property list<string>|null $tags
  * @property ThreadStatus $status
  * @property int $views_count
  * @property CarbonImmutable|null $closed_at
@@ -36,7 +36,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'stored_file_id',
     'title',
     'body',
-    'tags',
     'status',
     'views_count',
     'closed_at',
@@ -55,13 +54,32 @@ class Thread extends Model
             'course_id' => 'integer',
             'author_id' => 'integer',
             'stored_file_id' => 'integer',
-            'tags' => 'array',
             'status' => ThreadStatus::class,
             'views_count' => 'integer',
             'closed_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'thread_tag')->orderBy('tags.name');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function tagNames(): array
+    {
+        return $this->tags
+            ->pluck('name')
+            ->map(static fn (mixed $name): string => (string) $name)
+            ->values()
+            ->all();
     }
 
     /**
