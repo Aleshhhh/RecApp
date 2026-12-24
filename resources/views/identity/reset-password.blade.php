@@ -5,12 +5,12 @@
 @section('auth_description', 'Inserisci la tua email universitaria per richiedere il recupero della password.')
 
 @section('content')
-    <div x-data="{ error: '' }">
+    <div x-data="recappResetPassword">
         <form
             method="POST"
             action="{{ route('identity.reset-password.submit') }}"
             class="grid gap-4"
-            x-on:submit="const check = window.RecAppSecurity.guardForm($el); if (!check.ok) { $event.preventDefault(); error = check.message; } else { error = ''; }"
+            x-on:submit="handleSubmit($event)"
         >
             @csrf
             <x-ui.honeypot />
@@ -28,3 +28,20 @@
         </a>
     </div>
 @endsection
+
+@script
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('recappResetPassword', () => ({
+        error: '',
+        handleSubmit(event) {
+            const check = window.RecAppSecurity.guardForm(event.currentTarget);
+            if (!check.ok) {
+                event.preventDefault();
+                this.error = check.message;
+                return;
+            }
+            this.error = '';
+        },
+    }));
+});
+@endscript

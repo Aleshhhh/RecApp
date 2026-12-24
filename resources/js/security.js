@@ -118,6 +118,31 @@ function bindSafeInput(el) {
 export function initClientSecurity() {
     document.querySelectorAll('[data-safe-input]').forEach(bindSafeInput);
 
+    document.addEventListener('submit', (e) => {
+        if (e.defaultPrevented) {
+            return;
+        }
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+
+        const confirmMessage = form.dataset.confirm;
+        if (confirmMessage && !window.confirm(confirmMessage)) {
+            e.preventDefault();
+            return;
+        }
+
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method === 'POST') {
+            const check = guardForm(form);
+            if (!check.ok) {
+                e.preventDefault();
+                form.reportValidity?.();
+            }
+        }
+    });
+
     if (typeof MutationObserver !== 'undefined') {
         const observer = new MutationObserver((mutations) => {
             for (const mutation of mutations) {

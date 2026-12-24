@@ -37,8 +37,13 @@
             </div>
 
             @if ($accessiblePlans->isNotEmpty())
-                <form method="GET" action="{{ route('gamification.leaderboard') }}" class="flex items-center gap-2">
-                    <x-ui.select name="plan" aria-label="Seleziona piano di studio" onchange="window.location.href = this.value || '{{ route('gamification.leaderboard') }}';">
+                <form
+                    method="GET"
+                    action="{{ route('gamification.leaderboard') }}"
+                    class="flex items-center gap-2"
+                    x-data="leaderboardPlanSelector({ defaultUrl: @js(route('gamification.leaderboard')) })"
+                >
+                    <x-ui.select name="plan" aria-label="Seleziona piano di studio" x-on:change="navigate($event)">
                         <option value="">Classifica per piano di studio...</option>
                         @foreach ($accessiblePlans as $plan)
                             <option value="{{ route('gamification.leaderboard.study-plan', $plan) }}" @selected($selectedPlan?->id === $plan->id)>
@@ -181,3 +186,14 @@
         @endif
     </div>
 @endsection
+
+@script
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('leaderboardPlanSelector', ({ defaultUrl }) => ({
+        navigate(event) {
+            const target = event.target?.value || defaultUrl;
+            window.location.assign(target);
+        },
+    }));
+});
+@endscript

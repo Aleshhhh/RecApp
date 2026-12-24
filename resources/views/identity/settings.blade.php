@@ -33,6 +33,7 @@
 
                     <x-ui.label title="Conferma con la tua password attuale">
                         <x-ui.input name="current_password" type="password" required autocomplete="current-password" />
+                        <x-ui.field-error name="current_password" />
                     </x-ui.label>
 
                     <div>

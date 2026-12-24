@@ -351,8 +351,7 @@
                                             <span class="text-[10px] font-bold text-muted">{{ (int) round($attempt['score_percentage']) }}%</span>
                                             <div class="flex h-24 w-full items-end justify-center rounded-t-lg bg-surface">
                                                 <div
-                                                    class="w-full rounded-t-lg {{ $attempt['passed'] ? 'bg-[#146b56]' : 'bg-[#c94a4a]' }}"
-                                                    style="height: {{ $barHeight }}%"
+                                                    class="w-full rounded-t-lg {{ $attempt['passed'] ? 'bg-[#146b56]' : 'bg-[#c94a4a]' }} recapp-h-{{ $barHeight }}"
                                                     title="{{ $attempt['material_title'] }}: {{ number_format($attempt['score_percentage'], 0) }}%"
                                                 ></div>
                                             </div>

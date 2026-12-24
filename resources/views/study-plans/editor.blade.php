@@ -17,37 +17,10 @@
     @endphp
 
     <div
-        x-data="{
+        x-data="studyPlanEditor({
             courses: @js($coursesPayload),
-            courseId: @js((string) old('course_id', (string) ($selectedCourseId ?? ''))),
-            items: [{ material_id: '', title: '', notes: '', hasQuiz: false, quizTitle: '', questions: [] }],
-            get currentMaterials() {
-                const match = this.courses.find((c) => String(c.id) === String(this.courseId));
-                return match ? match.materials : [];
-            },
-            addItem() {
-                this.items.push({ material_id: '', title: '', notes: '', hasQuiz: false, quizTitle: '', questions: [] });
-            },
-            removeItem(index) {
-                if (this.items.length > 1) {
-                    this.items.splice(index, 1);
-                }
-            },
-            addQuestion(itemIndex) {
-                this.items[itemIndex].questions.push({
-                    type: 'multiple_choice',
-                    prompt: '',
-                    optionA: '',
-                    optionB: '',
-                    optionC: '',
-                    correct_answer: '',
-                    explanation: '',
-                });
-            },
-            removeQuestion(itemIndex, qIndex) {
-                this.items[itemIndex].questions.splice(qIndex, 1);
-            }
-        }"
+            initialCourseId: @js((string) old('course_id', (string) ($selectedCourseId ?? ''))),
+        })"
         class="grid gap-6"
     >
         <x-ui.title
@@ -73,15 +46,18 @@
                                 <option value="{{ $course->id }}">{{ $course->name }} ({{ $course->code }})</option>
                             @endforeach
                         </x-ui.select>
+                        <x-ui.field-error name="course_id" />
                     </x-ui.label>
 
                     <x-ui.label title="Titolo del piano">
                         <x-ui.input name="title" required maxlength="180" value="{{ old('title') }}" placeholder="Es. Ripasso completo Analisi I" />
+                        <x-ui.field-error name="title" />
                     </x-ui.label>
                 </div>
 
                 <x-ui.label title="Descrizione (facoltativa)">
                     <x-ui.textarea name="description" rows="3" maxlength="2000">{{ old('description') }}</x-ui.textarea>
+                    <x-ui.field-error name="description" />
                 </x-ui.label>
 
                 <div class="flex flex-wrap gap-6 rounded-xl bg-surface p-4">
@@ -105,6 +81,7 @@
                             Aggiungi materiale
                         </x-ui.button>
                     </div>
+                    <x-ui.field-error name="items" />
 
                     <template x-for="(item, idx) in items" :key="idx">
                         <div class="grid gap-3 rounded-xl border border-line bg-surface p-4">
@@ -121,31 +98,27 @@
                             </div>
 
                             <div class="grid gap-3 sm:grid-cols-2">
-                                <label class="grid gap-1.5 font-bold">
-                                    <span>Materiale didattico</span>
-                                    <select
-                                        :name="`items[${idx}][material_id]`"
+                                <x-ui.label title="Materiale didattico">
+                                    <x-ui.select
+                                        x-bind:name="`items[${idx}][material_id]`"
                                         x-model="item.material_id"
                                         required
-                                        class="min-h-11 rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink"
                                     >
                                         <option value="">Seleziona materiale…</option>
                                         <template x-for="m in currentMaterials" :key="m.id">
                                             <option :value="m.id" x-text="`${m.title} (${m.type})`"></option>
                                         </template>
-                                    </select>
-                                </label>
+                                    </x-ui.select>
+                                </x-ui.label>
 
-                                <label class="grid gap-1.5 font-bold">
-                                    <span>Titolo personalizzato (facoltativo)</span>
-                                    <input
+                                <x-ui.label title="Titolo personalizzato (facoltativo)">
+                                    <x-ui.input
                                         type="text"
-                                        :name="`items[${idx}][title]`"
+                                        x-bind:name="`items[${idx}][title]`"
                                         x-model="item.title"
                                         maxlength="180"
-                                        class="min-h-11 rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink"
-                                    >
-                                </label>
+                                    />
+                                </x-ui.label>
                             </div>
 
                             <label class="flex items-center gap-2 text-sm font-bold">
@@ -155,18 +128,16 @@
 
                             <template x-if="item.hasQuiz">
                                 <div class="grid gap-3 rounded-xl border border-line bg-white p-4">
-                                    <label class="grid gap-1.5 font-bold">
-                                        <span>Titolo del quiz</span>
-                                        <input
+                                    <x-ui.label title="Titolo del quiz">
+                                        <x-ui.input
                                             type="text"
-                                            :name="`items[${idx}][quiz][title]`"
+                                            x-bind:name="`items[${idx}][quiz][title]`"
                                             x-model="item.quizTitle"
                                             required
                                             maxlength="180"
                                             placeholder="Es. Verifica capitolo 1"
-                                            class="min-h-11 rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink"
-                                        >
-                                    </label>
+                                        />
+                                    </x-ui.label>
 
                                     <template x-for="(q, qIdx) in item.questions" :key="qIdx">
                                         <div class="grid gap-2 rounded-lg border border-line bg-surface p-3">
@@ -181,37 +152,37 @@
                                                     Elimina
                                                 </button>
                                             </div>
-                                            <select
-                                                :name="`items[${idx}][quiz][questions][${qIdx}][type]`"
+                                            <x-ui.select
+                                                x-bind:name="`items[${idx}][quiz][questions][${qIdx}][type]`"
                                                 x-model="q.type"
-                                                class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm"
+                                                x-bind:aria-label="`Tipo domanda ${qIdx + 1}`"
                                             >
                                                 <option value="multiple_choice">Risposta multipla</option>
                                                 <option value="open_ended">Risposta aperta (auto-verifica)</option>
-                                            </select>
-                                            <input
+                                            </x-ui.select>
+                                            <x-ui.input
                                                 type="text"
-                                                :name="`items[${idx}][quiz][questions][${qIdx}][prompt]`"
+                                                x-bind:name="`items[${idx}][quiz][questions][${qIdx}][prompt]`"
                                                 x-model="q.prompt"
+                                                x-bind:aria-label="`Testo domanda ${qIdx + 1}`"
                                                 required
                                                 placeholder="Testo della domanda"
-                                                class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm"
-                                            >
+                                            />
                                             <template x-if="q.type === 'multiple_choice'">
                                                 <div class="grid gap-2 sm:grid-cols-3">
-                                                    <input type="text" :name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionA" required placeholder="Opzione 1" class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm">
-                                                    <input type="text" :name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionB" required placeholder="Opzione 2" class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm">
-                                                    <input type="text" :name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionC" placeholder="Opzione 3 (opz.)" class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm">
+                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionA" x-bind:aria-label="`Opzione 1 domanda ${qIdx + 1}`" required placeholder="Opzione 1" />
+                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionB" x-bind:aria-label="`Opzione 2 domanda ${qIdx + 1}`" required placeholder="Opzione 2" />
+                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionC" x-bind:aria-label="`Opzione 3 domanda ${qIdx + 1}`" placeholder="Opzione 3 (opz.)" />
                                                 </div>
                                             </template>
-                                            <input
+                                            <x-ui.input
                                                 type="text"
-                                                :name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`"
+                                                x-bind:name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`"
                                                 x-model="q.correct_answer"
+                                                x-bind:aria-label="`Risposta corretta domanda ${qIdx + 1}`"
                                                 required
                                                 placeholder="Risposta corretta (o soluzione di riferimento)"
-                                                class="min-h-10 rounded-lg border border-line bg-white px-3 py-1.5 text-sm"
-                                            >
+                                            />
                                         </div>
                                     </template>
 
@@ -236,3 +207,39 @@
         @endif
     </div>
 @endsection
+
+@script
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('studyPlanEditor', ({ courses, initialCourseId }) => ({
+        courses,
+        courseId: initialCourseId,
+        items: [{ material_id: '', title: '', notes: '', hasQuiz: false, quizTitle: '', questions: [] }],
+        get currentMaterials() {
+            const match = this.courses.find((c) => String(c.id) === String(this.courseId));
+            return match ? match.materials : [];
+        },
+        addItem() {
+            this.items.push({ material_id: '', title: '', notes: '', hasQuiz: false, quizTitle: '', questions: [] });
+        },
+        removeItem(index) {
+            if (this.items.length > 1) {
+                this.items.splice(index, 1);
+            }
+        },
+        addQuestion(itemIndex) {
+            this.items[itemIndex].questions.push({
+                type: 'multiple_choice',
+                prompt: '',
+                optionA: '',
+                optionB: '',
+                optionC: '',
+                correct_answer: '',
+                explanation: '',
+            });
+        },
+        removeQuestion(itemIndex, qIndex) {
+            this.items[itemIndex].questions.splice(qIndex, 1);
+        },
+    }));
+});
+@endscript
