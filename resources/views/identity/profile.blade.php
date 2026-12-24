@@ -55,19 +55,22 @@
 
             <x-ui.panel class="grid gap-2 p-5">
                 <div class="flex items-center justify-between gap-3">
-                    <span class="flex items-center gap-2 font-bold">
+                    <span class="flex items-center gap-2 font-bold tabular-nums">
                         <x-ui.icon name="zap" :size="20" class="text-brand" />
                         <span>{{ number_format($user->total_points, 0, ',', '.') }} punti</span>
                     </span>
-                    <x-ui.pill>Streak {{ $user->current_streak }}g (max {{ $user->longest_streak }}g)</x-ui.pill>
+                    <x-ui.pill class="tabular-nums">Streak {{ $user->current_streak }}g (max {{ $user->longest_streak }}g)</x-ui.pill>
                 </div>
-                <p class="text-muted">Livello {{ intdiv($user->total_points, 250) + 1 }} &middot; {{ 250 - ($user->total_points % 250) }} punti al prossimo livello</p>
-                <x-ui.progress-bar :value="(int) round(($user->total_points % 250) / 250 * 100)" />
+                <p class="text-muted tabular-nums">Livello {{ intdiv($user->total_points, 250) + 1 }} &middot; {{ 250 - ($user->total_points % 250) }} punti al prossimo livello</p>
+                <x-ui.progress-bar
+                    :value="(int) round(($user->total_points % 250) / 250 * 100)"
+                    :label="'Avanzamento verso il livello ' . (intdiv($user->total_points, 250) + 2)"
+                />
                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <a href="{{ route('identity.settings') }}" class="font-bold text-brand hover:underline">
-                        Impostazioni account e privacy GDPR
+                    <a href="{{ route('identity.settings') }}" class="inline-flex min-h-11 items-center font-bold text-brand hover:underline">
+                        Impostazioni account e privacy
                     </a>
-                    <a href="{{ route('gamification.leaderboard') }}" class="font-bold text-brand hover:underline">
+                    <a href="{{ route('gamification.leaderboard') }}" class="inline-flex min-h-11 items-center font-bold text-brand hover:underline">
                         Classifiche
                     </a>
                 </div>
@@ -75,7 +78,7 @@
         </div>
 
         @if (! empty($badgeShowcase['unnotified_badges']))
-            <div role="status" class="mb-5 rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-4 text-sm text-indigo-900">
+            <div role="status" class="mb-5 rounded-2xl border border-indigo-200 bg-[#eeecff] px-5 py-4 text-sm text-ink">
                 <p class="font-extrabold">Nuovi badge sbloccati!</p>
                 <p class="mt-1">
                     {{ implode(', ', array_map(static fn (array $b): string => sprintf('%s (+%d pt)', $b['name'], $b['points']), $badgeShowcase['unnotified_badges'])) }}
@@ -97,14 +100,14 @@
                                 <span class="grid size-9 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-[#dff6ef] text-[#146b56]' : 'bg-white text-muted border border-line' }}">
                                     <x-ui.icon :name="$badge['icon_key']" :size="18" />
                                 </span>
-                                <span class="text-xs font-extrabold {{ $badge['earned'] ? 'text-[#146b56]' : 'text-muted' }}">
+                                <span class="text-xs font-extrabold tabular-nums {{ $badge['earned'] ? 'text-[#146b56]' : 'text-muted' }}">
                                     {{ $badge['earned'] ? '+'.$badge['points_awarded'].' pt' : $badge['progress_current'].'/'.$badge['progress_target'] }}
                                 </span>
                             </div>
                             <h3 class="mt-2.5 font-display text-sm font-extrabold text-ink">{{ $badge['name'] }}</h3>
                             <p class="mt-1 text-xs text-muted line-clamp-2">{{ $badge['description'] }}</p>
                             <div class="mt-2.5">
-                                <x-ui.progress-bar :value="$badge['progress_percent']" />
+                                <x-ui.progress-bar :value="$badge['progress_percent']" :label="'Progresso badge ' . $badge['name']" />
                             </div>
                         </article>
                     @endforeach

@@ -44,23 +44,49 @@
             <span x-show="!$store.recapp.compact"><x-ui.icon name="panel-left-close" :size="19" /></span>
         </button>
 
-        <span class="hidden text-muted sm:inline">Workspace</span>
-        <x-ui.icon name="chevron-right" :size="15" class="hidden shrink-0 text-muted sm:block" />
-        <a href="{{ $breadcrumb['url'] }}" class="flex min-h-11 min-w-0 items-center rounded-lg font-bold hover:text-brand">
-            <span class="truncate">{{ $breadcrumb['title'] }}</span>
-        </a>
-        @if ($detailLabel !== null)
-            <x-ui.icon name="chevron-right" :size="15" class="hidden shrink-0 text-muted md:block" />
-            <span title="{{ $detailLabel }}" class="hidden max-w-52 truncate text-muted md:block">{{ $detailLabel }}</span>
-        @endif
+        <nav aria-label="Percorso" class="min-w-0">
+            <ol class="flex min-w-0 items-center gap-2">
+                <li class="hidden items-center gap-2 text-muted sm:flex">
+                    <span>Area studio</span>
+                    <x-ui.icon name="chevron-right" :size="15" class="shrink-0 text-muted" />
+                </li>
+                <li class="min-w-0">
+                    <a
+                        href="{{ $breadcrumb['url'] }}"
+                        @if ($detailLabel === null) aria-current="page" @endif
+                        class="flex min-h-11 min-w-0 items-center rounded-lg font-bold hover:text-brand"
+                    >
+                        <span class="truncate">{{ $breadcrumb['title'] }}</span>
+                    </a>
+                </li>
+                @if ($detailLabel !== null)
+                    <li class="hidden min-w-0 items-center gap-2 md:flex">
+                        <x-ui.icon name="chevron-right" :size="15" class="shrink-0 text-muted" />
+                        <span title="{{ $detailLabel }}" aria-current="page" class="max-w-52 truncate text-muted">{{ $detailLabel }}</span>
+                    </li>
+                @endif
+            </ol>
+        </nav>
     </div>
 
-    <div class="flex shrink-0 items-center gap-1 sm:gap-3">
+    <div class="flex shrink-0 items-center gap-1 sm:gap-2.5">
+        <button
+            type="button"
+            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-[#eeeff8] hover:text-brand"
+            :aria-label="$store.recapp.darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro di studio'"
+            :aria-pressed="$store.recapp.darkMode.toString()"
+            :title="$store.recapp.darkMode ? 'Tema chiaro' : 'Tema scuro di studio'"
+            x-on:click="$store.recapp.toggleDarkMode()"
+        >
+            <span x-show="$store.recapp.darkMode" x-cloak><x-ui.icon name="sun" :size="19" /></span>
+            <span x-show="!$store.recapp.darkMode"><x-ui.icon name="moon" :size="19" /></span>
+        </button>
+
         @auth
             <a
                 href="{{ route('materials.index') }}"
                 aria-label="Cerca materiali didattici"
-                class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-[#eeeff8] hover:text-brand sm:flex sm:min-w-52 sm:justify-start sm:gap-2.5 sm:border sm:border-line sm:bg-surface sm:px-3 xl:min-w-60"
+                class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-[#eeeff8] hover:text-brand sm:flex sm:min-w-48 sm:justify-start sm:gap-2.5 sm:border sm:border-input-border sm:bg-surface sm:px-3 xl:min-w-56"
             >
                 <x-ui.icon name="search" :size="18" />
                 <span class="hidden sm:inline">Cerca materiali…</span>

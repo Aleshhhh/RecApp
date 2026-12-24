@@ -26,11 +26,18 @@
             <x-recapp.sidebar />
         </aside>
 
-        <x-ui.modal title="Navigazione" open-expr="$store.recapp.mobileOpen" close-expr="$store.recapp.mobileOpen = false">
-            <aside class="flex flex-col" aria-label="Navigazione mobile">
+        <dialog
+            x-data
+            x-effect="if ($store.recapp.mobileOpen) { if (!$el.open) $el.showModal(); } else { if ($el.open) $el.close(); }"
+            x-on:cancel.prevent="$store.recapp.mobileOpen = false"
+            x-on:click="if ($event.target === $el) { $store.recapp.mobileOpen = false; }"
+            aria-label="Navigazione principale mobile"
+            class="m-0 h-dvh max-h-dvh w-[min(86vw,300px)] overflow-y-auto border-r border-line bg-white p-0 text-ink shadow-xl backdrop:bg-ink/50 lg:hidden"
+        >
+            <aside class="flex min-h-full flex-col" aria-label="Navigazione mobile">
                 <x-recapp.sidebar :mobile="true" />
             </aside>
-        </x-ui.modal>
+        </dialog>
 
         <div class="min-w-0 flex flex-col">
             <x-recapp.topbar />
