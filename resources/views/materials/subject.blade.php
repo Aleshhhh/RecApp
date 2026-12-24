@@ -111,15 +111,44 @@
                 <section class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-display text-xl font-extrabold">Materiali del corso</h2>
-                        <x-ui.button variant="secondary" :href="route('materials.index')">
-                            Tutti i materiali
+                        <x-ui.button variant="primary" :href="route('materials.index', ['course' => $course->id])">
+                            Carica o filtra avanzato
                         </x-ui.button>
                     </div>
 
-                    @if ($recentMaterials->isNotEmpty())
+                    <x-ui.panel class="p-4">
+                        <form method="GET" action="{{ route('materials.subject', ['course' => $course, 'tab' => 'materials']) }}" class="grid gap-3 md:grid-cols-4 md:items-end">
+                            <x-ui.label title="Titolo">
+                                <x-ui.input name="q" type="search" value="{{ $materialFilters['q'] }}" placeholder="Cerca..." />
+                            </x-ui.label>
+                            <x-ui.label title="Tipologia">
+                                <x-ui.select name="type">
+                                    <option value="">Tutte</option>
+                                    @foreach ($materialTypes as $type)
+                                        <option value="{{ $type->value }}" @selected($materialFilters['type'] === $type->value)>{{ $type->label() }}</option>
+                                    @endforeach
+                                </x-ui.select>
+                            </x-ui.label>
+                            <x-ui.label title="Anno accademico">
+                                <x-ui.select name="academic_year">
+                                    <option value="">Tutti</option>
+                                    @foreach ($academicYears as $year)
+                                        <option value="{{ $year }}" @selected($materialFilters['academic_year'] === $year)>{{ $year }}</option>
+                                    @endforeach
+                                </x-ui.select>
+                            </x-ui.label>
+                            <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
+                        </form>
+                    </x-ui.panel>
+
+                    @php
+                        $courseMaterials = $filteredMaterials ?? $recentMaterials;
+                    @endphp
+
+                    @if ($courseMaterials->isNotEmpty())
                         <div class="grid gap-3 md:grid-cols-2">
-                            @foreach ($recentMaterials as $material)
-                                <x-ui.panel class="p-4">
+                            @foreach ($courseMaterials as $material)
+                                <x-ui.panel class="flex flex-col justify-between gap-3 p-4">
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="min-w-0">
                                             <p class="text-xs font-bold text-brand">{{ $material->type->label() }} · {{ $material->academic_year }}</p>
@@ -135,11 +164,17 @@
                                             </span>
                                         @endif
                                     </div>
+                                    <div class="flex gap-2">
+                                        <x-ui.button variant="primary" :href="route('materials.download', $material)">
+                                            <x-ui.icon name="download" :size="15" />
+                                            Scarica
+                                        </x-ui.button>
+                                    </div>
                                 </x-ui.panel>
                             @endforeach
                         </div>
                     @else
-                        <x-ui.empty title="Nessun materiale caricato" description="Questo insegnamento non ha ancora materiali condivisi." />
+                        <x-ui.empty title="Nessun materiale trovato" description="Non risultano materiali corrispondenti ai filtri selezionati." />
                     @endif
                 </section>
             @elseif ($activeTab === 'plans')

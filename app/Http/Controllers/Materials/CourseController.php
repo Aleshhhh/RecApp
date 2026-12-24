@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Materials;
 
+use App\Enums\MaterialType;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\Materials\CourseCatalogService;
+use App\Services\Materials\MaterialService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +19,7 @@ final class CourseController extends Controller
 {
     public function __construct(
         private readonly CourseCatalogService $catalogService,
+        private readonly MaterialService $materialService,
     ) {}
 
     public function index(Request $request): View|JsonResponse
@@ -74,6 +77,44 @@ final class CourseController extends Controller
         $activeTab = $tab ?? '';
         $details = $this->catalogService->courseDetails($user, $course);
 
+        $filteredMaterials = null;
+        $academicYears = [];
+        $materialFilters = [
+            'type' => '',
+            'academic_year' => '',
+            'q' => '',
+            'author' => '',
+            'date_from' => '',
+            'date_to' => '',
+            'sort' => 'newest',
+        ];
+
+        if ($details['can_access_content'] && $activeTab === 'materials') {
+            $rawType = $request->query('type');
+            $rawYear = $request->query('academic_year');
+            $rawQuery = $request->query('q');
+            $rawAuthor = $request->query('author');
+            $rawDateFrom = $request->query('date_from');
+            $rawDateTo = $request->query('date_to');
+            $rawSort = $request->query('sort', 'newest');
+
+            $materialFilters = [
+                'type' => is_string($rawType) ? $rawType : '',
+                'academic_year' => is_string($rawYear) ? $rawYear : '',
+                'q' => is_string($rawQuery) ? $rawQuery : '',
+                'author' => is_string($rawAuthor) ? $rawAuthor : '',
+                'date_from' => is_string($rawDateFrom) ? $rawDateFrom : '',
+                'date_to' => is_string($rawDateTo) ? $rawDateTo : '',
+                'sort' => is_string($rawSort) ? $rawSort : 'newest',
+            ];
+
+            $filteredMaterials = $this->materialService->search($user, [
+                'course_id' => $course->id,
+                ...$materialFilters,
+            ]);
+            $academicYears = $this->materialService->distinctAcademicYears($user, $course->id);
+        }
+
         if ($request->expectsJson()) {
             return response()->json([
                 'tab' => $activeTab,
@@ -81,18 +122,23 @@ final class CourseController extends Controller
                 'is_enrolled' => $details['is_enrolled'],
                 'is_elective' => $details['is_elective'],
                 'can_access_content' => $details['can_access_content'],
-                'recent_materials' => $details['recent_materials'],
+                'recent_materials' => $filteredMaterials !== null ? $filteredMaterials->items() : $details['recent_materials'],
                 'public_plans' => $details['public_plans'],
                 'recent_threads' => $details['recent_threads'],
             ]);
         }
 
         return view('materials.subject', [
+            'user' => $user,
             'course' => $details['course'],
             'isEnrolled' => $details['is_enrolled'],
             'isElective' => $details['is_elective'],
             'canAccessContent' => $details['can_access_content'],
             'recentMaterials' => $details['recent_materials'],
+            'filteredMaterials' => $filteredMaterials,
+            'materialTypes' => MaterialType::cases(),
+            'academicYears' => $academicYears,
+            'materialFilters' => $materialFilters,
             'publicPlans' => $details['public_plans'],
             'recentThreads' => $details['recent_threads'],
             'activeTab' => $activeTab,
