@@ -117,8 +117,14 @@
                         </x-ui.button>
                     </div>
 
+                    @php
+                        $hasCourseMatFilters = ($materialFilters['q'] ?? '') !== ''
+                            || ($materialFilters['type'] ?? '') !== ''
+                            || ($materialFilters['academic_year'] ?? '') !== '';
+                    @endphp
+
                     <x-ui.panel class="p-4">
-                        <form method="GET" action="{{ route('materials.subject', ['course' => $course, 'tab' => 'materials']) }}" class="grid gap-3 md:grid-cols-4 md:items-end">
+                        <form method="GET" action="{{ route('materials.subject', ['course' => $course, 'tab' => 'materials']) }}" class="grid gap-3 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end">
                             <x-ui.label title="Titolo">
                                 <x-ui.input name="q" type="search" value="{{ $materialFilters['q'] }}" placeholder="Cerca..." />
                             </x-ui.label>
@@ -138,7 +144,12 @@
                                     @endforeach
                                 </x-ui.select>
                             </x-ui.label>
-                            <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
+                            <div class="flex flex-wrap gap-2">
+                                <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
+                                @if ($hasCourseMatFilters)
+                                    <x-ui.button variant="subtle" :href="route('materials.subject', ['course' => $course, 'tab' => 'materials'])">Azzera filtri</x-ui.button>
+                                @endif
+                            </div>
                         </form>
                     </x-ui.panel>
 
@@ -256,19 +267,19 @@
                 <div class="grid gap-3 sm:grid-cols-4">
                     <x-ui.panel class="p-4">
                         <p class="text-xs font-bold uppercase text-muted">Materiali</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-brand">{{ $materialsCount }}</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-brand tabular-nums">{{ $materialsCount }}</p>
                     </x-ui.panel>
                     <x-ui.panel class="p-4">
                         <p class="text-xs font-bold uppercase text-muted">Piani</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-ink">{{ $plansCount }}</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-ink tabular-nums">{{ $plansCount }}</p>
                     </x-ui.panel>
                     <x-ui.panel class="p-4">
                         <p class="text-xs font-bold uppercase text-muted">Discussioni</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-ink">{{ $threadsCount }}</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-ink tabular-nums">{{ $threadsCount }}</p>
                     </x-ui.panel>
                     <x-ui.panel class="p-4">
                         <p class="text-xs font-bold uppercase text-muted">Iscritti</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-[#146b56]">{{ $enrollmentsCount }}</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-[#146b56] tabular-nums">{{ $enrollmentsCount }}</p>
                     </x-ui.panel>
                 </div>
 
@@ -277,7 +288,12 @@
                         <x-ui.section-title title="Materiali recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'materials'])" link="Vedi tutti" />
                         <ul class="divide-y divide-line">
                             @forelse ($recentMaterials->take(4) as $material)
-                                <li class="py-2.5 text-sm font-semibold text-ink">{{ $material->title }}</li>
+                                <li class="py-1">
+                                    <a href="{{ route('materials.download', $material) }}" class="flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-ink hover:text-brand">
+                                        <span class="truncate">{{ $material->title }}</span>
+                                        <x-ui.icon name="download" :size="15" class="shrink-0 text-muted" />
+                                    </a>
+                                </li>
                             @empty
                                 <li class="py-2.5 text-sm text-muted">Nessun materiale recente.</li>
                             @endforelse
@@ -288,8 +304,8 @@
                         <x-ui.section-title title="Discussioni recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'community'])" link="Vedi tutte" />
                         <ul class="divide-y divide-line">
                             @forelse ($recentThreads->take(4) as $thread)
-                                <li class="py-2.5">
-                                    <a href="{{ route('community.show', $thread) }}" class="text-sm font-semibold text-ink hover:text-brand">{{ $thread->title }}</a>
+                                <li class="py-1">
+                                    <a href="{{ route('community.show', $thread) }}" class="flex min-h-11 items-center text-sm font-semibold text-ink hover:text-brand">{{ $thread->title }}</a>
                                 </li>
                             @empty
                                 <li class="py-2.5 text-sm text-muted">Nessuna discussione recente.</li>
