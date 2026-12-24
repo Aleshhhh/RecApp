@@ -3,10 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Frontend\PrototypeController;
-use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn (): View => view('welcome'))->name('home');
+Route::view('/', 'welcome')->name('home');
 
 require __DIR__.'/identity.php';
 require __DIR__.'/materials.php';
