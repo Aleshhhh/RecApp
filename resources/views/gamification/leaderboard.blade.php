@@ -17,11 +17,11 @@
 
         {{-- Navigazione schede --}}
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex flex-wrap rounded-md border border-line bg-panel p-1">
+            <div class="inline-flex flex-wrap rounded-xl border border-line bg-surface p-1">
                 <a
                     href="{{ route('gamification.leaderboard') }}"
                     @if ($activeTab === 'general') aria-current="page" @endif
-                    class="inline-flex min-h-10 items-center rounded px-3.5 text-sm font-semibold transition-colors duration-150 {{ $activeTab === 'general' ? 'bg-brand text-brand-contrast' : 'text-muted hover:text-ink' }}"
+                    class="inline-flex min-h-10 items-center rounded-lg px-3.5 text-sm font-semibold transition-colors duration-150 {{ $activeTab === 'general' ? 'bg-panel text-brand shadow-2xs ring-1 ring-line' : 'text-muted hover:text-ink' }}"
                 >
                     Classifica generale
                 </a>
@@ -29,7 +29,7 @@
                     <a
                         href="{{ route('gamification.leaderboard.study-plan', $selectedPlan) }}"
                         @if ($activeTab === 'plan') aria-current="page" @endif
-                        class="inline-flex min-h-10 items-center rounded px-3.5 text-sm font-semibold transition-colors duration-150 {{ $activeTab === 'plan' ? 'bg-brand text-brand-contrast' : 'text-muted hover:text-ink' }}"
+                        class="inline-flex min-h-10 items-center rounded-lg px-3.5 text-sm font-semibold transition-colors duration-150 {{ $activeTab === 'plan' ? 'bg-panel text-brand shadow-2xs ring-1 ring-line' : 'text-muted hover:text-ink' }}"
                     >
                         Piano: {{ \Illuminate\Support\Str::limit($selectedPlan->title, 28) }}
                     </a>
@@ -47,7 +47,7 @@
                     })"
                     x-on:submit.prevent="navigate()"
                 >
-                    <div class="min-w-[220px] flex-1 sm:flex-initial">
+                    <div class="min-w-[240px] flex-1 sm:flex-initial">
                         <x-ui.select name="plan" aria-label="Seleziona piano di studio" x-model="selectedUrl">
                             <option value="">Classifica per piano di studio...</option>
                             @foreach ($accessiblePlans as $plan)
@@ -57,23 +57,23 @@
                             @endforeach
                         </x-ui.select>
                     </div>
-                    <x-ui.button type="submit" variant="secondary">Vai</x-ui.button>
+                    <x-ui.button type="submit" variant="secondary">Apri</x-ui.button>
                 </form>
             @endif
         </div>
 
         @if ($activeTab === 'plan' && $selectedPlanLeaderboard !== null)
-            <section aria-label="Classifica del piano di studio" class="space-y-3">
-                <x-ui.panel class="flex flex-wrap items-center justify-between gap-3 p-4">
+            <section aria-label="Classifica del piano di studio" class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 sm:px-5">
                     <div class="min-w-0">
                         <h2 class="font-display text-lg font-bold text-ink text-balance">{{ $selectedPlanLeaderboard['plan_title'] }}</h2>
                         <p class="mt-0.5 text-xs text-muted text-pretty">
                             <span class="font-semibold text-brand">{{ $selectedPlanLeaderboard['course_name'] }}</span>
-                            &middot; Include sia gli studenti iscritti al piano originale sia chi lo ha importato/clonato.
+                            — include gli studenti iscritti al piano originale e chi lo ha importato.
                         </p>
                     </div>
-                    <x-ui.pill tone="neutral" class="font-mono tabular-nums">{{ $selectedPlanLeaderboard['participants_count'] }} partecipanti</x-ui.pill>
-                </x-ui.panel>
+                    <x-ui.pill tone="neutral" class="tabular-nums">{{ $selectedPlanLeaderboard['participants_count'] }} partecipanti</x-ui.pill>
+                </div>
 
                 {{-- Vista mobile a schede --}}
                 <div class="grid gap-3 md:hidden">
@@ -81,17 +81,17 @@
                         @php
                             $rowCompletion = (int) round($row['completion_percentage']);
                         @endphp
-                        <article class="rounded-lg border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-brand-border bg-brand-soft/60' : 'border-line bg-panel' }}">
+                        <article class="rounded-xl border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-brand-border bg-brand-soft/60' : 'border-line bg-panel' }}">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <p class="font-display text-base font-bold text-ink">
-                                        <span class="mr-1.5 font-mono text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</span>
+                                        <span class="mr-1.5 text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</span>
                                         {{ $row['name'] }}
                                         @if ($row['user_id'] === $currentUser->id)
                                             <x-ui.pill tone="brand" class="ml-1">Tu</x-ui.pill>
                                         @endif
                                     </p>
-                                    <p class="font-mono text-xs text-muted">{{ '@' . $row['username'] }}</p>
+                                    <p class="text-xs text-muted">{{ '@' . $row['username'] }}</p>
                                 </div>
                                 <x-ui.pill :tone="$row['is_cloned_copy'] ? 'warning' : 'success'" class="shrink-0">
                                     {{ $row['is_cloned_copy'] ? 'Copia clonata' : 'Originale' }}
@@ -100,11 +100,11 @@
                             <div class="mt-3 space-y-1.5">
                                 <div class="flex items-center justify-between text-xs font-semibold tabular-nums">
                                     <span class="text-muted">Completamento</span>
-                                    <span class="font-mono text-brand">{{ $rowCompletion }}%</span>
+                                    <span class="text-brand">{{ $rowCompletion }}%</span>
                                 </div>
                                 <x-ui.progress-bar :value="$rowCompletion" :tone="$rowCompletion >= 100 ? 'success' : 'brand'" :label="'Avanzamento ' . $row['name']" />
                                 <p class="pt-1 text-xs text-muted tabular-nums">
-                                    Media quiz: <strong class="font-mono text-ink">{{ $row['average_quiz_score'] !== null ? number_format($row['average_quiz_score'], 0).'%' : '—' }}</strong>
+                                    Media quiz: <strong class="text-ink">{{ $row['average_quiz_score'] !== null ? number_format($row['average_quiz_score'], 0).'%' : '—' }}</strong>
                                 </p>
                             </div>
                         </article>
@@ -120,11 +120,11 @@
                     <table class="recapp-table w-full min-w-[620px] text-left">
                         <thead class="bg-surface">
                             <tr>
-                                <th scope="col" class="px-4 py-3">Posizione</th>
-                                <th scope="col" class="px-4 py-3">Studente</th>
-                                <th scope="col" class="px-4 py-3">Completamento</th>
-                                <th scope="col" class="px-4 py-3">Media quiz</th>
-                                <th scope="col" class="px-4 py-3">Percorso</th>
+                                <th scope="col" class="px-5 py-3.5">Posizione</th>
+                                <th scope="col" class="px-5 py-3.5">Studente</th>
+                                <th scope="col" class="px-5 py-3.5">Completamento</th>
+                                <th scope="col" class="px-5 py-3.5">Media quiz</th>
+                                <th scope="col" class="px-5 py-3.5">Percorso</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-line">
@@ -133,28 +133,28 @@
                                     $rowCompletion = (int) round($row['completion_percentage']);
                                 @endphp
                                 <tr class="{{ $row['user_id'] === $currentUser->id ? 'bg-brand-soft/60' : '' }}">
-                                    <td class="px-4 py-3 font-mono font-semibold text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</td>
-                                    <td class="px-4 py-3">
+                                    <td class="px-5 py-3.5 font-display text-sm font-bold text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</td>
+                                    <td class="px-5 py-3.5">
                                         <p class="font-semibold text-ink">
                                             {{ $row['name'] }}
                                             @if ($row['user_id'] === $currentUser->id)
                                                 <x-ui.pill tone="brand" class="ml-1">Tu</x-ui.pill>
                                             @endif
                                         </p>
-                                        <p class="font-mono text-xs text-muted">{{ '@' . $row['username'] }}</p>
+                                        <p class="text-xs text-muted">{{ '@' . $row['username'] }}</p>
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <div class="flex max-w-[180px] items-center gap-2">
+                                    <td class="px-5 py-3.5">
+                                        <div class="flex max-w-[180px] items-center gap-2.5">
                                             <div class="flex-1">
                                                 <x-ui.progress-bar :value="$rowCompletion" :tone="$rowCompletion >= 100 ? 'success' : 'brand'" :label="'Avanzamento ' . $row['name']" />
                                             </div>
-                                            <span class="min-w-10 text-right font-mono text-xs font-semibold text-brand tabular-nums">{{ $rowCompletion }}%</span>
+                                            <span class="min-w-10 text-right text-xs font-semibold text-brand tabular-nums">{{ $rowCompletion }}%</span>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-3 font-mono font-semibold text-ink tabular-nums">
+                                    <td class="px-5 py-3.5 font-semibold text-ink tabular-nums">
                                         {{ $row['average_quiz_score'] !== null ? number_format($row['average_quiz_score'], 0).'%' : '—' }}
                                     </td>
-                                    <td class="px-4 py-3">
+                                    <td class="px-5 py-3.5">
                                         <x-ui.pill :tone="$row['is_cloned_copy'] ? 'warning' : 'success'">
                                             {{ $row['is_cloned_copy'] ? 'Copia clonata' : 'Originale' }}
                                         </x-ui.pill>
@@ -162,7 +162,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-4 py-8 text-center text-sm text-muted">
+                                    <td colspan="5" class="px-5 py-8 text-center text-sm text-muted">
                                         Nessuno studente ha ancora avviato questo piano di studio.
                                     </td>
                                 </tr>
@@ -176,11 +176,11 @@
                 {{-- Vista mobile a schede --}}
                 <div class="grid gap-3 md:hidden">
                     @forelse ($generalLeaderboard as $row)
-                        <article class="rounded-lg border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-brand-border bg-brand-soft/60' : 'border-line bg-panel' }}">
+                        <article class="rounded-xl border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-brand-border bg-brand-soft/60' : 'border-line bg-panel' }}">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex min-w-0 items-center gap-2.5">
-                                    <span class="font-mono text-sm font-semibold text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</span>
-                                    <x-ui.avatar :name="$row['name']" size="size-9 text-xs" />
+                                    <span class="font-display text-sm font-bold text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</span>
+                                    <x-ui.avatar :name="$row['name']" size="size-9" />
                                     <div class="min-w-0">
                                         <p class="truncate font-semibold text-ink">
                                             {{ $row['name'] }}
@@ -188,18 +188,18 @@
                                                 <x-ui.pill tone="brand" class="ml-1">Tu</x-ui.pill>
                                             @endif
                                         </p>
-                                        <p class="truncate font-mono text-xs text-muted">{{ '@' . $row['username'] }}</p>
+                                        <p class="truncate text-xs text-muted">{{ '@' . $row['username'] }}</p>
                                     </div>
                                 </div>
-                                <x-ui.pill tone="neutral" class="shrink-0 font-mono tabular-nums">Liv. {{ $row['level'] }}</x-ui.pill>
+                                <x-ui.pill tone="neutral" class="shrink-0 tabular-nums">Liv. {{ $row['level'] }}</x-ui.pill>
                             </div>
                             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs tabular-nums">
-                                <span class="font-mono font-semibold text-ink">{{ number_format($row['total_points'], 0, ',', '.') }} pt</span>
-                                <span class="text-muted">Streak <span class="font-mono">{{ $row['current_streak'] }}g</span></span>
+                                <span class="font-semibold text-ink">{{ number_format($row['total_points'], 0, ',', '.') }} pt</span>
+                                <span class="text-muted">Streak {{ $row['current_streak'] }}g</span>
                                 <span class="flex items-center gap-1 font-medium text-muted">
                                     <span>{{ $row['badges_count'] }} badge</span>
                                     @foreach (array_slice($row['badges'], 0, 3) as $badge)
-                                        <span title="{{ $badge['name'] }}" class="inline-grid size-6 place-items-center rounded border border-brand-border bg-brand-soft text-brand">
+                                        <span title="{{ $badge['name'] }}" class="inline-grid size-6 place-items-center rounded-full bg-brand-soft text-brand">
                                             <x-ui.icon :name="$badge['icon_key']" :size="12" />
                                             <span class="sr-only">{{ $badge['name'] }}</span>
                                         </span>
@@ -219,21 +219,21 @@
                     <table class="recapp-table w-full min-w-[680px] text-left">
                         <thead class="bg-surface">
                             <tr>
-                                <th scope="col" class="px-4 py-3">Posizione</th>
-                                <th scope="col" class="px-4 py-3">Studente</th>
-                                <th scope="col" class="px-4 py-3">Punti</th>
-                                <th scope="col" class="px-4 py-3">Badge</th>
-                                <th scope="col" class="px-4 py-3">Streak</th>
-                                <th scope="col" class="px-4 py-3">Livello</th>
+                                <th scope="col" class="px-5 py-3.5">Posizione</th>
+                                <th scope="col" class="px-5 py-3.5">Studente</th>
+                                <th scope="col" class="px-5 py-3.5">Punti</th>
+                                <th scope="col" class="px-5 py-3.5">Badge</th>
+                                <th scope="col" class="px-5 py-3.5">Streak</th>
+                                <th scope="col" class="px-5 py-3.5">Livello</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-line">
                             @forelse ($generalLeaderboard as $row)
                                 <tr class="{{ $row['user_id'] === $currentUser->id ? 'bg-brand-soft/60' : '' }}">
-                                    <td class="px-4 py-3 font-mono font-semibold text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</td>
-                                    <td class="px-4 py-3">
-                                        <div class="flex items-center gap-2.5">
-                                            <x-ui.avatar :name="$row['name']" size="size-9 text-xs" />
+                                    <td class="px-5 py-3.5 font-display text-sm font-bold text-brand tabular-nums">#{{ str_pad((string) $row['rank'], 2, '0', STR_PAD_LEFT) }}</td>
+                                    <td class="px-5 py-3.5">
+                                        <div class="flex items-center gap-3">
+                                            <x-ui.avatar :name="$row['name']" size="size-9" />
                                             <div>
                                                 <p class="font-semibold text-ink">
                                                     {{ $row['name'] }}
@@ -241,34 +241,34 @@
                                                         <x-ui.pill tone="brand" class="ml-1">Tu</x-ui.pill>
                                                     @endif
                                                 </p>
-                                                <p class="font-mono text-xs text-muted">{{ '@' . $row['username'] }}</p>
+                                                <p class="text-xs text-muted">{{ '@' . $row['username'] }}</p>
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-3 font-mono font-semibold text-ink tabular-nums">
+                                    <td class="px-5 py-3.5 font-semibold text-ink tabular-nums">
                                         {{ number_format($row['total_points'], 0, ',', '.') }}
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <div class="flex flex-wrap items-center gap-1 tabular-nums">
-                                            <span class="mr-1 font-mono font-semibold text-ink">{{ $row['badges_count'] }}</span>
+                                    <td class="px-5 py-3.5">
+                                        <div class="flex flex-wrap items-center gap-1.5 tabular-nums">
+                                            <span class="mr-1 font-semibold text-ink">{{ $row['badges_count'] }}</span>
                                             @foreach (array_slice($row['badges'], 0, 4) as $badge)
-                                                <span title="{{ $badge['name'] }}" class="inline-grid size-7 place-items-center rounded border border-brand-border bg-brand-soft text-brand">
+                                                <span title="{{ $badge['name'] }}" class="inline-grid size-7 place-items-center rounded-full bg-brand-soft text-brand">
                                                     <x-ui.icon :name="$badge['icon_key']" :size="13" />
                                                     <span class="sr-only">{{ $badge['name'] }}</span>
                                                 </span>
                                             @endforeach
                                         </div>
                                     </td>
-                                    <td class="px-4 py-3 text-sm text-muted tabular-nums">
-                                        <span class="font-mono">{{ $row['current_streak'] }}g</span>
+                                    <td class="px-5 py-3.5 text-sm text-muted tabular-nums">
+                                        {{ $row['current_streak'] }}g
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <x-ui.pill tone="neutral" class="font-mono tabular-nums">Liv. {{ $row['level'] }}</x-ui.pill>
+                                    <td class="px-5 py-3.5">
+                                        <x-ui.pill tone="neutral" class="tabular-nums">Liv. {{ $row['level'] }}</x-ui.pill>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-4 py-8 text-center text-sm text-muted">
+                                    <td colspan="6" class="px-5 py-8 text-center text-sm text-muted">
                                         Nessuno studente attivo presente in classifica.
                                     </td>
                                 </tr>

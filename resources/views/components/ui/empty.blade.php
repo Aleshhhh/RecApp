@@ -11,9 +11,9 @@
         : 'font-display text-base font-bold text-ink';
 @endphp
 
-<div {{ $attributes->merge(['class' => 'grid justify-items-center gap-2 rounded-lg border border-line bg-panel p-8 text-center']) }}>
-    <span class="grid size-10 place-items-center rounded-md border border-brand-border bg-brand-soft text-brand">
-        <x-ui.icon name="file-text" :size="18" />
+<div {{ $attributes->merge(['class' => 'grid justify-items-center gap-2.5 rounded-xl border border-dashed border-line-strong bg-surface p-10 text-center']) }}>
+    <span class="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
+        <x-ui.icon name="file-text" :size="20" />
     </span>
     <{{ $tag }} class="{{ $headingClass }}">{{ $title }}</{{ $tag }}>
     <p class="max-w-md text-sm text-muted text-pretty">{{ $description }}</p>

@@ -13,16 +13,16 @@
 
     @stack('styles')
 </head>
-<body class="min-h-dvh bg-surface font-sans text-sm text-ink antialiased" x-data>
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-contrast focus:shadow-lg">
+<body class="min-h-dvh bg-canvas font-sans text-sm text-ink antialiased" x-data>
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-contrast focus:shadow-lg">
         Salta al contenuto principale
     </a>
 
     <div
         class="min-h-dvh lg:grid"
-        :class="$store.recapp.compact ? 'lg:grid-cols-[72px_minmax(0,1fr)]' : 'lg:grid-cols-[248px_minmax(0,1fr)]'"
+        :class="$store.recapp.compact ? 'lg:grid-cols-[72px_minmax(0,1fr)]' : 'lg:grid-cols-[244px_minmax(0,1fr)]'"
     >
-        <aside class="sticky top-0 hidden h-dvh flex-col border-r border-rail-line bg-rail text-rail-ink lg:flex" aria-label="Navigazione principale">
+        <aside class="sticky top-0 hidden h-dvh flex-col bg-rail text-rail-ink lg:flex" aria-label="Navigazione principale">
             <x-recapp.sidebar />
         </aside>
 
@@ -32,17 +32,17 @@
             x-on:cancel.prevent="$store.recapp.mobileOpen = false"
             x-on:click="if ($event.target === $el) { $store.recapp.mobileOpen = false; }"
             aria-label="Navigazione principale mobile"
-            class="m-0 h-dvh max-h-dvh w-[min(86vw,296px)] overflow-y-auto border-r border-rail-line bg-rail p-0 text-rail-ink shadow-2xl backdrop:bg-ink/55 lg:hidden"
+            class="m-0 h-dvh max-h-dvh w-[min(86vw,296px)] overflow-y-auto border-r border-rail-line bg-rail p-0 text-rail-ink shadow-2xl backdrop:bg-ink/45 backdrop:backdrop-blur-[2px] lg:hidden"
         >
             <aside class="flex min-h-full flex-col" aria-label="Navigazione mobile">
                 <x-recapp.sidebar :mobile="true" />
             </aside>
         </dialog>
 
-        <div class="flex min-w-0 flex-col">
+        <div class="flex min-w-0 flex-col bg-panel lg:my-2.5 lg:mr-2.5 lg:rounded-2xl lg:border lg:border-line lg:recapp-sheet-shadow">
             <x-recapp.topbar />
 
-            <main id="main-content" class="mx-auto w-full max-w-[1480px] flex-1 px-4 py-6 sm:px-7 lg:px-9 lg:py-7">
+            <main id="main-content" class="recapp-enter mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-7 lg:px-10 lg:py-8">
                 @include('layouts.partials.flash')
 
                 @yield('content')
