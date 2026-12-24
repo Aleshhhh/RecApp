@@ -29,10 +29,10 @@
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0 flex-1">
                     <h1 class="font-display text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl">{{ $course->name }}</h1>
-                    <div class="mt-2.5 flex flex-wrap items-center gap-2">
-                        <x-ui.pill tone="info" class="font-mono">{{ $course->code }}</x-ui.pill>
-                        <span class="text-xs text-muted tabular-nums">
-                            {{ $course->degreeProgram->name ?? 'Politecnico di Bari' }} &middot; <span class="font-mono">{{ $course->year_of_study }}°</span> anno &middot; <span class="font-mono">{{ $course->semester }}°</span> semestre &middot; <span class="font-mono">{{ $course->credits }} CFU</span>
+                    <div class="mt-2.5 flex flex-wrap items-center gap-2.5 text-xs">
+                        <x-ui.pill tone="info">{{ $course->code }}</x-ui.pill>
+                        <span class="font-medium text-muted tabular-nums">
+                            {{ $course->degreeProgram->name ?? 'Politecnico di Bari' }}, {{ $course->year_of_study }}° anno, {{ $course->semester }}° semestre, {{ $course->credits }} CFU
                         </span>
                         @if ($isElective)
                             <x-ui.pill tone="warning">Esame a scelta</x-ui.pill>

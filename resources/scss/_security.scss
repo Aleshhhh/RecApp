@@ -10,6 +10,6 @@
 }
 
 [data-safe-input][aria-invalid='true'] {
-    border-color: var(--color-danger, #ad1f29);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-danger, #ad1f29) 18%, transparent);
+    border-color: var(--color-danger, #c81e1e);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger, #c81e1e) 16%, transparent);
 }

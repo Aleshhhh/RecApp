@@ -23,12 +23,12 @@
     };
 @endphp
 
-<header class="sticky top-0 z-20 flex h-[60px] items-center justify-between gap-2 border-b border-line bg-panel px-3 sm:px-7 lg:px-9">
+<header class="sticky top-0 z-20 flex h-[60px] items-center justify-between gap-2 border-b border-line bg-panel/95 px-4 backdrop-blur-sm sm:px-7 lg:rounded-t-2xl lg:px-9">
     <div class="flex min-w-0 items-center gap-2 sm:gap-2.5">
         <button
             type="button"
             aria-label="Apri menu"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink lg:hidden"
+            class="inline-grid min-h-11 min-w-11 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink lg:hidden"
             x-on:click="$store.recapp.mobileOpen = true"
         >
             <x-ui.icon name="menu" :size="20" />
@@ -36,7 +36,7 @@
 
         <button
             type="button"
-            class="hidden min-h-11 min-w-11 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink lg:inline-grid"
+            class="hidden min-h-10 min-w-10 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink lg:inline-grid"
             :aria-label="$store.recapp.compact ? 'Espandi barra laterale' : 'Comprimi barra laterale'"
             x-on:click="$store.recapp.toggleCompact()"
         >
@@ -48,20 +48,20 @@
             <ol class="flex min-w-0 items-center gap-1.5 text-sm">
                 <li class="hidden items-center gap-1.5 text-muted sm:flex">
                     <span>Politecnico di Bari</span>
-                    <x-ui.icon name="chevron-right" :size="14" class="shrink-0 text-muted" />
+                    <x-ui.icon name="chevron-right" :size="14" class="shrink-0 text-muted/70" />
                 </li>
                 <li class="min-w-0">
                     <a
                         href="{{ $breadcrumb['url'] }}"
                         @if ($detailLabel === null) aria-current="page" @endif
-                        class="flex min-h-9 min-w-0 items-center rounded-md font-semibold text-ink hover:text-brand"
+                        class="flex min-h-9 min-w-0 items-center rounded-lg font-semibold text-ink hover:text-brand"
                     >
                         <span class="truncate">{{ $breadcrumb['title'] }}</span>
                     </a>
                 </li>
                 @if ($detailLabel !== null)
                     <li class="hidden min-w-0 items-center gap-1.5 md:flex">
-                        <x-ui.icon name="chevron-right" :size="14" class="shrink-0 text-muted" />
+                        <x-ui.icon name="chevron-right" :size="14" class="shrink-0 text-muted/70" />
                         <span title="{{ $detailLabel }}" aria-current="page" class="max-w-52 truncate text-muted">{{ $detailLabel }}</span>
                     </li>
                 @endif
@@ -69,10 +69,10 @@
         </nav>
     </div>
 
-    <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+    <div class="flex shrink-0 items-center gap-2">
         <button
             type="button"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink"
+            class="inline-grid min-h-10 min-w-10 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink"
             :aria-label="$store.recapp.darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro di studio'"
             :aria-pressed="$store.recapp.darkMode.toString()"
             :title="$store.recapp.darkMode ? 'Tema chiaro' : 'Tema scuro di studio'"
@@ -86,13 +86,13 @@
             <a
                 href="{{ route('materials.index') }}"
                 aria-label="Cerca materiali didattici"
-                class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink sm:flex sm:min-h-9 sm:min-w-48 sm:justify-start sm:gap-2 sm:border sm:border-line-strong sm:bg-surface sm:px-3 xl:min-w-56"
+                class="inline-grid min-h-10 min-w-10 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-subtle hover:text-ink sm:flex sm:min-h-9 sm:min-w-48 sm:justify-start sm:gap-2 sm:rounded-full sm:border sm:border-line sm:bg-surface sm:px-3.5 xl:min-w-56"
             >
-                <x-ui.icon name="search" :size="16" />
+                <x-ui.icon name="search" :size="15" />
                 <span class="hidden text-xs font-medium sm:inline">Cerca materiali…</span>
             </a>
 
-            <a href="{{ route('identity.profile') }}" aria-label="Profilo studente" class="grid size-11 place-items-center rounded-md">
+            <a href="{{ route('identity.profile') }}" aria-label="Profilo studente" class="grid size-10 place-items-center rounded-full transition-opacity hover:opacity-90">
                 <x-ui.avatar :name="auth()->user()?->name" size="size-8" />
             </a>
         @endauth

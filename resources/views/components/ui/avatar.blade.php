@@ -6,7 +6,7 @@
 
 @php
     $toneClass = $tone === 'rail'
-        ? 'border-rail-line bg-rail-active text-rail-ink'
+        ? 'border-line bg-panel text-brand shadow-2xs'
         : 'border-brand-border bg-brand-soft text-brand';
 @endphp
 
@@ -19,11 +19,11 @@
     @endphp
     <span
         aria-label="{{ trim($name) }}"
-        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-md border text-sm font-semibold {$toneClass}"]) }}
+        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border text-xs font-bold tracking-tight {$toneClass}"]) }}
     >{{ $initials }}</span>
 @else
     <span
-        aria-label="Studente RECAPP"
-        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-md border text-sm font-semibold {$toneClass}"]) }}
+        aria-label="Studente RecApp"
+        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border text-xs font-bold {$toneClass}"]) }}
     >R</span>
 @endif

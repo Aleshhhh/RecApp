@@ -67,7 +67,7 @@
                         <x-ui.select name="course_id" required>
                             @foreach ($courses as $course)
                                 <option value="{{ $course->id }}" @selected((int) old('course_id', $filters['course']) === $course->id)>
-                                    {{ $course->code }} · {{ $course->name }}
+                                    {{ $course->code }} — {{ $course->name }}
                                 </option>
                             @endforeach
                         </x-ui.select>
@@ -106,7 +106,7 @@
                         <x-ui.label title="File (PDF, DOCX, PPTX, PNG, JPG)">
                             <x-ui.input :safe="false" type="file" name="file" required accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                             <span class="text-xs font-normal text-muted">
-                                Dimensione massima: {{ $maxUploadMb }} MB &middot; Quota giornaliera: fino a {{ $dailyQuota }} caricamenti al giorno.
+                                Dimensione massima {{ $maxUploadMb }} MB, fino a {{ $dailyQuota }} caricamenti al giorno.
                             </span>
                             <x-ui.field-error name="file" />
                         </x-ui.label>
@@ -121,7 +121,7 @@
         @endif
 
         {{-- Filtri combinati con progressive disclosure --}}
-        <x-ui.panel class="p-4 sm:p-5">
+        <div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
             <form method="GET" action="{{ route('materials.index') }}" class="grid gap-4">
                 <div class="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_auto] md:items-end">
                     <x-ui.label title="Titolo o parola chiave">
@@ -133,7 +133,7 @@
                             <option value="">Tutti i tuoi corsi</option>
                             @foreach ($courses as $course)
                                 <option value="{{ $course->id }}" @selected($filters['course'] === $course->id)>
-                                    {{ $course->code }} · {{ $course->name }}
+                                    {{ $course->code }} — {{ $course->name }}
                                 </option>
                             @endforeach
                         </x-ui.select>
@@ -203,45 +203,45 @@
                     </x-ui.label>
 
                     <div class="md:col-span-2 lg:col-span-5">
-                        <label class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
+                        <label class="inline-flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
                             <input type="checkbox" name="mine" value="1" @checked($filters['mine']) class="size-4 rounded border-input-border accent-brand">
                             <span>Mostra solo i miei caricamenti</span>
                         </label>
                     </div>
                 </div>
             </form>
-        </x-ui.panel>
+        </div>
 
         {{-- Risultati --}}
         <section aria-label="Elenco materiali didattici">
             @if ($materials->isNotEmpty())
-                <div class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel">
+                <div class="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
                     @foreach ($materials as $material)
                         @php
                             $storedFile = $material->storedFile;
                             $sizeKb = $storedFile !== null ? round($storedFile->size_bytes / 1024, 1) : 0;
                             $sizeLabel = $sizeKb >= 1024 ? number_format($sizeKb / 1024, 2, ',', '.').' MB' : number_format($sizeKb, 1, ',', '.').' KB';
                         @endphp
-                        <article class="flex flex-wrap items-start justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-surface/60">
+                        <article class="flex flex-wrap items-start justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-surface/70">
                             <div class="min-w-0 flex-1">
                                 <h2 class="font-display text-base font-bold text-ink">{{ $material->title }}</h2>
-                                <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                                    <x-ui.pill tone="info" class="font-mono">{{ $material->course->code ?? 'Corso' }}</x-ui.pill>
+                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                                    <x-ui.pill tone="info">{{ $material->course->code ?? 'Corso' }}</x-ui.pill>
                                     <span class="text-xs font-medium text-muted">{{ $material->course->name ?? 'Insegnamento' }}</span>
-                                    <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
+                                    <x-ui.pill tone="neutral">{{ $material->type->label() }} {{ $material->academic_year }}</x-ui.pill>
                                     @if ($storedFile !== null)
-                                        <x-ui.pill tone="neutral" class="font-mono tabular-nums">{{ $storedFile->format->label() }} &middot; {{ $sizeLabel }}</x-ui.pill>
+                                        <x-ui.pill tone="neutral" class="tabular-nums">{{ $storedFile->format->label() }} ({{ $sizeLabel }})</x-ui.pill>
                                     @endif
                                 </div>
                                 @if ($material->description)
-                                    <p class="mt-2 max-w-[75ch] text-sm text-pretty text-muted">{{ $material->description }}</p>
+                                    <p class="mt-2 max-w-[74ch] text-sm text-pretty text-muted">{{ $material->description }}</p>
                                 @endif
 
-                                <p class="mt-2 text-xs text-muted tabular-nums">
-                                    Caricato da <strong class="font-semibold text-ink">{{ $material->author->name ?? 'Utente eliminato' }}</strong>
-                                    &middot; <span class="font-mono">{{ $material->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span>
-                                    &middot; <span class="font-mono">{{ $material->download_count }}</span> download
-                                </p>
+                                <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
+                                    <span>Caricato da <strong class="font-semibold text-ink">{{ $material->author->name ?? 'Utente eliminato' }}</strong></span>
+                                    <span>{{ $material->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span>
+                                    <span>{{ $material->download_count }} download</span>
+                                </div>
                             </div>
 
                             <div class="flex shrink-0 flex-wrap gap-2">

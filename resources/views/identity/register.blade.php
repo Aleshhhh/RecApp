@@ -41,8 +41,8 @@
                     x-bind:disabled="i > furthest"
                     :aria-current="i === step ? 'step' : undefined"
                     :class="i === step
-                        ? 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-brand px-3 py-2 text-xs font-semibold text-brand-contrast transition-colors duration-150 hover:bg-brand-hover disabled:opacity-60 sm:text-sm'
-                        : 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-panel px-3 py-2 text-xs font-semibold text-ink transition-colors duration-150 hover:border-brand hover:text-brand disabled:opacity-60 sm:text-sm'"
+                        ? 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-brand-contrast shadow-2xs transition-colors duration-150 hover:bg-brand-hover disabled:opacity-60 sm:text-sm'
+                        : 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-panel px-3 py-2 text-xs font-semibold text-ink transition-colors duration-150 hover:border-brand/50 hover:text-brand disabled:opacity-60 sm:text-sm'"
                     x-on:click="step = i; error = ''"
                     x-text="`${i + 1}. ${label}`"
                 ></button>

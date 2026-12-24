@@ -13,29 +13,26 @@
             description="Gestione dei parametri dinamici di sistema, registro eventi e monitoraggio degli accessi."
         />
 
-        <section
-            aria-label="Indicatori di sistema"
-            class="grid grid-cols-2 divide-x divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel lg:grid-cols-5 lg:divide-y-0"
-        >
-            <div class="px-5 py-4">
+        <section aria-label="Indicatori di sistema" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
+            <div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
                 <p class="text-xs font-medium text-muted">Utenti totali</p>
-                <p class="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">{{ $stats['total_users'] }}</p>
+                <p class="mt-2 font-display text-2xl font-bold text-ink tabular-nums">{{ $stats['total_users'] }}</p>
             </div>
-            <div class="px-5 py-4">
+            <div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
                 <p class="text-xs font-medium text-muted">Studenti attivi</p>
-                <p class="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">{{ $stats['active_students'] }}</p>
+                <p class="mt-2 font-display text-2xl font-bold text-ink tabular-nums">{{ $stats['active_students'] }}</p>
             </div>
-            <div class="px-5 py-4">
+            <div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
                 <p class="text-xs font-medium text-muted">Parametri sistema</p>
-                <p class="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">{{ $stats['total_parameters'] }}</p>
+                <p class="mt-2 font-display text-2xl font-bold text-ink tabular-nums">{{ $stats['total_parameters'] }}</p>
             </div>
-            <div class="px-5 py-4">
+            <div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
                 <p class="text-xs font-medium text-muted">Eventi registrati</p>
-                <p class="mt-1 font-mono text-2xl font-semibold text-ink tabular-nums">{{ $stats['total_event_logs'] }}</p>
+                <p class="mt-2 font-display text-2xl font-bold text-ink tabular-nums">{{ $stats['total_event_logs'] }}</p>
             </div>
-            <div class="col-span-2 px-5 py-4 lg:col-span-1 {{ $stats['denied_accesses_24h'] > 0 ? 'bg-danger-soft/40' : '' }}">
+            <div class="col-span-2 rounded-xl border p-4 sm:p-5 lg:col-span-1 {{ $stats['denied_accesses_24h'] > 0 ? 'border-danger-border bg-danger-soft/50' : 'border-line bg-surface' }}">
                 <p class="text-xs font-medium {{ $stats['denied_accesses_24h'] > 0 ? 'text-danger' : 'text-muted' }}">Accessi negati (24h)</p>
-                <p class="mt-1 font-mono text-2xl font-semibold tabular-nums {{ $stats['denied_accesses_24h'] > 0 ? 'text-danger' : 'text-ink' }}">{{ $stats['denied_accesses_24h'] }}</p>
+                <p class="mt-2 font-display text-2xl font-bold tabular-nums {{ $stats['denied_accesses_24h'] > 0 ? 'text-danger' : 'text-ink' }}">{{ $stats['denied_accesses_24h'] }}</p>
             </div>
         </section>
 
