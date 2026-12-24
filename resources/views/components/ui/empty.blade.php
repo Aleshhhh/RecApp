@@ -6,16 +6,16 @@
 
 @php
     $tag = in_array($heading, ['h1', 'h2', 'h3'], true) ? $heading : 'h3';
-    $headingClass = $tag === 'h1'
-        ? 'text-xl font-semibold tracking-[-0.02em] text-ink'
-        : 'text-sm font-semibold text-ink';
+    $headingClass = $tag === 'h1' ? 'font-display text-2xl font-extrabold' : 'font-display font-extrabold';
 @endphp
 
-<div {{ $attributes->merge(['class' => 'grid justify-items-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface p-8 text-center']) }}>
-    <x-ui.icon name="file-text" :size="20" class="text-muted" />
+<div {{ $attributes->merge(['class' => 'grid justify-items-center gap-2 rounded-2xl border border-line bg-white p-8 text-center']) }}>
+    <span class="grid size-11 place-items-center rounded-xl bg-[#eeebff] text-brand">
+        <x-ui.icon name="file-text" :size="20" />
+    </span>
     <{{ $tag }} class="{{ $headingClass }}">{{ $title }}</{{ $tag }}>
-    <p class="max-w-md text-[13px] text-muted text-pretty">{{ $description }}</p>
+    <p class="text-muted">{{ $description }}</p>
     @isset($action)
-        <div class="mt-2">{{ $action }}</div>
+        <div class="mt-1">{{ $action }}</div>
     @endisset
 </div>

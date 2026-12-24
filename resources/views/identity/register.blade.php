@@ -1,7 +1,6 @@
 @extends('layouts.auth')
 
 @section('title', 'Crea il tuo account')
-@section('auth_width', 'max-w-[540px]')
 @section('auth_title', 'Crea il tuo account')
 @section('auth_description', 'Registrati con la tua email istituzionale @' . $allowedDomain . ' per accedere ai corsi del Politecnico di Bari.')
 
@@ -35,15 +34,15 @@
             matriculation_number: @js(old('matriculation_number', '')),
         }
     })">
-        <div class="mb-5 grid grid-cols-3 gap-2">
+        <div class="mb-4 grid grid-cols-3 gap-2">
             <template x-for="(label, i) in steps" :key="label">
                 <button
                     type="button"
                     x-bind:disabled="i > furthest"
                     :aria-current="i === step ? 'step' : undefined"
                     :class="i === step
-                        ? 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-brand-contrast shadow-2xs transition-colors duration-150 hover:bg-brand-hover disabled:opacity-60 sm:text-sm'
-                        : 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-panel px-3 py-2 text-xs font-semibold text-ink transition-colors duration-150 hover:border-brand/50 hover:text-brand disabled:opacity-60 sm:text-sm'"
+                        ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#3930ae] disabled:opacity-60'
+                        : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-60'"
                     x-on:click="step = i; error = ''"
                     x-text="`${i + 1}. ${label}`"
                 ></button>
@@ -125,19 +124,19 @@
             </div>
 
             <div x-show="step === 2" x-cloak>
-                <dl class="divide-y divide-line rounded-lg border border-line bg-surface">
+                <dl class="grid gap-2 rounded-xl bg-surface p-4">
                     <template x-for="[k, v] in summaryRows" :key="k">
-                        <div class="flex flex-wrap justify-between gap-2 px-4 py-2.5 text-sm">
-                            <dt class="font-semibold text-ink" x-text="k"></dt>
-                            <dd class="break-words text-muted" x-text="v"></dd>
+                        <div class="break-words">
+                            <dt class="inline font-bold" x-text="`${k}: `"></dt>
+                            <dd class="inline text-muted" x-text="v"></dd>
                         </div>
                     </template>
                 </dl>
             </div>
 
-            <p x-show="error" x-cloak role="alert" class="text-xs font-semibold text-danger" x-text="error"></p>
+            <p x-show="error" x-cloak role="alert" class="text-red-800" x-text="error"></p>
 
-            <div class="flex flex-wrap gap-2 pt-1">
+            <div class="flex flex-wrap gap-2">
                 <template x-if="step > 0">
                     <x-ui.button type="button" variant="secondary" x-on:click="error = ''; step = step - 1">
                         Indietro
@@ -150,7 +149,7 @@
             </div>
         </form>
 
-        <a href="{{ route('identity.login') }}" class="mt-3 inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-brand hover:underline">
+        <a href="{{ route('identity.login') }}" class="mt-3 inline-flex min-h-11 items-center gap-2 justify-self-start font-bold text-brand hover:underline">
             <x-ui.icon name="arrow-left" :size="16" />
             Torna al login
         </a>

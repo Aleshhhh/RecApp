@@ -1,7 +1,6 @@
 @props([
     'name' => null,
-    'size' => 'size-8',
-    'tone' => 'default',
+    'size' => 'size-9',
 ])
 
 @if (is_string($name) && trim($name) !== '')
@@ -13,11 +12,11 @@
     @endphp
     <span
         aria-label="{{ trim($name) }}"
-        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-surface-subtle text-[11px] font-semibold text-ink"]) }}
+        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#eeebff] text-sm font-bold text-[#4e3cc0]"]) }}
     >{{ $initials }}</span>
 @else
     <span
-        aria-label="Studente RecApp"
-        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-surface-subtle text-[11px] font-semibold text-ink"]) }}
+        aria-label="Studente RECAPP"
+        {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#eeebff] text-sm font-bold text-[#4e3cc0]"]) }}
     >R</span>
 @endif

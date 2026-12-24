@@ -88,7 +88,7 @@
                 </x-slot:action>
             </x-ui.empty>
         @else
-            <form method="POST" action="{{ route('study-plans.store') }}" class="grid gap-5 rounded-lg border border-line bg-panel p-5 sm:p-6">
+            <form method="POST" action="{{ route('study-plans.store') }}" class="grid gap-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
                 @csrf
                 <x-ui.honeypot />
 
@@ -113,23 +113,23 @@
                     <x-ui.field-error name="description" />
                 </x-ui.label>
 
-                <div class="flex flex-wrap gap-x-6 gap-y-2 rounded-md border border-line bg-surface px-4 py-2.5">
-                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
+                <div class="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-surface px-4 py-3">
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
                         <input type="hidden" name="spaced_retrieval_enabled" value="0">
-                        <input type="checkbox" name="spaced_retrieval_enabled" value="1" class="size-4 shrink-0 accent-brand" @checked(old('spaced_retrieval_enabled', true))>
+                        <input type="checkbox" name="spaced_retrieval_enabled" value="1" class="size-5 shrink-0 accent-brand" @checked(old('spaced_retrieval_enabled', true))>
                         <span>Attiva ripasso distribuito (Spaced Retrieval)</span>
                     </label>
 
-                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
                         <input type="hidden" name="is_public" value="0">
-                        <input type="checkbox" name="is_public" value="1" class="size-4 shrink-0 accent-brand" @checked(old('is_public', true))>
+                        <input type="checkbox" name="is_public" value="1" class="size-5 shrink-0 accent-brand" @checked(old('is_public', true))>
                         <span>Rendi pubblico e importabile dagli altri studenti del corso</span>
                     </label>
                 </div>
 
                 <div class="grid gap-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="font-display text-lg font-bold text-ink">Elementi del percorso (ordine sequenziale)</h2>
+                        <h2 class="font-display text-lg font-extrabold">Elementi del percorso (ordine sequenziale)</h2>
                         <x-ui.button type="button" variant="secondary" x-on:click="addItem()">
                             <x-ui.icon name="plus" :size="16" />
                             Aggiungi materiale
@@ -141,27 +141,27 @@
                         x-show="currentMaterials.length === 0"
                         x-cloak
                         role="status"
-                        class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-surface px-4 py-3 text-sm text-warning"
+                        class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fffaf2] px-4 py-3 text-sm text-[#8e4c13]"
                     >
                         <span>Nessun materiale PDF disponibile per questo insegnamento. Carica prima almeno un file nel catalogo.</span>
-                        <a href="{{ route('materials.index') }}" class="inline-flex min-h-10 items-center gap-1.5 font-semibold underline">
+                        <a href="{{ route('materials.index') }}" class="inline-flex min-h-11 items-center gap-1.5 font-bold underline">
                             Vai ai materiali
                             <x-ui.icon name="arrow-right" :size="14" />
                         </a>
                     </div>
 
-                    <div class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface/60">
+                    <div class="divide-y divide-line rounded-xl bg-surface/70 px-4">
                         <template x-for="(item, idx) in items" :key="idx">
-                            <div class="grid gap-3 p-4">
+                            <div class="grid gap-3 py-4">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <strong class="font-mono text-sm font-semibold text-brand tabular-nums" x-text="`Passaggio ${idx + 1}`"></strong>
+                                    <strong class="font-display text-base text-brand tabular-nums" x-text="`Passaggio ${idx + 1}`"></strong>
                                     <div class="flex items-center gap-1">
                                         <button
                                             type="button"
                                             x-on:click="moveItem(idx, -1)"
                                             :disabled="idx === 0"
                                             x-bind:aria-label="`Sposta su passaggio ${idx + 1}`"
-                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-muted transition-colors hover:bg-panel hover:text-brand disabled:opacity-40"
+                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-white hover:text-brand disabled:opacity-40"
                                         >
                                             <x-ui.icon name="arrow-up" :size="16" />
                                         </button>
@@ -170,7 +170,7 @@
                                             x-on:click="moveItem(idx, 1)"
                                             :disabled="idx === items.length - 1"
                                             x-bind:aria-label="`Sposta giù passaggio ${idx + 1}`"
-                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-muted transition-colors hover:bg-panel hover:text-brand disabled:opacity-40"
+                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-white hover:text-brand disabled:opacity-40"
                                         >
                                             <x-ui.icon name="arrow-down" :size="16" />
                                         </button>
@@ -178,7 +178,7 @@
                                             type="button"
                                             x-show="items.length > 1"
                                             x-on:click="removeItem(idx)"
-                                            class="inline-flex min-h-11 items-center rounded-md px-2.5 text-xs font-semibold text-danger hover:bg-danger-soft hover:underline"
+                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 hover:underline"
                                         >
                                             Rimuovi passaggio
                                         </button>
@@ -209,13 +209,13 @@
                                     </x-ui.label>
                                 </div>
 
-                                <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
-                                    <input type="checkbox" class="size-4 shrink-0 accent-brand" x-model="item.hasQuiz" x-on:change="if (item.hasQuiz && item.questions.length === 0) addQuestion(idx)">
+                                <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
+                                    <input type="checkbox" class="size-5 shrink-0 accent-brand" x-model="item.hasQuiz" x-on:change="if (item.hasQuiz && item.questions.length === 0) addQuestion(idx)">
                                     <span>Associa un quiz di verifica a questo passaggio</span>
                                 </label>
 
                                 <template x-if="item.hasQuiz">
-                                    <div class="grid gap-3 rounded-md border border-line bg-panel p-4">
+                                    <div class="grid gap-3 border-l-2 border-brand/30 pl-4">
                                         <x-ui.label title="Titolo del quiz">
                                             <x-ui.input
                                                 type="text"
@@ -231,12 +231,12 @@
                                             <template x-for="(q, qIdx) in item.questions" :key="qIdx">
                                                 <div class="grid gap-2.5 py-3">
                                                     <div class="flex items-center justify-between gap-2">
-                                                        <span class="font-mono text-xs font-semibold text-muted tabular-nums" x-text="`Domanda ${qIdx + 1}`"></span>
+                                                        <span class="text-xs font-extrabold text-muted tabular-nums" x-text="`Domanda ${qIdx + 1}`"></span>
                                                         <button
                                                             type="button"
                                                             x-show="item.questions.length > 1"
                                                             x-on:click="removeQuestion(idx, qIdx)"
-                                                            class="inline-flex min-h-11 items-center rounded-md px-2.5 text-xs font-semibold text-danger hover:bg-danger-soft hover:underline"
+                                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 hover:underline"
                                                         >
                                                             Elimina domanda
                                                         </button>
