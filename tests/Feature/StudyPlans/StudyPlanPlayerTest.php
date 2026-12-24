@@ -165,3 +165,21 @@ test('cross-plan item access returns 404', function (): void {
         ->postJson(route('study-plans.items.complete', ['studyPlan' => $planA, 'item' => $itemFromB]))
         ->assertNotFound();
 });
+
+test('study plan player renders reactive savedPage counter and rejects non-numeric slugs with 404', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+
+    $plan = StudyPlan::factory()->create(['course_id' => $course->id]);
+    StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
+
+    $this->actingAs($student)
+        ->get(route('study-plans.show', $plan))
+        ->assertOk()
+        ->assertSee('x-text="savedPage"', false);
+
+    $this->actingAs($student)
+        ->get('/plans/non-esistente')
+        ->assertNotFound();
+});

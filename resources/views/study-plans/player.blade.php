@@ -113,6 +113,8 @@
                             loadingPdf: false,
                             pdfError: '',
                             currentPage: {{ (int) ($activeState?->last_page_viewed ?? 1) ?: 1 }},
+                            savedPage: {{ (int) ($activeState?->last_page_viewed ?? 0) }},
+                            pageFeedback: '',
                             async loadPdf() {
                                 this.loadingPdf = true;
                                 this.pdfError = '';
@@ -130,7 +132,9 @@
                                 }
                             },
                             async savePage() {
-                                await fetch('{{ route('study-plans.items.page', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}', {
+                                this.pageFeedback = '';
+                                this.pdfError = '';
+                                const res = await fetch('{{ route('study-plans.items.page', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}', {
                                     method: 'POST',
                                     headers: {
                                         'Content-Type': 'application/json',
@@ -139,6 +143,14 @@
                                     },
                                     body: JSON.stringify({ page: this.currentPage })
                                 });
+                                if (!res.ok) {
+                                    this.pdfError = 'Impossibile salvare la pagina raggiunta.';
+                                    return;
+                                }
+                                const data = await res.json();
+                                this.savedPage = Number(data.last_page_viewed ?? this.currentPage);
+                                this.currentPage = this.savedPage || this.currentPage;
+                                this.pageFeedback = `Pagina ${this.savedPage} salvata`;
                             }
                         }"
                         class="grid gap-5"
@@ -147,7 +159,7 @@
                             <div>
                                 <h2 class="font-display text-xl font-extrabold">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
                                 <p class="text-xs text-muted">
-                                    Materiale: {{ $activeItem->material?->title }} &middot; Ultima pagina salvata: {{ $activeState?->last_page_viewed ?? 0 }}
+                                    Materiale: {{ $activeItem->material?->title }} &middot; Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
                                 </p>
                             </div>
                             @if ($activeState?->isCompleted())
@@ -175,6 +187,7 @@
                                     <x-ui.button type="button" variant="secondary" x-on:click="savePage()">
                                         Salva pagina
                                     </x-ui.button>
+                                    <span x-show="pageFeedback" x-cloak class="text-xs font-bold text-emerald-700" x-text="pageFeedback"></span>
                                 </div>
                             </div>
 

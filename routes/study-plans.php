@@ -26,26 +26,36 @@ Route::middleware('auth')->group(static function (): void {
     Route::post('/plans/create', [StudyPlanController::class, 'store'])
         ->middleware('honeypot')
         ->name('study-plans.store');
-    Route::get('/plans/{studyPlan}', [StudyPlanPlayerController::class, 'show'])->name('study-plans.show');
+    Route::get('/plans/{studyPlan}', [StudyPlanPlayerController::class, 'show'])
+        ->whereNumber('studyPlan')
+        ->name('study-plans.show');
     Route::patch('/plans/{studyPlan}', [StudyPlanController::class, 'update'])
+        ->whereNumber('studyPlan')
         ->middleware('honeypot')
         ->name('study-plans.update');
     Route::delete('/plans/{studyPlan}', [StudyPlanController::class, 'destroy'])
+        ->whereNumber('studyPlan')
         ->name('study-plans.destroy');
     Route::post('/plans/{studyPlan}/clone', [StudyPlanController::class, 'clone'])
+        ->whereNumber('studyPlan')
         ->middleware('honeypot')
         ->name('study-plans.clone');
 
     Route::get('/plans/{studyPlan}/items/{item}/pdf-url', [StudyPlanPlayerController::class, 'pdfUrl'])
+        ->whereNumber(['studyPlan', 'item'])
         ->name('study-plans.items.pdf-url');
     Route::post('/plans/{studyPlan}/items/{item}/page', [StudyPlanPlayerController::class, 'updatePage'])
+        ->whereNumber(['studyPlan', 'item'])
         ->name('study-plans.items.page');
     Route::post('/plans/{studyPlan}/items/{item}/complete', [StudyPlanPlayerController::class, 'completeItem'])
+        ->whereNumber(['studyPlan', 'item'])
         ->name('study-plans.items.complete');
 
     Route::post('/plans/{studyPlan}/items/{item}/quiz/submit', [QuizController::class, 'submit'])
+        ->whereNumber(['studyPlan', 'item'])
         ->name('study-plans.quiz.submit');
     Route::post('/plans/{studyPlan}/questions/{question}/report', [QuizController::class, 'report'])
+        ->whereNumber(['studyPlan', 'question'])
         ->middleware('throttle:study-plans.report')
         ->name('study-plans.questions.report');
 });
