@@ -218,20 +218,7 @@ final class QuizExecutionService
 
     private function recalculateAverageQuizScore(int $progressId, int $planId, int $userId): void
     {
-        $bestScoresByQuiz = QuizAttempt::query()
-            ->selectRaw('quiz_id, MAX(score_percentage) as best_score')
-            ->where('user_id', $userId)
-            ->whereHas('quiz.studyPlanItem', static fn ($q) => $q->where('study_plan_id', $planId))
-            ->groupBy('quiz_id')
-            ->pluck('best_score')
-            ->all();
-
-        $average = null;
-
-        if ($bestScoresByQuiz !== []) {
-            $numericScores = array_map(static fn (mixed $v): float => (float) $v, $bestScoresByQuiz);
-            $average = round(array_sum($numericScores) / count($numericScores), 2);
-        }
+        $average = QuizAttempt::averageBestScoreForUser($userId, $planId, precision: 2);
 
         StudyPlanProgress::query()
             ->whereKey($progressId)

@@ -1,7 +1,3 @@
-@props([
-    'title' => 'RecApp',
-    'description' => '',
-])
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -9,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', $title) — {{ config('app.name', 'RecApp') }}</title>
+    <title>@yield('title', 'RecApp') — {{ config('app.name', 'RecApp') }}</title>
 
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/scss/app.scss', 'resources/js/app.js'])
@@ -36,7 +32,7 @@
                         Dispense, quiz e percorsi di studio per orientarti durante il semestre.
                     </p>
                 </div>
-                <div class="relative z-10 hidden text-muted lg:block">Demo locale · Politecnico di Bari</div>
+                <div class="relative z-10 hidden text-muted lg:block">Politecnico di Bari</div>
                 <svg aria-hidden="true" viewBox="0 0 300 300" class="pointer-events-none absolute -right-20 -bottom-24 hidden w-96 text-[#d9d1ff] lg:block">
                     <circle cx="150" cy="150" r="125" fill="none" stroke="currentColor" stroke-width="1" />
                     <circle cx="150" cy="150" r="100" fill="none" stroke="currentColor" stroke-width="1" />
@@ -52,12 +48,6 @@
             </div>
         </div>
     </main>
-
-    <div
-        role="status"
-        :class="$store.recapp.message ? 'fixed bottom-5 right-5 z-50 max-w-[calc(100%-2.5rem)] rounded-xl bg-ink px-5 py-4 text-white shadow-lg' : 'sr-only'"
-        x-text="$store.recapp.message"
-    ></div>
 
     @stack('scripts')
 </body>

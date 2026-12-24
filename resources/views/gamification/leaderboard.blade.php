@@ -20,6 +20,7 @@
             <div class="inline-flex rounded-xl border border-line bg-white p-1">
                 <a
                     href="{{ route('gamification.leaderboard') }}"
+                    @if ($activeTab === 'general') aria-current="page" @endif
                     class="rounded-lg px-4 py-2 text-sm font-bold {{ $activeTab === 'general' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                 >
                     Classifica generale
@@ -27,6 +28,7 @@
                 @if ($selectedPlan !== null)
                     <a
                         href="{{ route('gamification.leaderboard.study-plan', $selectedPlan) }}"
+                        @if ($activeTab === 'plan') aria-current="page" @endif
                         class="rounded-lg px-4 py-2 text-sm font-bold {{ $activeTab === 'plan' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         Piano: {{ \Illuminate\Support\Str::limit($selectedPlan->title, 28) }}
@@ -36,10 +38,10 @@
 
             @if ($accessiblePlans->isNotEmpty())
                 <form method="GET" action="{{ route('gamification.leaderboard') }}" class="flex items-center gap-2">
-                    <x-ui.select name="plan" aria-label="Seleziona piano di studio" onchange="if (this.value) { window.location.href = '{{ url('/leaderboard/plans') }}/' + this.value; } else { window.location.href = '{{ route('gamification.leaderboard') }}'; }">
+                    <x-ui.select name="plan" aria-label="Seleziona piano di studio" onchange="window.location.href = this.value || '{{ route('gamification.leaderboard') }}';">
                         <option value="">Classifica per piano di studio...</option>
                         @foreach ($accessiblePlans as $plan)
-                            <option value="{{ $plan->id }}" @selected($selectedPlan?->id === $plan->id)>
+                            <option value="{{ route('gamification.leaderboard.study-plan', $plan) }}" @selected($selectedPlan?->id === $plan->id)>
                                 {{ $plan->title }} ({{ $plan->course->name ?? 'Corso' }})
                             </option>
                         @endforeach
@@ -133,9 +135,7 @@
                                     <td class="px-4 py-3 font-bold text-brand">#{{ $row['rank'] }}</td>
                                     <td class="px-4 py-3">
                                         <div class="flex items-center gap-2.5">
-                                            <div class="grid size-9 shrink-0 place-items-center rounded-full bg-[#eeecff] font-display text-xs font-extrabold text-brand">
-                                                {{ strtoupper(mb_substr($row['name'], 0, 2)) }}
-                                            </div>
+                                            <x-ui.avatar :name="$row['name']" size="size-9 text-xs" />
                                             <div>
                                                 <p class="font-bold text-ink">
                                                     {{ $row['name'] }}

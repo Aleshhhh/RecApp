@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Frontend\PrototypeController;
 use App\Http\Controllers\Identity\AuthenticatedSessionController;
+use App\Http\Controllers\Identity\PasswordResetController;
 use App\Http\Controllers\Identity\ProfileController;
 use App\Http\Controllers\Identity\RegisterController;
 use Illuminate\Support\Facades\Route;
@@ -35,9 +35,11 @@ Route::post('/register', [RegisterController::class, 'store'])
     ->middleware(['guest', 'honeypot', 'throttle:identity.register'])
     ->name('identity.register.submit');
 
-Route::get('/reset-password', [PrototypeController::class, 'resetPassword'])->name('identity.reset-password');
-Route::post('/reset-password', [PrototypeController::class, 'handleDemoPost'])
-    ->middleware('honeypot')
+Route::get('/reset-password', [PasswordResetController::class, 'create'])
+    ->middleware('guest')
+    ->name('identity.reset-password');
+Route::post('/reset-password', [PasswordResetController::class, 'store'])
+    ->middleware(['guest', 'honeypot', 'throttle:identity.login'])
     ->name('identity.reset-password.submit');
 
 Route::middleware('auth')->group(static function (): void {

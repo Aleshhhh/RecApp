@@ -7,6 +7,8 @@
         'teal' => 'bg-[#dff6ef] text-[#146b56]',
         'orange' => 'bg-[#fff0db] text-[#8e4c13]',
         'pink' => 'bg-[#fde9f3] text-[#9b3967]',
+        'neutral' => 'bg-surface text-muted',
+        'danger' => 'bg-[#fdecec] text-[#a32929]',
     ];
     $toneClass = $tones[$tone] ?? $tones['violet'];
 @endphp

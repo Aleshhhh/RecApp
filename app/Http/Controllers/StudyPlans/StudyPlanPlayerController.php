@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\StudyPlans;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StudyPlans\CompleteStudyPlanItemRequest;
 use App\Http\Requests\StudyPlans\RecordPageProgressRequest;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
-use App\Models\User;
 use App\Services\StudyPlans\StudyProgressService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -26,8 +26,7 @@ final class StudyPlanPlayerController extends Controller
     {
         Gate::authorize('view', $studyPlan);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         $studyPlan->load([
             'course',
@@ -67,8 +66,7 @@ final class StudyPlanPlayerController extends Controller
     {
         Gate::authorize('view', $studyPlan);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         $url = $this->progressService->temporaryPdfUrl($user, $studyPlan, $item);
 
@@ -82,8 +80,7 @@ final class StudyPlanPlayerController extends Controller
     {
         Gate::authorize('view', $studyPlan);
 
-        /** @var User $user */
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $page = (int) $request->validated('page');
 
         $state = $this->progressService->recordPageProgress($user, $studyPlan, $item, $page);
@@ -95,13 +92,11 @@ final class StudyPlanPlayerController extends Controller
         ]);
     }
 
-    public function completeItem(Request $request, StudyPlan $studyPlan, StudyPlanItem $item): JsonResponse|RedirectResponse
+    public function completeItem(CompleteStudyPlanItemRequest $request, StudyPlan $studyPlan, StudyPlanItem $item): JsonResponse|RedirectResponse
     {
-        Gate::authorize('view', $studyPlan);
-
-        /** @var User $user */
-        $user = $request->user();
-        $reachedPage = is_numeric($request->input('page')) ? max(1, (int) $request->input('page')) : null;
+        $user = $this->authenticatedUser($request);
+        $rawPage = $request->validated('page');
+        $reachedPage = is_numeric($rawPage) ? (int) $rawPage : null;
 
         $result = $this->progressService->completeItem($user, $studyPlan, $item, $reachedPage);
 

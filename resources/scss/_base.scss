@@ -5,10 +5,6 @@ html {
     -moz-osx-font-smoothing: grayscale;
 }
 
-html:has(dialog[data-onboarding][open]) {
-    overflow: hidden;
-}
-
 body {
     background-color: $recapp-surface;
     font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Contracts\EnrollmentCheckerContract;
 use Carbon\CarbonImmutable;
 use Database\Factories\CourseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -118,5 +120,25 @@ class Course extends Model
     protected function forDegreeProgram(Builder $query, int $degreeProgramId): void
     {
         $query->where('degree_program_id', $degreeProgramId);
+    }
+
+    /**
+     * @return Collection<int, Course>
+     */
+    public static function accessibleFor(User $user, EnrollmentCheckerContract $enrollmentChecker): Collection
+    {
+        $query = self::query()->active()->orderBy('name');
+
+        if (! $user->isAdmin()) {
+            $enrolledIds = $enrollmentChecker->enrolledCourseIds($user->id);
+
+            if ($enrolledIds === []) {
+                return new Collection;
+            }
+
+            $query->whereIn('id', $enrolledIds);
+        }
+
+        return $query->get();
     }
 }

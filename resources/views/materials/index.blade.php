@@ -141,7 +141,7 @@
 
                     <div class="flex gap-2">
                         <x-ui.button type="submit" variant="primary">Applica filtri</x-ui.button>
-                        <x-ui.button variant="secondary" :href="route('materials.index')">Reset</x-ui.button>
+                        <x-ui.button variant="secondary" :href="route('materials.index')">Ripristina</x-ui.button>
                     </div>
                 </div>
             </form>
@@ -180,7 +180,7 @@
                         <p class="mt-2 text-xs text-muted">
                             Caricato da <strong>{{ $material->author->name ?? 'Utente eliminato' }}</strong>
                             &middot; {{ $material->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
-                            &middot; {{ $material->download_count }} {{ $material->download_count === 1 ? 'download' : 'download' }}
+                            &middot; {{ $material->download_count }} download
                         </p>
                     </div>
 

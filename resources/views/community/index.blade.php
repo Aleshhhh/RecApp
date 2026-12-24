@@ -44,7 +44,7 @@
                 <div class="flex gap-2">
                     <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
                     @if ($selectedCourseId !== null || $activeFilter !== 'all' || $search !== '')
-                        <x-ui.button variant="secondary" :href="route('community.index')">Reset</x-ui.button>
+                        <x-ui.button variant="secondary" :href="route('community.index')">Ripristina</x-ui.button>
                     @endif
                 </div>
             </form>

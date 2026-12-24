@@ -20,7 +20,7 @@ Route::middleware('auth')->group(static function (): void {
 
     Route::get('/threads/create', [ThreadController::class, 'create'])->name('community.create');
     Route::post('/threads/create', [ThreadController::class, 'store'])
-        ->middleware('honeypot')
+        ->middleware(['honeypot', 'throttle:materials.upload'])
         ->name('community.store');
 
     Route::get('/threads/{thread}', [ThreadController::class, 'show'])
@@ -28,7 +28,7 @@ Route::middleware('auth')->group(static function (): void {
         ->name('community.show');
     Route::post('/threads/{thread}/reply', [ThreadController::class, 'reply'])
         ->whereNumber('thread')
-        ->middleware('honeypot')
+        ->middleware(['honeypot', 'throttle:materials.upload'])
         ->name('community.reply');
 
     Route::get('/threads/{thread}/attachment', [ThreadController::class, 'threadAttachment'])

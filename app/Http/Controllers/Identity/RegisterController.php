@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Identity;
 use App\Events\UserLoggedIn;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Identity\RegisterRequest;
-use App\Models\DegreeProgram;
 use App\Services\Identity\RegistrationService;
 use DateTimeImmutable;
 use Illuminate\Contracts\View\View;
@@ -22,13 +21,8 @@ final class RegisterController extends Controller
 
     public function create(): View
     {
-        $degreePrograms = DegreeProgram::query()
-            ->active()
-            ->orderBy('name')
-            ->get(['id', 'code', 'name', 'department', 'duration_years']);
-
         return view('identity.register', [
-            'degreePrograms' => $degreePrograms,
+            'degreePrograms' => $this->registrationService->activeDegreePrograms(),
             'allowedDomain' => (string) config('recapp.allowed_student_email_domain', 'studenti.poliba.it'),
         ]);
     }

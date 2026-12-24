@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $correct_answers
  * @property float $score_percentage
  * @property bool $passed
- * @property array<string, mixed>|null $answers
+ * @property list<array<string, mixed>>|null $answers
  * @property CarbonImmutable $completed_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -83,5 +83,29 @@ class QuizAttempt extends Model
     protected function passed(Builder $query): void
     {
         $query->where('passed', true);
+    }
+
+    public static function averageBestScoreForUser(int $userId, ?int $studyPlanId = null, int $precision = 2): ?float
+    {
+        $query = self::query()
+            ->selectRaw('quiz_id, MAX(score_percentage) as best_score')
+            ->where('user_id', $userId);
+
+        if ($studyPlanId !== null) {
+            $query->whereHas('quiz.studyPlanItem', static fn (Builder $q): Builder => $q->where('study_plan_id', $studyPlanId));
+        }
+
+        $bestScoresByQuiz = $query
+            ->groupBy('quiz_id')
+            ->pluck('best_score')
+            ->all();
+
+        if ($bestScoresByQuiz === []) {
+            return null;
+        }
+
+        $numericScores = array_map(static fn (mixed $value): float => (float) $value, $bestScoresByQuiz);
+
+        return round(array_sum($numericScores) / count($numericScores), $precision);
     }
 }

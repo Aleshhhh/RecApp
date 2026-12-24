@@ -37,19 +37,7 @@ final class CommunityService
      */
     public function accessibleCourses(User $user): Collection
     {
-        $query = Course::query()->active()->orderBy('name');
-
-        if (! $user->isAdmin()) {
-            $enrolledIds = $this->enrollmentChecker->enrolledCourseIds($user->id);
-
-            if ($enrolledIds === []) {
-                return new Collection;
-            }
-
-            $query->whereIn('id', $enrolledIds);
-        }
-
-        return $query->get();
+        return Course::accessibleFor($user, $this->enrollmentChecker);
     }
 
     /**
@@ -360,6 +348,21 @@ final class CommunityService
         return $result;
     }
 
+    public function recordViewAndLoad(Thread $thread): Thread
+    {
+        $thread->increment('views_count');
+        $thread->refresh();
+        $thread->load([
+            'course',
+            'author',
+            'storedFile',
+            'replies.author',
+            'replies.storedFile',
+        ]);
+
+        return $thread;
+    }
+
     public function attachmentUrl(StoredFile $storedFile, int $expirationMinutes = 15): string
     {
         return $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes);
@@ -413,18 +416,7 @@ final class CommunityService
             return null;
         }
 
-        $storedFile = StoredFile::query()->create([
-            'uuid' => $data->uuid,
-            'uploader_id' => $uploaderId,
-            'disk' => $data->disk,
-            'storage_path' => $data->storagePath,
-            'original_name' => $data->originalName,
-            'mime_type' => $data->mimeType,
-            'format' => $data->format,
-            'size_bytes' => $data->sizeBytes,
-        ]);
-
-        return $storedFile->id;
+        return StoredFile::createFromDto($data, $uploaderId)->id;
     }
 
     /**

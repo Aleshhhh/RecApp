@@ -113,6 +113,13 @@ class User extends Authenticatable
         return $this->role === UserRole::Student;
     }
 
+    public function firstName(): string
+    {
+        $first = explode(' ', trim($this->name), 2)[0];
+
+        return $first !== '' ? $first : $this->username;
+    }
+
     /**
      * @param  Builder<User>  $query
      */

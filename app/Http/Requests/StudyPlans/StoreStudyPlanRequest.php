@@ -57,7 +57,7 @@ class StoreStudyPlanRequest extends FormRequest
             'items.*.quiz.description' => ['nullable', 'string', 'max:1000'],
             'items.*.quiz.pass_threshold_percent' => ['nullable', 'numeric', 'min:1', 'max:100'],
             'items.*.quiz.questions' => ['required_with:items.*.quiz', 'array', 'min:1', 'max:50'],
-            'items.*.quiz.questions.*.type' => ['required', 'string', Rule::in(array_column(QuestionType::cases(), 'value'))],
+            'items.*.quiz.questions.*.type' => ['required', 'string', Rule::enum(QuestionType::class)],
             'items.*.quiz.questions.*.prompt' => ['required', 'string', 'max:1000'],
             'items.*.quiz.questions.*.options' => ['nullable', 'array'],
             'items.*.quiz.questions.*.options.*' => ['string', 'max:500'],

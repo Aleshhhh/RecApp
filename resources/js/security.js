@@ -33,45 +33,6 @@ export function sanitizeText(value, { allowNewlines = false } = {}) {
     return clean;
 }
 
-export function escapeHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
-
-export function formatSafeMarkdown(text) {
-    const escaped = escapeHtml(sanitizeText(text, { allowNewlines: true }));
-    return escaped.replace(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g, (part) => {
-        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-            return `<strong>${part.slice(2, -2)}</strong>`;
-        }
-        if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-            return `<em>${part.slice(1, -1)}</em>`;
-        }
-        return part;
-    });
-}
-
-export function isSafeDataUrl(url) {
-    if (typeof url !== 'string' || url.trim() === '') {
-        return false;
-    }
-    const trimmed = url.trim();
-    if (trimmed.startsWith('/')) {
-        return true;
-    }
-    if (/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)) {
-        return true;
-    }
-    if (/^data:application\/pdf;base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)) {
-        return true;
-    }
-    return false;
-}
-
 export function getCsrfToken(form) {
     const input = form?.querySelector('input[name="_token"]');
     if (input && input.value) {
@@ -178,9 +139,6 @@ export function initClientSecurity() {
 window.RecAppSecurity = {
     hasMaliciousPayload,
     sanitizeText,
-    escapeHtml,
-    formatSafeMarkdown,
-    isSafeDataUrl,
     getCsrfToken,
     validateHoneypot,
     guardForm,

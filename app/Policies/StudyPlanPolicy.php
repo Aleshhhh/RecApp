@@ -17,11 +17,11 @@ final class StudyPlanPolicy
 
     public function view(User $user, StudyPlan $studyPlan): bool
     {
-        if ($user->isAdmin()) {
-            return true;
+        if (! $user->is_active) {
+            return false;
         }
 
-        if ($studyPlan->author_id === $user->id) {
+        if ($user->isAdmin() || $studyPlan->author_id === $user->id) {
             return true;
         }
 
@@ -31,6 +31,10 @@ final class StudyPlanPolicy
 
     public function create(User $user, Course $course): bool
     {
+        if (! $user->is_active) {
+            return false;
+        }
+
         if ($user->isAdmin()) {
             return true;
         }
@@ -40,17 +44,25 @@ final class StudyPlanPolicy
 
     public function update(User $user, StudyPlan $studyPlan): bool
     {
+        if (! $user->is_active) {
+            return false;
+        }
+
         return $user->isAdmin() || $studyPlan->author_id === $user->id;
     }
 
     public function delete(User $user, StudyPlan $studyPlan): bool
     {
+        if (! $user->is_active) {
+            return false;
+        }
+
         return $user->isAdmin() || $studyPlan->author_id === $user->id;
     }
 
     public function clone(User $user, StudyPlan $studyPlan): bool
     {
-        if (! $studyPlan->is_public || $studyPlan->author_id === $user->id) {
+        if (! $user->is_active || ! $studyPlan->is_public || $studyPlan->author_id === $user->id) {
             return false;
         }
 

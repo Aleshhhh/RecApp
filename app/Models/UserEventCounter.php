@@ -54,4 +54,17 @@ class UserEventCounter extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * @return array<string, int>
+     */
+    public static function countsForUser(int $userId): array
+    {
+        /** @var array<string, int> */
+        return self::query()
+            ->where('user_id', $userId)
+            ->pluck('count', 'event_type')
+            ->map(static fn (mixed $count): int => (int) $count)
+            ->all();
+    }
 }

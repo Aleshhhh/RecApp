@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Services\StudyPlans;
 
 use App\Enums\StudyItemStatus;
-use App\Enums\UserRole;
 use App\Models\CourseEnrollment;
 use App\Models\QuizAttempt;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanProgress;
 use App\Models\User;
+use App\Services\Gamification\LeaderboardService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -164,21 +164,9 @@ final class LearningDashboardService
             ->distinct('quiz_id')
             ->count('quiz_id');
 
-        $bestScoresByQuiz = QuizAttempt::query()
-            ->selectRaw('quiz_id, MAX(score_percentage) as best_score')
-            ->where('user_id', $user->id)
-            ->groupBy('quiz_id')
-            ->pluck('best_score')
-            ->all();
+        $overallQuizAverage = QuizAttempt::averageBestScoreForUser($user->id, precision: 1);
 
-        $overallQuizAverage = null;
-
-        if ($bestScoresByQuiz !== []) {
-            $numericScores = array_map(static fn (mixed $value): float => (float) $value, $bestScoresByQuiz);
-            $overallQuizAverage = round(array_sum($numericScores) / count($numericScores), 1);
-        }
-
-        $leaderboardRank = $this->computeLeaderboardRank($user);
+        $leaderboardRank = LeaderboardService::rankForUser($user);
 
         $completedFilesCount = 0;
         $inProgressPlans = [];
@@ -377,23 +365,6 @@ final class LearningDashboardService
             'recent_attempts' => $recentAttempts,
             'available_plans' => $availablePlans,
         ];
-    }
-
-    private function computeLeaderboardRank(User $user): int
-    {
-        $higherRanked = User::query()
-            ->where('is_active', true)
-            ->where('role', UserRole::Student->value)
-            ->where(static function ($query) use ($user): void {
-                $query->where('total_points', '>', $user->total_points)
-                    ->orWhere(static function ($tieQuery) use ($user): void {
-                        $tieQuery->where('total_points', $user->total_points)
-                            ->where('id', '<', $user->id);
-                    });
-            })
-            ->count();
-
-        return $higherRanked + 1;
     }
 
     /**

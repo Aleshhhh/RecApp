@@ -25,10 +25,11 @@
                 @endcan
 
                 @can('delete', $studyPlan)
-                    <form method="POST" action="{{ route('study-plans.destroy', $studyPlan) }}">
+                    <form method="POST" action="{{ route('study-plans.destroy', $studyPlan) }}" onsubmit="return confirm('Eliminare definitivamente questo piano di studio?');">
                         @csrf
                         @method('DELETE')
-                        <x-ui.button type="submit" variant="secondary">
+                        <x-ui.honeypot />
+                        <x-ui.button type="submit" variant="danger">
                             Elimina piano
                         </x-ui.button>
                     </form>
@@ -52,9 +53,7 @@
                     <span>Completamento</span>
                     <strong class="text-brand">{{ number_format($progress->completion_percentage, 0) }}%</strong>
                 </div>
-                <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface">
-                    <div class="h-full rounded-full bg-brand" style="width: {{ min(100, round($progress->completion_percentage)) }}%"></div>
-                </div>
+                <x-ui.progress-bar :value="(int) min(100, round($progress->completion_percentage))" />
 
                 <ol class="mt-4 grid gap-1.5">
                     @foreach ($studyPlan->items as $item)
@@ -234,13 +233,14 @@
                                                 </div>
                                             @else
                                                 <div x-data="{ showReference: false }" class="grid gap-2">
-                                                    <textarea
+                                                    <x-ui.textarea
                                                         name="answers[{{ $question->id }}][response]"
                                                         rows="3"
                                                         required
+                                                        aria-label="Risposta alla domanda {{ $question->position }}"
                                                         placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione..."
-                                                        class="w-full rounded-lg border border-line bg-white p-2.5 text-sm"
-                                                    ></textarea>
+                                                        class="rounded-lg p-2.5"
+                                                    ></x-ui.textarea>
                                                     <div class="flex flex-wrap items-center gap-3">
                                                         <button type="button" x-on:click="showReference = !showReference" class="text-xs font-bold text-brand hover:underline">
                                                             Mostra soluzione di riferimento
@@ -272,8 +272,9 @@
                                         @foreach ($activeItem->quiz->questions as $question)
                                             <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white p-2.5">
                                                 @csrf
+                                                <x-ui.honeypot />
                                                 <span class="font-bold text-ink">Domanda #{{ $question->position }}:</span>
-                                                <input type="text" name="reason" required maxlength="120" placeholder="Motivo (es. risposta errata)" class="min-h-9 flex-1 rounded-lg border border-line px-2.5 py-1 text-xs">
+                                                <x-ui.input type="text" name="reason" required maxlength="120" aria-label="Motivo segnalazione domanda {{ $question->position }}" placeholder="Motivo (es. risposta errata)" class="min-h-9 flex-1 rounded-lg py-1 text-xs" />
                                                 <x-ui.button type="submit" variant="secondary">Segnala</x-ui.button>
                                             </form>
                                         @endforeach

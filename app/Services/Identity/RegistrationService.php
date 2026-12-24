@@ -12,6 +12,7 @@ use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
 use App\Services\Materials\EnrollmentService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class RegistrationService
@@ -19,6 +20,17 @@ final class RegistrationService
     public function __construct(
         private readonly EnrollmentService $enrollmentService,
     ) {}
+
+    /**
+     * @return Collection<int, DegreeProgram>
+     */
+    public function activeDegreePrograms(): Collection
+    {
+        return DegreeProgram::query()
+            ->active()
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'department', 'duration_years']);
+    }
 
     /**
      * @param  array{

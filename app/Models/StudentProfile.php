@@ -53,4 +53,12 @@ class StudentProfile extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * @return BelongsTo<DegreeProgram, $this>
+     */
+    public function degreeProgram(): BelongsTo
+    {
+        return $this->belongsTo(DegreeProgram::class);
+    }
 }

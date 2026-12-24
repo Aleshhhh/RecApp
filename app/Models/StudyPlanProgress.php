@@ -7,6 +7,7 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Database\Factories\StudyPlanProgressFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
+#[Table('study_plan_progresses')]
 #[Fillable([
     'study_plan_id',
     'user_id',
@@ -37,8 +39,6 @@ class StudyPlanProgress extends Model
 {
     /** @use HasFactory<StudyPlanProgressFactory> */
     use HasFactory;
-
-    protected $table = 'study_plan_progresses';
 
     /**
      * @return array<string, string>
