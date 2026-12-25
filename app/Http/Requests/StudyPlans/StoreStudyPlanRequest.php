@@ -27,7 +27,7 @@ final class StoreStudyPlanRequest extends FormRequest
             return $user->is_active;
         }
 
-        $course = Course::query()->active()->find((int) $courseId);
+        $course = Course::query()->active()->with('archive')->find((int) $courseId);
 
         if ($course === null) {
             return $user->is_active;

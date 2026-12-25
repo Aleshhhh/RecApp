@@ -31,7 +31,7 @@ final class StudyPlanPolicy
 
     public function create(User $user, Course $course): bool
     {
-        if (! $user->is_active) {
+        if (! $user->is_active || $course->isArchived()) {
             return false;
         }
 
@@ -48,6 +48,12 @@ final class StudyPlanPolicy
             return false;
         }
 
+        $studyPlan->loadMissing('course.archive');
+
+        if ($studyPlan->course !== null && $studyPlan->course->isArchived()) {
+            return false;
+        }
+
         return $user->isAdmin() || $studyPlan->author_id === $user->id;
     }
 
@@ -57,12 +63,24 @@ final class StudyPlanPolicy
             return false;
         }
 
+        $studyPlan->loadMissing('course.archive');
+
+        if ($studyPlan->course !== null && $studyPlan->course->isArchived()) {
+            return false;
+        }
+
         return $user->isAdmin() || $studyPlan->author_id === $user->id;
     }
 
     public function clone(User $user, StudyPlan $studyPlan): bool
     {
         if (! $user->is_active || ! $studyPlan->is_public || $studyPlan->author_id === $user->id) {
+            return false;
+        }
+
+        $studyPlan->loadMissing('course.archive');
+
+        if ($studyPlan->course !== null && $studyPlan->course->isArchived()) {
             return false;
         }
 

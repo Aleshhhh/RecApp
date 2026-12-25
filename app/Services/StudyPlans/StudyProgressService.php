@@ -35,17 +35,49 @@ final class StudyProgressService
      *     studyPlan: StudyPlan,
      *     progress: StudyPlanProgress,
      *     statesByItem: Collection<int, StudyPlanItemState>,
-     *     activeItem: StudyPlanItem|null
+     *     activeItem: StudyPlanItem|null,
+     *     isArchived: bool
      * }
      */
     public function loadPlayerState(User $user, StudyPlan $studyPlan, ?int $requestedItemId = null): array
     {
         $studyPlan->load([
-            'course',
+            'course.archive',
             'author',
             'items.material.storedFile',
             'items.quiz.questions.questionOptions',
         ]);
+
+        $isArchived = $studyPlan->course !== null && $studyPlan->course->isArchived();
+
+        if ($isArchived) {
+            $existing = StudyPlanProgress::query()
+                ->where('study_plan_id', $studyPlan->id)
+                ->where('user_id', $user->id)
+                ->with('itemStates')
+                ->first();
+
+            $progress = $existing ?? new StudyPlanProgress([
+                'study_plan_id' => $studyPlan->id,
+                'user_id' => $user->id,
+                'completion_percentage' => 0.0,
+                'average_quiz_score' => null,
+            ]);
+            /** @var Collection<int, StudyPlanItemState> $statesByItem */
+            $statesByItem = $existing !== null
+                ? $existing->itemStates->keyBy('study_plan_item_id')
+                : new Collection;
+            $activeItem = ($requestedItemId !== null ? $studyPlan->items->firstWhere('id', $requestedItemId) : null)
+                ?? $studyPlan->items->first();
+
+            return [
+                'studyPlan' => $studyPlan,
+                'progress' => $progress,
+                'statesByItem' => $statesByItem,
+                'activeItem' => $activeItem,
+                'isArchived' => true,
+            ];
+        }
 
         $progress = $this->ensureProgress($user, $studyPlan, withStates: true);
         /** @var Collection<int, StudyPlanItemState> $statesByItem */
@@ -70,6 +102,7 @@ final class StudyProgressService
             'progress' => $progress,
             'statesByItem' => $statesByItem,
             'activeItem' => $activeItem,
+            'isArchived' => false,
         ];
     }
 
@@ -95,7 +128,15 @@ final class StudyProgressService
 
     public function temporaryPdfUrl(User $student, StudyPlan $plan, StudyPlanItem $item, int $expirationMinutes = 15): string
     {
-        $this->assertItemAccessible($student, $plan, $item);
+        $plan->loadMissing('course.archive');
+
+        if ($item->study_plan_id !== $plan->id) {
+            abort(404, 'Elemento del piano di studio non trovato.');
+        }
+
+        if ($plan->course === null || ! $plan->course->isArchived()) {
+            $this->assertItemAccessible($student, $plan, $item);
+        }
 
         $item->loadMissing('material.storedFile');
 
@@ -110,6 +151,12 @@ final class StudyProgressService
 
     public function recordPageProgress(User $student, StudyPlan $plan, StudyPlanItem $item, int $pageNumber): StudyPlanItemState
     {
+        $plan->loadMissing('course.archive');
+
+        if ($plan->course !== null && $plan->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         $state = $this->assertItemAccessible($student, $plan, $item);
 
         return DB::transaction(function () use ($state, $pageNumber): StudyPlanItemState {
@@ -143,6 +190,12 @@ final class StudyProgressService
      */
     public function completeItem(User $student, StudyPlan $plan, StudyPlanItem $item, ?int $reachedPage = null): array
     {
+        $plan->loadMissing('course.archive');
+
+        if ($plan->course !== null && $plan->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         if ($item->study_plan_id !== $plan->id) {
             abort(404, 'Elemento del piano di studio non trovato.');
         }

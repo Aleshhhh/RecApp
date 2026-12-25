@@ -36,6 +36,7 @@ final class StudyPlanService
     {
         $query = Course::query()
             ->active()
+            ->notArchived()
             ->with(['materials' => static fn ($q) => $q->orderBy('title')])
             ->orderBy('name');
 
@@ -68,6 +69,11 @@ final class StudyPlanService
     public function create(User $author, array $data): StudyPlan
     {
         $courseId = (int) $data['course_id'];
+        $course = Course::query()->with('archive')->find($courseId);
+
+        if ($course !== null && $course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
 
         return DB::transaction(function () use ($author, $courseId, $data): StudyPlan {
             $plan = StudyPlan::query()->create([

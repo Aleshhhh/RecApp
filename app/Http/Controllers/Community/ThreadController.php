@@ -81,7 +81,7 @@ final class ThreadController extends Controller
         Gate::authorize('create', Thread::class);
 
         $user = $this->authenticatedUser($request);
-        $courses = $this->communityService->accessibleCourses($user);
+        $courses = $this->communityService->writableCourses($user);
         $selectedCourseId = is_numeric($request->query('course'))
             ? (int) $request->query('course')
             : $courses->first()?->id;
@@ -158,6 +158,7 @@ final class ThreadController extends Controller
         return view('community.show', [
             'thread' => $thread,
             'currentUser' => $user,
+            'isArchived' => $thread->course !== null && $thread->course->isArchived(),
             'canClose' => Gate::allows('close', $thread),
             'canMarkCorrect' => Gate::allows('markCorrectReply', $thread),
             'canReply' => Gate::allows('reply', $thread),

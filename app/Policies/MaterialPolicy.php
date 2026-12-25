@@ -40,7 +40,7 @@ final class MaterialPolicy
 
     public function create(User $user, Course $course): bool
     {
-        if (! $user->is_active || ! $course->is_active) {
+        if (! $user->is_active || ! $course->is_active || $course->isArchived()) {
             return false;
         }
 
@@ -54,6 +54,12 @@ final class MaterialPolicy
     public function delete(User $user, Material $material): bool
     {
         if (! $user->is_active) {
+            return false;
+        }
+
+        $material->loadMissing('course.archive');
+
+        if ($material->course !== null && $material->course->isArchived()) {
             return false;
         }
 

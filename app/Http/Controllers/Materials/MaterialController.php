@@ -59,9 +59,12 @@ final class MaterialController extends Controller
             ]);
         }
 
+        $uploadableCourses = $courses->filter(static fn (Course $course): bool => ! $course->isArchived())->values();
+
         return view('materials.index', [
             'user' => $user,
             'courses' => $courses,
+            'uploadableCourses' => $uploadableCourses,
             'materials' => $materials,
             'materialTypes' => MaterialType::cases(),
             'academicYears' => $academicYears,

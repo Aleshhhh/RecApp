@@ -24,7 +24,7 @@ final class IndexCoursesRequest extends FormRequest
         return [
             'degree_program' => ['nullable', 'integer', 'min:1'],
             'q' => ['nullable', 'string', 'max:200'],
-            'scope' => ['nullable', 'string', 'in:enrolled,all'],
+            'scope' => ['nullable', 'string', 'in:enrolled,all,archived'],
         ];
     }
 }

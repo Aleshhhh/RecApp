@@ -39,6 +39,10 @@ final class ThreadPolicy
             return false;
         }
 
+        if ($course !== null && $course->isArchived()) {
+            return false;
+        }
+
         if ($user->isAdmin() || $course === null) {
             return true;
         }
@@ -48,6 +52,12 @@ final class ThreadPolicy
 
     public function reply(User $user, Thread $thread): bool
     {
+        $thread->loadMissing('course.archive');
+
+        if ($thread->course !== null && $thread->course->isArchived()) {
+            return false;
+        }
+
         return $this->view($user, $thread) && $thread->isOpen();
     }
 
@@ -57,11 +67,23 @@ final class ThreadPolicy
             return false;
         }
 
+        $thread->loadMissing('course.archive');
+
+        if ($thread->course !== null && $thread->course->isArchived()) {
+            return false;
+        }
+
         return $user->isAdmin() || $thread->author_id === $user->id;
     }
 
     public function markCorrectReply(User $user, Thread $thread): bool
     {
+        $thread->loadMissing('course.archive');
+
+        if ($thread->course !== null && $thread->course->isArchived()) {
+            return false;
+        }
+
         return $user->is_active
             && $thread->isOpen()
             && $thread->author_id === $user->id;

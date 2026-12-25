@@ -113,6 +113,12 @@
             @endif
         </x-ui.panel>
 
+        @if ($isArchived)
+            <div role="status" class="rounded-2xl border border-[#f5d2a4] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#8e4c13]">
+                Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): la discussione resta consultabile ma non sono consentite nuove risposte o modifiche.
+            </div>
+        @endif
+
         @if ($thread->isClosed())
             <div role="status" class="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted tabular-nums">
                 Questa discussione è stata chiusa
