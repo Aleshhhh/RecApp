@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             SystemParameterSeeder::class,
             BadgeSeeder::class,
             DailyMissionTemplateSeeder::class,
+            DegreeProgramCatalogSeeder::class,
         ]);
     }
 }

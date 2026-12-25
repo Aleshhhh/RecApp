@@ -81,7 +81,7 @@ final class CourseCatalogService
 
         $query = Course::query()
             ->active()
-            ->with(['degreeProgram', 'archive'])
+            ->with(['degreeProgram', 'degreePrograms', 'archive'])
             ->withCount(['materials', 'studyPlans', 'threads', 'enrollments']);
 
         if ($effectiveScope === 'enrolled') {
@@ -182,6 +182,7 @@ final class CourseCatalogService
      *     is_elective: bool,
      *     is_archived: bool,
      *     can_access_content: bool,
+     *     user_degree_program_id: int|null,
      *     recent_materials: Collection<int, Material>,
      *     public_plans: Collection<int, StudyPlan>,
      *     recent_threads: Collection<int, Thread>
@@ -189,10 +190,14 @@ final class CourseCatalogService
      */
     public function courseDetails(User $user, Course $course): array
     {
-        $course->load(['degreeProgram', 'archive.archivedBy']);
+        $course->load(['degreeProgram', 'degreePrograms', 'archive.archivedBy']);
         $course->loadCount(['materials', 'studyPlans', 'threads', 'enrollments']);
 
         $isArchived = $course->isArchived();
+        $rawProgramId = StudentProfile::query()
+            ->where('user_id', $user->id)
+            ->value('degree_program_id');
+        $userDegreeProgramId = is_numeric($rawProgramId) ? (int) $rawProgramId : null;
 
         $enrollment = CourseEnrollment::query()
             ->where('user_id', $user->id)
@@ -210,6 +215,7 @@ final class CourseCatalogService
                 'is_elective' => false,
                 'is_archived' => $isArchived,
                 'can_access_content' => false,
+                'user_degree_program_id' => $userDegreeProgramId,
                 'recent_materials' => new Collection,
                 'public_plans' => new Collection,
                 'recent_threads' => new Collection,
@@ -254,6 +260,7 @@ final class CourseCatalogService
             'is_elective' => $isElective,
             'is_archived' => $isArchived,
             'can_access_content' => true,
+            'user_degree_program_id' => $userDegreeProgramId,
             'recent_materials' => $recentMaterials,
             'public_plans' => $publicPlans,
             'recent_threads' => $recentThreads,
