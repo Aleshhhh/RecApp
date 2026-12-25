@@ -220,6 +220,8 @@ final class CourseCatalogService
         $recentMaterials = Material::query()
             ->forCourse($course->id)
             ->with(['author', 'storedFile'])
+            ->withCount('reviews')
+            ->withAvg('reviews', 'rating')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(12)

@@ -228,6 +228,14 @@ class User extends Authenticatable
         return $this->hasMany(CourseArchive::class, 'archived_by_user_id');
     }
 
+    /**
+     * @return HasMany<MaterialReview, $this>
+     */
+    public function materialReviews(): HasMany
+    {
+        return $this->hasMany(MaterialReview::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Materials\CourseController;
 use App\Http\Controllers\Materials\MaterialController;
+use App\Http\Controllers\Materials\MaterialReviewController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Degree programs, courses, elective enrollments, material uploads,
-| search filters, and authenticated Silo downloads.
+| search filters, ratings/reviews, and authenticated Silo downloads.
 |
 */
 
@@ -38,6 +39,18 @@ Route::middleware('auth')->group(static function (): void {
     Route::get('/materials/{material}/download', [MaterialController::class, 'download'])
         ->whereNumber('material')
         ->name('materials.download');
+    Route::get('/materials/{material}/reviews', [MaterialReviewController::class, 'index'])
+        ->whereNumber('material')
+        ->name('materials.reviews.index');
+    Route::post('/materials/{material}/reviews', [MaterialReviewController::class, 'store'])
+        ->whereNumber('material')
+        ->middleware(['honeypot', 'throttle:materials.review'])
+        ->name('materials.reviews.store');
+    Route::delete('/materials/{material}/reviews/{review}', [MaterialReviewController::class, 'destroy'])
+        ->whereNumber(['material', 'review'])
+        ->scopeBindings()
+        ->middleware('honeypot')
+        ->name('materials.reviews.destroy');
     Route::delete('/materials/{material}', [MaterialController::class, 'destroy'])
         ->whereNumber('material')
         ->middleware('honeypot')

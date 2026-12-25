@@ -77,6 +77,7 @@ final class MaterialController extends Controller
                 'mine' => $mine,
                 'date_from' => $filters['date_from'] ?? '',
                 'date_to' => $filters['date_to'] ?? '',
+                'min_rating' => $filters['min_rating'] ?? null,
                 'sort' => $filters['sort'],
             ],
         ]);

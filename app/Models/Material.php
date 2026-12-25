@@ -92,6 +92,14 @@ class Material extends Model
     }
 
     /**
+     * @return HasMany<MaterialReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(MaterialReview::class);
+    }
+
+    /**
      * @param  Builder<Material>  $query
      */
     #[Scope]

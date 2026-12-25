@@ -15,6 +15,7 @@
             $filters['author'] !== '',
             $filters['date_from'] !== '',
             $filters['date_to'] !== '',
+            $filters['min_rating'] !== null,
             $filters['sort'] !== 'newest',
             (bool) $filters['mine'],
         ])->filter()->count();
@@ -171,7 +172,7 @@
                     </div>
                 </div>
 
-                <div x-show="advancedOpen" x-cloak class="grid gap-3 border-t border-line pt-4 md:grid-cols-2 lg:grid-cols-5">
+                <div x-show="advancedOpen" x-cloak class="grid gap-3 border-t border-line pt-4 md:grid-cols-2 lg:grid-cols-6">
                     <x-ui.label title="Anno accademico">
                         <x-ui.select name="academic_year">
                             <option value="">Tutti gli anni</option>
@@ -195,16 +196,28 @@
                         <x-ui.input name="date_to" type="date" value="{{ $filters['date_to'] }}" />
                     </x-ui.label>
 
+                    <x-ui.label title="Valutazione minima">
+                        <x-ui.select name="min_rating">
+                            <option value="">Qualsiasi</option>
+                            @for ($score = 5; $score >= 1; $score--)
+                                <option value="{{ $score }}" @selected($filters['min_rating'] === $score)>
+                                    Almeno {{ $score }} {{ $score === 1 ? 'stella' : 'stelle' }}
+                                </option>
+                            @endfor
+                        </x-ui.select>
+                    </x-ui.label>
+
                     <x-ui.label title="Ordina per">
                         <x-ui.select name="sort">
                             <option value="newest" @selected($filters['sort'] === 'newest')>Più recenti</option>
                             <option value="oldest" @selected($filters['sort'] === 'oldest')>Meno recenti</option>
                             <option value="downloads" @selected($filters['sort'] === 'downloads')>Più scaricati</option>
+                            <option value="rating" @selected($filters['sort'] === 'rating')>Più apprezzati</option>
                             <option value="title" @selected($filters['sort'] === 'title')>Titolo (A-Z)</option>
                         </x-ui.select>
                     </x-ui.label>
 
-                    <div class="md:col-span-2 lg:col-span-5">
+                    <div class="md:col-span-2 lg:col-span-6">
                         <label class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
                             <input type="checkbox" name="mine" value="1" @checked($filters['mine']) class="size-5 rounded border-input-border text-brand">
                             <span>Mostra solo i miei caricamenti</span>
@@ -221,6 +234,8 @@
                     $storedFile = $material->storedFile;
                     $sizeKb = $storedFile !== null ? round($storedFile->size_bytes / 1024, 1) : 0;
                     $sizeLabel = $sizeKb >= 1024 ? number_format($sizeKb / 1024, 2, ',', '.').' MB' : number_format($sizeKb, 1, ',', '.').' KB';
+                    $reviewsCount = (int) ($material->getAttribute('reviews_count') ?? 0);
+                    $reviewsAvg = $material->getAttribute('reviews_avg_rating');
                 @endphp
                 <article class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-white p-5 transition hover:border-brand/50">
                     <div class="min-w-0 flex-1">
@@ -229,6 +244,11 @@
                             <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
                             @if ($storedFile !== null)
                                 <x-ui.pill tone="teal" class="tabular-nums">{{ $storedFile->format->label() }} &middot; {{ $sizeLabel }}</x-ui.pill>
+                            @endif
+                            @if ($reviewsCount > 0 && $reviewsAvg !== null)
+                                <x-ui.pill tone="orange" class="tabular-nums">★ {{ number_format((float) $reviewsAvg, 1, ',', '.') }} ({{ $reviewsCount }})</x-ui.pill>
+                            @else
+                                <x-ui.pill tone="neutral">Nessuna recensione</x-ui.pill>
                             @endif
                         </div>
 
@@ -248,6 +268,11 @@
                         <x-ui.button variant="primary" :href="route('materials.download', $material)">
                             <x-ui.icon name="download" :size="15" />
                             Scarica
+                        </x-ui.button>
+
+                        <x-ui.button variant="secondary" :href="route('materials.reviews.index', $material)">
+                            <x-ui.icon name="star" :size="15" />
+                            Recensioni
                         </x-ui.button>
 
                         @if (($user->isAdmin() || $material->author_id === $user->id) && ! ($material->course?->isArchived() ?? false))
