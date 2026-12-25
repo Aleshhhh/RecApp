@@ -240,6 +240,31 @@ class Course extends Model
     }
 
     /**
+     * @param  Builder<Course>  $query
+     */
+    #[Scope]
+    protected function forDegreeProgramYear(Builder $query, int $degreeProgramId, int $yearOfStudy, string $operator = '='): void
+    {
+        $query->forDegreeProgram($degreeProgramId)
+            ->where(static function (Builder $yearQuery) use ($degreeProgramId, $yearOfStudy, $operator): void {
+                $yearQuery->whereExists(static function (QueryBuilder $overrideQuery) use ($degreeProgramId, $yearOfStudy, $operator): void {
+                    $overrideQuery->selectRaw('1')
+                        ->from('course_program_years')
+                        ->whereColumn('course_program_years.course_id', 'courses.id')
+                        ->where('course_program_years.degree_program_id', $degreeProgramId)
+                        ->where('course_program_years.year_of_study', $operator, $yearOfStudy);
+                })->orWhere(static function (Builder $fallbackQuery) use ($degreeProgramId, $yearOfStudy, $operator): void {
+                    $fallbackQuery->whereNotExists(static function (QueryBuilder $noOverrideQuery) use ($degreeProgramId): void {
+                        $noOverrideQuery->selectRaw('1')
+                            ->from('course_program_years')
+                            ->whereColumn('course_program_years.course_id', 'courses.id')
+                            ->where('course_program_years.degree_program_id', $degreeProgramId);
+                    })->where('courses.year_of_study', $operator, $yearOfStudy);
+                });
+            });
+    }
+
+    /**
      * @return Collection<int, Course>
      */
     public static function accessibleFor(

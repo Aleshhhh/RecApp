@@ -131,8 +131,7 @@ final class RegisterRequest extends FormRequest
                     $validCount = Course::query()
                         ->active()
                         ->notArchived()
-                        ->forDegreeProgram($degreeProgramId)
-                        ->where('year_of_study', '<', $yearOfStudy)
+                        ->forDegreeProgramYear($degreeProgramId, $yearOfStudy, '<')
                         ->whereIn('id', $uniqueIds)
                         ->count();
 

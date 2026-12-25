@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             BadgeSeeder::class,
             DailyMissionTemplateSeeder::class,
             DegreeProgramCatalogSeeder::class,
+            PoliBaEngineering2026CatalogSeeder::class,
         ]);
     }
 }

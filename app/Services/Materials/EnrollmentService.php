@@ -87,11 +87,12 @@ final class EnrollmentService implements EnrollmentCheckerContract
         return DB::transaction(function () use ($user, $degreeProgram, $yearOfStudy, $previousYearCourseIds): int {
             $query = Course::query()
                 ->active()
-                ->notArchived()
-                ->forDegreeProgram($degreeProgram->id);
+                ->notArchived();
 
             if ($yearOfStudy !== null) {
-                $query->where('year_of_study', $yearOfStudy);
+                $query->forDegreeProgramYear($degreeProgram->id, $yearOfStudy);
+            } else {
+                $query->forDegreeProgram($degreeProgram->id);
             }
 
             $courseIds = array_map(
@@ -105,8 +106,7 @@ final class EnrollmentService implements EnrollmentCheckerContract
                     Course::query()
                         ->active()
                         ->notArchived()
-                        ->forDegreeProgram($degreeProgram->id)
-                        ->where('year_of_study', '<', $yearOfStudy)
+                        ->forDegreeProgramYear($degreeProgram->id, $yearOfStudy, '<')
                         ->whereIn('id', $previousYearCourseIds)
                         ->pluck('id')
                         ->all(),
