@@ -47,4 +47,4 @@
 | R2-A1 | Release 2 — Backlog | Track A (Archiviazione Corsi) | Completato | aleh | track/identity-admin | 2026-12-25 11:00:56 |
 | R2-B1 | Release 2 — Backlog | Track B (Recensioni Materiali) | Completato | aleh | track/materials | 2026-12-25 11:06:34 |
 | R2-D1 | Release 2 — Backlog | Track D (Missioni Giornaliere) | Completato | aleh | track/community-gamification | 2026-12-25 11:12:05 |
-| R2-C1 | Release 2 — Backlog | Track C (AiQuizGenerator) | In lavorazione | aleh | track/study-plans | 2026-12-25 11:18:18 |
+| R2-C1 | Release 2 — Backlog | Track C (AiQuizGenerator) | Completato | aleh | track/study-plans | 2026-12-25 11:21:48 |
