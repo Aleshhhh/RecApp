@@ -147,6 +147,7 @@ final class MaterialService
      *     author_id?: int|null,
      *     date_from?: string|null,
      *     date_to?: string|null,
+     *     min_rating?: int|null,
      *     sort?: string|null
      * }  $filters
      * @param  list<int>|null  $preResolvedCourseIds
@@ -165,7 +166,9 @@ final class MaterialService
 
         $query = Material::query()
             ->whereIn('course_id', $accessibleCourseIds)
-            ->with(['course.archive', 'author', 'storedFile']);
+            ->with(['course.archive', 'author', 'storedFile'])
+            ->withCount('reviews')
+            ->withAvg('reviews', 'rating');
 
         $rawType = $filters['type'] ?? null;
         $type = $rawType !== null ? MaterialType::tryFrom($rawType) : null;
@@ -211,12 +214,21 @@ final class MaterialService
             $query->where('created_at', '<=', CarbonImmutable::createFromFormat('Y-m-d', $dateTo)?->endOfDay());
         }
 
+        $minRating = $filters['min_rating'] ?? null;
+        if ($minRating !== null && $minRating >= 1 && $minRating <= 5) {
+            $query->whereRaw(
+                '(SELECT AVG(rating) FROM material_reviews WHERE material_reviews.material_id = materials.id) >= ?',
+                [$minRating],
+            );
+        }
+
         $sort = $filters['sort'] ?? 'newest';
 
         match ($sort) {
             'oldest' => $query->orderBy('created_at')->orderBy('id'),
             'downloads' => $query->orderByDesc('download_count')->orderByDesc('id'),
             'title' => $query->orderBy('title')->orderBy('id'),
+            'rating' => $query->orderByRaw('reviews_avg_rating DESC NULLS LAST')->orderByDesc('reviews_count')->orderByDesc('id'),
             default => $query->orderByDesc('created_at')->orderByDesc('id'),
         };
 
