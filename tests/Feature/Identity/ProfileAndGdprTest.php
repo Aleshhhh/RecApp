@@ -7,9 +7,12 @@ use App\Models\AccessLog;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\DegreeProgram;
+use App\Models\StudentAcademicYear;
 use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
+use App\Services\Identity\AcademicYearResolver;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -165,4 +168,91 @@ test('GDPR account deletion rejects wrong current password and prevents deleting
         ->assertSessionHasErrors('current_password');
 
     expect(User::query()->whereKey($soleAdmin->id)->exists())->toBeTrue();
+});
+
+test('updating study year in profile automatically updates enrollment year and vice versa', function (): void {
+    $currentAcademicYear = AcademicYearResolver::currentAcademicYear();
+    $program = DegreeProgram::factory()->create(['duration_years' => 3]);
+    $year1Course = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1]);
+    $year3Course = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 3]);
+
+    $student = User::factory()->create([
+        'name' => 'Luca Neri',
+        'username' => 'l.neri',
+    ]);
+    $profile = StudentProfile::factory()->create([
+        'user_id' => $student->id,
+        'degree_program_id' => $program->id,
+        'enrollment_year' => $currentAcademicYear,
+    ]);
+    StudentAcademicYear::query()->create([
+        'student_profile_id' => $profile->id,
+        'year_of_study' => 1,
+    ]);
+    CourseEnrollment::factory()->create([
+        'user_id' => $student->id,
+        'course_id' => $year1Course->id,
+    ]);
+
+    // 1. Change study year 1 -> 3 (with old enrollment_year unchanged) => enrollment_year auto-syncs to currentAcademicYear - 2
+    $this->actingAs($student)
+        ->patch(route('identity.profile.update'), [
+            'first' => 'Luca',
+            'last' => 'Neri',
+            'username' => 'l.neri',
+            'year_of_study' => 3,
+            'enrollment_year' => $currentAcademicYear,
+            'enroll_year_courses' => true,
+        ])
+        ->assertRedirect(route('identity.profile'));
+
+    $profile->refresh()->load('academicYear');
+    expect($profile->academicYear?->year_of_study)->toBe(3)
+        ->and($profile->enrollment_year)->toBe($currentAcademicYear - 2);
+
+    // Optional auto-enrollment adds 3rd-year courses without removing 1st-year course
+    $enrolledCourseIds = CourseEnrollment::query()->where('user_id', $student->id)->pluck('course_id')->all();
+    expect($enrolledCourseIds)->toContain($year1Course->id, $year3Course->id);
+
+    // 2. Change enrollment_year -> currentAcademicYear - 1 (with old year_of_study unchanged) => year_of_study auto-syncs to 2
+    $this->actingAs($student)
+        ->patch(route('identity.profile.update'), [
+            'first' => 'Luca',
+            'last' => 'Neri',
+            'username' => 'l.neri',
+            'year_of_study' => 3,
+            'enrollment_year' => $currentAcademicYear - 1,
+        ])
+        ->assertRedirect(route('identity.profile'));
+
+    $profile->refresh()->load('academicYear');
+    expect($profile->enrollment_year)->toBe($currentAcademicYear - 1)
+        ->and($profile->academicYear?->year_of_study)->toBe(2);
+
+    // 3. Out-of-bounds study year (> duration_years) is rejected
+    $this->actingAs($student)
+        ->from(route('identity.profile'))
+        ->patch(route('identity.profile.update'), [
+            'first' => 'Luca',
+            'last' => 'Neri',
+            'username' => 'l.neri',
+            'year_of_study' => 4,
+        ])
+        ->assertRedirect(route('identity.profile'))
+        ->assertSessionHasErrors('year_of_study');
+});
+
+test('academic year resolver handles Italian September academic calendar boundary and fuori corso clamping', function (): void {
+    $august = CarbonImmutable::create(2026, 8, 31, 12, 0, 0, 'Europe/Rome');
+    $september = CarbonImmutable::create(2026, 9, 1, 12, 0, 0, 'Europe/Rome');
+
+    expect(AcademicYearResolver::currentAcademicYear($august))->toBe(2025)
+        ->and(AcademicYearResolver::currentAcademicYear($september))->toBe(2026)
+        ->and(AcademicYearResolver::enrollmentYearForStudyYear(1, $september))->toBe(2026)
+        ->and(AcademicYearResolver::enrollmentYearForStudyYear(2, $september))->toBe(2025)
+        ->and(AcademicYearResolver::enrollmentYearForStudyYear(3, $september))->toBe(2024)
+        ->and(AcademicYearResolver::studyYearForEnrollmentYear(2026, 3, $september))->toBe(1)
+        ->and(AcademicYearResolver::studyYearForEnrollmentYear(2025, 3, $september))->toBe(2)
+        ->and(AcademicYearResolver::studyYearForEnrollmentYear(2024, 3, $september))->toBe(3)
+        ->and(AcademicYearResolver::studyYearForEnrollmentYear(2020, 3, $september))->toBe(3);
 });

@@ -6,6 +6,7 @@
 
 @section('content')
     @php
+        $resolvedCurrentAcademicYear = (int) ($currentAcademicYear ?? \App\Services\Identity\AcademicYearResolver::currentAcademicYear());
         $programsData = $degreePrograms->map(static fn ($program): array => [
             'id' => $program->id,
             'code' => $program->code,
@@ -14,6 +15,8 @@
             'duration_years' => max(1, (int) $program->duration_years),
         ])->values()->all();
         $coursesData = $coursesByProgram ?? [];
+        $initialStudyYear = max(1, (int) old('year_of_study', 1));
+        $defaultEnrollmentYear = max(2010, $resolvedCurrentAcademicYear - ($initialStudyYear - 1));
         $oldPreviousCourseIds = array_values(array_map(
             static fn (mixed $id): int => (int) $id,
             is_array(old('previous_course_ids')) ? old('previous_course_ids') : [],
@@ -30,6 +33,7 @@
         allowedDomain: @js($allowedDomain),
         degreePrograms: @js($programsData),
         coursesByProgram: @js($coursesData),
+        currentAcademicYear: @js($resolvedCurrentAcademicYear),
         initialStep: @js($initialStep),
         initial: {
             first: @js(old('first', '')),
@@ -37,9 +41,9 @@
             username: @js(old('username', '')),
             email: @js(old('email', '')),
             degree_program_id: @js((string) old('degree_program_id', (string) ($programsData[0]['id'] ?? ''))),
-            year_of_study: @js((int) old('year_of_study', 1)),
+            year_of_study: @js($initialStudyYear),
             previous_course_ids: @js($oldPreviousCourseIds),
-            enrollment_year: @js((int) old('enrollment_year', (int) date('Y'))),
+            enrollment_year: @js((int) old('enrollment_year', $defaultEnrollmentYear)),
             matriculation_number: @js(old('matriculation_number', '')),
         }
     })">
@@ -124,7 +128,7 @@
                 </x-ui.label>
 
                 <x-ui.label title="Anno di corso">
-                    <x-ui.select id="register_year_of_study" x-model.number="p.year_of_study" x-on:change="syncYearAndPreviousCourses()">
+                    <x-ui.select id="register_year_of_study" x-model.number="p.year_of_study" x-on:change="onYearOfStudyChange()">
                         <template x-for="yr in studyYears" :key="yr">
                             <option :value="yr" x-text="`${yr}° anno`"></option>
                         </template>
@@ -182,7 +186,7 @@
                 </div>
 
                 <x-ui.label title="Anno accademico di immatricolazione">
-                    <x-ui.select id="register_enrollment_year" x-model.number="p.enrollment_year">
+                    <x-ui.select id="register_enrollment_year" x-model.number="p.enrollment_year" x-on:change="onEnrollmentYearChange()">
                         <template x-for="y in years" :key="y">
                             <option :value="y" x-text="academicLabel(y)"></option>
                         </template>
@@ -230,21 +234,25 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, coursesByProgram = {}, initialStep = 0, initial }) => {
+    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, coursesByProgram = {}, currentAcademicYear = null, initialStep = 0, initial }) => {
         const now = new Date();
-        const currYear = now.getFullYear() - Number(now.getMonth() < 8);
+        const fallbackAcademicYear = now.getFullYear() - Number(now.getMonth() < 8);
+        const currYear = Number(currentAcademicYear) || fallbackAcademicYear;
+        const minEnrollmentYear = 2010;
+        const yearCount = Math.max(1, currYear - minEnrollmentYear + 1);
 
         return {
             allowedDomain,
             degreePrograms,
             coursesByProgram,
+            currentAcademicYear: currYear,
             steps: ['Dati personali', 'Percorso', 'Riepilogo'],
             step: initialStep,
             furthest: initialStep,
             error: '',
             password: '',
             confirm: '',
-            years: Array.from({ length: 14 }, (_, i) => currYear - i),
+            years: Array.from({ length: yearCount }, (_, i) => currYear - i),
             p: {
                 first: initial.first || '',
                 last: initial.last || '',
@@ -255,7 +263,7 @@ document.addEventListener('alpine:init', () => {
                 previous_course_ids: Array.isArray(initial.previous_course_ids)
                     ? initial.previous_course_ids.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
                     : [],
-                enrollment_year: initial.enrollment_year || currYear,
+                enrollment_year: Number(initial.enrollment_year) || currYear,
                 matriculation_number: initial.matriculation_number || '',
             },
             get selectedProgram() {
@@ -296,10 +304,25 @@ document.addEventListener('alpine:init', () => {
                 }
                 return groups;
             },
+            onYearOfStudyChange() {
+                const maxYear = Math.max(1, Number(this.selectedProgram?.duration_years || 3));
+                const clampedYear = Math.max(1, Math.min(maxYear, Number(this.p.year_of_study) || 1));
+                this.p.year_of_study = clampedYear;
+                this.p.enrollment_year = Math.max(minEnrollmentYear, this.currentAcademicYear - (clampedYear - 1));
+                this.syncYearAndPreviousCourses();
+            },
+            onEnrollmentYearChange() {
+                const maxYear = Math.max(1, Number(this.selectedProgram?.duration_years || 3));
+                const chosenEnrollment = Number(this.p.enrollment_year) || this.currentAcademicYear;
+                const derivedYear = this.currentAcademicYear - chosenEnrollment + 1;
+                this.p.year_of_study = Math.max(1, Math.min(maxYear, derivedYear));
+                this.syncYearAndPreviousCourses();
+            },
             syncYearAndPreviousCourses() {
                 const maxYear = Math.max(1, Number(this.selectedProgram?.duration_years || 3));
                 if (Number(this.p.year_of_study) > maxYear || Number(this.p.year_of_study) < 1) {
                     this.p.year_of_study = 1;
+                    this.p.enrollment_year = this.currentAcademicYear;
                 }
                 const allowedIds = new Set(this.previousYearCourses.map((c) => Number(c.id)));
                 this.p.previous_course_ids = this.p.previous_course_ids.filter((id) => allowedIds.has(Number(id)));
