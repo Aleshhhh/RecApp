@@ -32,6 +32,7 @@ final class StudyPlanController extends Controller
         return view('study-plans.editor', [
             'courses' => $courses,
             'selectedCourseId' => is_numeric($request->query('course')) ? (int) $request->query('course') : ($courses->first()?->id),
+            'aiQuizEnabled' => (bool) config('services.ai_quiz.enabled', false),
         ]);
     }
 
