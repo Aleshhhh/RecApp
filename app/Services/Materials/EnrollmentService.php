@@ -77,6 +77,7 @@ final class EnrollmentService implements EnrollmentCheckerContract
         return DB::transaction(function () use ($user, $degreeProgram): int {
             $courseIds = Course::query()
                 ->active()
+                ->notArchived()
                 ->forDegreeProgram($degreeProgram->id)
                 ->pluck('id')
                 ->all();

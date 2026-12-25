@@ -47,6 +47,10 @@ final class MaterialService
             abort(403, 'Questo insegnamento non è attivo e non accetta caricamenti.');
         }
 
+        if ($course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         if (! $uploader->isAdmin() && ! $this->enrollmentChecker->isEnrolled($uploader->id, $course->id)) {
             abort(403, 'Devi essere iscritto al corso per caricare materiali didattici.');
         }
@@ -93,6 +97,12 @@ final class MaterialService
      */
     public function delete(Material $material): void
     {
+        $material->loadMissing('course.archive');
+
+        if ($material->course !== null && $material->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         if (StudyPlanItem::query()->where('material_id', $material->id)->exists()) {
             throw ValidationException::withMessages([
                 'material' => 'Impossibile eliminare questo materiale perché è utilizzato in uno o più piani di studio.',
@@ -155,7 +165,7 @@ final class MaterialService
 
         $query = Material::query()
             ->whereIn('course_id', $accessibleCourseIds)
-            ->with(['course', 'author', 'storedFile']);
+            ->with(['course.archive', 'author', 'storedFile']);
 
         $rawType = $filters['type'] ?? null;
         $type = $rawType !== null ? MaterialType::tryFrom($rawType) : null;

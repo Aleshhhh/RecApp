@@ -43,6 +43,14 @@ final class CommunityService
     }
 
     /**
+     * @return Collection<int, Course>
+     */
+    public function writableCourses(User $user): Collection
+    {
+        return Course::accessibleFor($user, $this->enrollmentChecker, includeArchived: false);
+    }
+
+    /**
      * @param  list<int>|null  $preResolvedCourseIds
      * @return LengthAwarePaginator<int, Thread>
      */
@@ -128,6 +136,10 @@ final class CommunityService
         array|string|null $tags = null,
         ?UploadedFile $attachment = null,
     ): array {
+        if ($course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         if (! $author->isAdmin() && ! $this->enrollmentChecker->isEnrolled($author->id, $course->id)) {
             abort(403, 'Devi essere iscritto al corso per aprire una discussione.');
         }
@@ -185,6 +197,12 @@ final class CommunityService
         string $body,
         ?UploadedFile $attachment = null,
     ): array {
+        $thread->loadMissing('course.archive');
+
+        if ($thread->course !== null && $thread->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         if (! $thread->isOpen()) {
             abort(403, 'Non è possibile rispondere a una discussione chiusa.');
         }
@@ -240,6 +258,12 @@ final class CommunityService
 
     public function closeThread(User $actor, Thread $thread): Thread
     {
+        $thread->loadMissing('course.archive');
+
+        if ($thread->course !== null && $thread->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         return DB::transaction(static function () use ($thread): Thread {
             $lockedThread = Thread::query()
                 ->whereKey($thread->id)
@@ -273,6 +297,12 @@ final class CommunityService
         Reply $reply,
         bool $closeThread = false,
     ): array {
+        $thread->loadMissing('course.archive');
+
+        if ($thread->course !== null && $thread->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         if ($reply->thread_id !== $thread->id) {
             abort(404, 'Risposta non appartenente a questa discussione.');
         }
@@ -361,7 +391,7 @@ final class CommunityService
         $thread->increment('views_count');
         $thread->refresh();
         $thread->load([
-            'course',
+            'course.archive',
             'author',
             'storedFile',
             'tags',

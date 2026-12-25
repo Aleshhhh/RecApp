@@ -7,6 +7,8 @@ namespace App\Services\Admin;
 use App\Enums\AccessStatus;
 use App\Enums\UserRole;
 use App\Models\AccessLog;
+use App\Models\Course;
+use App\Models\CourseArchive;
 use App\Models\SystemEventLog;
 use App\Models\SystemParameter;
 use App\Models\User;
@@ -21,7 +23,8 @@ final class AdminDashboardService
      *     active_students: int,
      *     total_parameters: int,
      *     total_event_logs: int,
-     *     denied_accesses_24h: int
+     *     denied_accesses_24h: int,
+     *     archived_courses: int
      * }
      */
     public function stats(): array
@@ -39,7 +42,20 @@ final class AdminDashboardService
                 ->where('status', AccessStatus::Denied->value)
                 ->where('created_at', '>=', now()->subDay())
                 ->count(),
+            'archived_courses' => CourseArchive::query()->count(),
         ];
+    }
+
+    /**
+     * @return Collection<int, Course>
+     */
+    public function courses(): Collection
+    {
+        return Course::query()
+            ->with(['degreeProgram', 'archive.archivedBy'])
+            ->withCount(['materials', 'studyPlans', 'threads', 'enrollments'])
+            ->orderBy('code')
+            ->get();
     }
 
     /**

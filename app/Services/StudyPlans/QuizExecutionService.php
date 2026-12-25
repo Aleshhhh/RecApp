@@ -47,6 +47,12 @@ final class QuizExecutionService
      */
     public function submitAttempt(User $student, StudyPlan $plan, StudyPlanItem $item, array $rawAnswers): array
     {
+        $plan->loadMissing('course.archive');
+
+        if ($plan->course !== null && $plan->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         $state = $this->progressService->assertItemAccessible($student, $plan, $item);
 
         $item->loadMissing('quiz.questions.questionOptions');
@@ -157,6 +163,12 @@ final class QuizExecutionService
 
     public function reportQuestion(User $student, StudyPlan $plan, Question $question, string $reason, ?string $details = null): QuestionReport
     {
+        $plan->loadMissing('course.archive');
+
+        if ($plan->course !== null && $plan->course->isArchived()) {
+            abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
+        }
+
         $question->loadMissing('quiz.studyPlanItem');
 
         if ($question->quiz?->studyPlanItem?->study_plan_id !== $plan->id) {

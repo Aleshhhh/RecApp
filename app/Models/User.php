@@ -220,6 +220,14 @@ class User extends Authenticatable
         return $this->hasMany(SystemParameter::class, 'updated_by_user_id');
     }
 
+    /**
+     * @return HasMany<CourseArchive, $this>
+     */
+    public function archivedCourses(): HasMany
+    {
+        return $this->hasMany(CourseArchive::class, 'archived_by_user_id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

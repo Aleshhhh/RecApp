@@ -45,17 +45,19 @@
     >
         <x-ui.title title="Materiali didattici" description="Cerca dispense, appunti, mappe concettuali ed esercizi svolti oppure carica nuovi file per i tuoi corsi.">
             <x-slot:action>
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button type="button" variant="primary" x-on:click="uploadOpen = !uploadOpen">
-                        <x-ui.icon name="upload" :size="16" />
-                        Carica materiale
-                    </x-ui.button>
-                </div>
+                @if ($uploadableCourses->isNotEmpty())
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button type="button" variant="primary" x-on:click="uploadOpen = !uploadOpen">
+                            <x-ui.icon name="upload" :size="16" />
+                            Carica materiale
+                        </x-ui.button>
+                    </div>
+                @endif
             </x-slot:action>
         </x-ui.title>
 
         {{-- Form upload materiale --}}
-        @if ($courses->isNotEmpty())
+        @if ($uploadableCourses->isNotEmpty())
             <x-ui.panel x-show="uploadOpen" x-cloak class="p-5 sm:p-6">
                 <h2 class="mb-4 font-display text-lg font-extrabold text-ink">Carica un nuovo materiale didattico</h2>
 
@@ -65,7 +67,7 @@
 
                     <x-ui.label title="Insegnamento">
                         <x-ui.select name="course_id" required>
-                            @foreach ($courses as $course)
+                            @foreach ($uploadableCourses as $course)
                                 <option value="{{ $course->id }}" @selected((int) old('course_id', $filters['course']) === $course->id)>
                                     {{ $course->code }} · {{ $course->name }}
                                 </option>
@@ -248,7 +250,7 @@
                             Scarica
                         </x-ui.button>
 
-                        @if ($user->isAdmin() || $material->author_id === $user->id)
+                        @if (($user->isAdmin() || $material->author_id === $user->id) && ! ($material->course?->isArchived() ?? false))
                             <x-ui.button
                                 type="button"
                                 variant="secondary"
