@@ -83,7 +83,7 @@
 ## Release 2 — Evoluzione Post-MVP (4 Track Paralleli)
 - [x] **R2-A1** Track A (`Admin` / Cross-Area): Archiviazione corsi con sola lettura storica (RNF-2.5) via tabella 3NF `course_archives`.
 - [x] **R2-B1** Track B (`Materials`): Recensioni e valutazioni dei materiali didattici (Gantt F10) via `material_reviews` + `v_material_rating_stats`.
-- [ ] **R2-D1** Track D (`Gamification`): Missioni giornaliere automatiche (RF-6.6) via `daily_mission_templates`, `daily_missions` e scheduler giornaliero (`Europe/Rome`).
+- [x] **R2-D1** Track D (`Gamification`): Missioni giornaliere automatiche (RF-6.6) via `daily_mission_templates`, `daily_missions` e scheduler giornaliero (`Europe/Rome`).
 - [ ] **R2-C1** Track C (`StudyPlans`): Implementazione `AiQuizGenerator` OpenAI-compatibile dietro `QuizGeneratorInterface` (RNF-6.2) con integrazione nell'editor piano di studio.
 
 *(Dichiarati fuori scope v1/v2: Gruppi di studio virtuali ed esercizi a indizi progressivi/Fading Scaffolding.)*

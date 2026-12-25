@@ -9,6 +9,8 @@ use App\Models\Badge;
 use App\Models\Course;
 use App\Models\CourseArchive;
 use App\Models\CourseEnrollment;
+use App\Models\DailyMission;
+use App\Models\DailyMissionTemplate;
 use App\Models\DegreeProgram;
 use App\Models\GamificationTransaction;
 use App\Models\Material;
@@ -240,6 +242,8 @@ test('all symmetric inverse Eloquent relationships load cleanly', function (): v
     SystemParameter::factory()->create(['updated_by_user_id' => $user->id]);
     $archive = CourseArchive::factory()->create(['course_id' => $course->id, 'archived_by_user_id' => $user->id]);
     MaterialReview::factory()->create(['material_id' => $material->id, 'user_id' => $user->id, 'rating' => 5]);
+    $missionTemplate = DailyMissionTemplate::factory()->create();
+    DailyMission::factory()->create(['user_id' => $user->id, 'daily_mission_template_id' => $missionTemplate->id]);
 
     $tag = Tag::query()->firstOrFail();
 
@@ -248,6 +252,7 @@ test('all symmetric inverse Eloquent relationships load cleanly', function (): v
         ->and($course->archive()->first()?->id)->toBe($archive->id)
         ->and($material->studyPlanItems()->count())->toBe(1)
         ->and($material->reviews()->count())->toBe(1)
+        ->and($missionTemplate->dailyMissions()->count())->toBe(1)
         ->and($file->threads()->count())->toBe(1)
         ->and($file->replies()->count())->toBe(1)
         ->and($badge->users()->count())->toBe(1)
@@ -267,7 +272,8 @@ test('all symmetric inverse Eloquent relationships load cleanly', function (): v
         ->and($user->systemEventLogs()->count())->toBe(1)
         ->and($user->updatedSystemParameters()->count())->toBe(1)
         ->and($user->archivedCourses()->count())->toBe(1)
-        ->and($user->materialReviews()->count())->toBe(1);
+        ->and($user->materialReviews()->count())->toBe(1)
+        ->and($user->dailyMissions()->count())->toBe(1);
 });
 
 test('Italian validation lang file translates default rules and attributes', function (): void {
