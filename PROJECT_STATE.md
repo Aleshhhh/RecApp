@@ -46,5 +46,5 @@
 | F3-D1 | Fase 3 — Qualità & MVP | Track D (Gamification & CD) | Completato | aleh | track/community-gamification | 2026-12-24 00:22:22 |
 | R2-A1 | Release 2 — Backlog | Track A (Archiviazione Corsi) | Completato | aleh | track/identity-admin | 2026-12-25 11:00:56 |
 | R2-B1 | Release 2 — Backlog | Track B (Recensioni Materiali) | Completato | aleh | track/materials | 2026-12-25 11:06:34 |
-| R2-D1 | Release 2 — Backlog | Track D (Missioni Giornaliere) | Da iniziare | - | - | - |
+| R2-D1 | Release 2 — Backlog | Track D (Missioni Giornaliere) | In lavorazione | aleh | track/community-gamification | 2026-12-25 11:09:35 |
 | R2-C1 | Release 2 — Backlog | Track C (AiQuizGenerator) | Da iniziare | - | - | - |
