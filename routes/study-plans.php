@@ -26,6 +26,9 @@ Route::middleware('auth')->group(static function (): void {
     Route::post('/plans/create', [StudyPlanController::class, 'store'])
         ->middleware('honeypot')
         ->name('study-plans.store');
+    Route::post('/plans/ai-quiz/generate', [QuizController::class, 'generateAi'])
+        ->middleware('throttle:study-plans.ai-quiz')
+        ->name('study-plans.quiz.generate-ai');
     Route::get('/plans/{studyPlan}', [StudyPlanPlayerController::class, 'show'])
         ->whereNumber('studyPlan')
         ->name('study-plans.show');

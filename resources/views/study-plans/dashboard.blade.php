@@ -128,6 +128,44 @@
             </a>
         </section>
 
+        {{-- Missioni giornaliere di oggi (RF-6.6) --}}
+        @if (! empty($dailyMissions['missions']))
+            <x-ui.panel class="space-y-3 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-display text-lg font-extrabold text-ink">Missioni di oggi</h2>
+                        <p class="text-xs text-muted tabular-nums">
+                            {{ $dailyMissions['completed_count'] }} / {{ $dailyMissions['total_count'] }} completate &middot; bonus finale +{{ $dailyMissions['all_completed_bonus'] }} pt
+                        </p>
+                    </div>
+                    <x-ui.button variant="secondary" :href="route('gamification.badges')">
+                        Vedi missioni e badge
+                    </x-ui.button>
+                </div>
+
+                <div class="grid gap-3 md:grid-cols-3">
+                    @foreach ($dailyMissions['missions'] as $mission)
+                        <div class="rounded-xl border {{ $mission['completed'] ? 'border-[#9ad8c6] bg-[#f7fdfb]' : 'border-line bg-surface/60' }} p-3.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-extrabold text-ink">{{ $mission['title'] }}</span>
+                                <x-ui.pill :tone="$mission['completed'] ? 'teal' : 'neutral'" class="tabular-nums">
+                                    {{ $mission['completed'] ? 'Completata' : '+'.$mission['reward_points'].' pt' }}
+                                </x-ui.pill>
+                            </div>
+                            <p class="mt-1 text-xs text-muted">{{ $mission['description'] }}</p>
+                            <div class="mt-2.5 space-y-1">
+                                <div class="flex justify-between text-xs font-bold tabular-nums text-muted">
+                                    <span>{{ $mission['progress_count'] }} / {{ $mission['target_count'] }}</span>
+                                    <span>{{ $mission['progress_percent'] }}%</span>
+                                </div>
+                                <x-ui.progress-bar :value="$mission['progress_percent']" :label="'Avanzamento missione '.$mission['title']" />
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </x-ui.panel>
+        @endif
+
         {{-- Ripassi Spaced Retrieval in scadenza --}}
         @if ($dueReviews !== [])
             <section id="ripassi-in-scadenza" class="scroll-mt-24 rounded-2xl border border-[#f5d5a7] bg-[#fffaf2] p-5">

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\StudyPlans;
 
+use App\Exceptions\AiQuizGenerationException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StudyPlans\GenerateAiQuizRequest;
 use App\Http\Requests\StudyPlans\StoreQuestionReportRequest;
 use App\Http\Requests\StudyPlans\SubmitQuizAttemptRequest;
+use App\Models\Material;
 use App\Models\Question;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
+use App\Services\StudyPlans\AiQuizDraftService;
 use App\Services\StudyPlans\QuizExecutionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +23,50 @@ final class QuizController extends Controller
 {
     public function __construct(
         private readonly QuizExecutionService $quizExecutionService,
+        private readonly AiQuizDraftService $aiQuizDraftService,
     ) {}
+
+    public function generateAi(GenerateAiQuizRequest $request): JsonResponse
+    {
+        /** @var array{material_id: int|string, question_count?: int|string|null, difficulty?: string|null, include_open_ended?: bool|int|string|null, focus_notes?: string|null} $validated */
+        $validated = $request->validated();
+
+        $material = Material::query()
+            ->with('course.archive')
+            ->findOrFail((int) $validated['material_id']);
+
+        $questionCount = isset($validated['question_count']) && is_numeric($validated['question_count'])
+            ? (int) $validated['question_count']
+            : 5;
+
+        $difficulty = isset($validated['difficulty'])
+            ? $validated['difficulty']
+            : 'intermedio';
+
+        $includeOpenEnded = array_key_exists('include_open_ended', $validated) && $validated['include_open_ended'] !== null
+            ? (bool) $validated['include_open_ended']
+            : true;
+
+        $focusNotes = isset($validated['focus_notes']) && trim($validated['focus_notes']) !== ''
+            ? trim($validated['focus_notes'])
+            : null;
+
+        try {
+            $draft = $this->aiQuizDraftService->generateDraftForMaterial(
+                material: $material,
+                questionCount: $questionCount,
+                difficulty: $difficulty,
+                includeOpenEnded: $includeOpenEnded,
+                focusNotes: $focusNotes,
+            );
+        } catch (AiQuizGenerationException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], $e->httpStatus());
+        }
+
+        return response()->json($draft, 200);
+    }
 
     public function submit(SubmitQuizAttemptRequest $request, StudyPlan $studyPlan, StudyPlanItem $item): JsonResponse|RedirectResponse
     {

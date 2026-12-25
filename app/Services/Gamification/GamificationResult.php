@@ -8,6 +8,7 @@ final readonly class GamificationResult
 {
     /**
      * @param  list<array{badge_id: int, slug: string, name: string, icon_key: string, points: int}>  $unlockedBadges
+     * @param  list<array{id: int, title: string, points: int}>  $completedMissions
      */
     public function __construct(
         public bool $awarded,
@@ -19,6 +20,8 @@ final readonly class GamificationResult
         public int $currentStreak = 0,
         public int $longestStreak = 0,
         public array $unlockedBadges = [],
+        public int $missionPoints = 0,
+        public array $completedMissions = [],
     ) {}
 
     public static function skipped(string $reason, int $currentStreak = 0, int $longestStreak = 0): self

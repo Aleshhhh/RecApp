@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Gamification;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Gamification\IndexLeaderboardRequest;
 use App\Models\StudyPlan;
+use App\Services\Gamification\DailyMissionService;
 use App\Services\Gamification\LeaderboardService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,7 @@ final class LeaderboardController extends Controller
 {
     public function __construct(
         private readonly LeaderboardService $leaderboardService,
+        private readonly DailyMissionService $dailyMissionService,
     ) {}
 
     public function index(IndexLeaderboardRequest $request): View|JsonResponse
@@ -87,12 +89,14 @@ final class LeaderboardController extends Controller
     {
         $user = $this->authenticatedUser($request);
         $showcase = $this->leaderboardService->studentBadgeShowcase($user, markNotified: true);
+        $dailyMissions = $this->dailyMissionService->summaryForUser($user);
 
         if ($request->expectsJson()) {
             return response()->json([
                 'total_points' => $user->total_points,
                 'current_streak' => $user->current_streak,
                 'longest_streak' => $user->longest_streak,
+                'daily_missions' => $dailyMissions,
                 ...$showcase,
             ]);
         }
@@ -100,6 +104,14 @@ final class LeaderboardController extends Controller
         return view('gamification.badges', [
             'user' => $user,
             'showcase' => $showcase,
+            'dailyMissions' => $dailyMissions,
         ]);
+    }
+
+    public function dailyMissions(Request $request): JsonResponse
+    {
+        $user = $this->authenticatedUser($request);
+
+        return response()->json($this->dailyMissionService->summaryForUser($user));
     }
 }

@@ -48,6 +48,60 @@
             </x-ui.panel>
         </section>
 
+        {{-- Missioni giornaliere automatiche (RF-6.6) --}}
+        @if (! empty($dailyMissions['missions']))
+            <section aria-label="Missioni giornaliere di oggi" class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-display text-xl font-extrabold text-ink">Missioni giornaliere di oggi</h2>
+                        <p class="text-xs text-muted tabular-nums">
+                            Completa tutte e {{ $dailyMissions['total_count'] }} le missioni per ricevere un bonus extra di +{{ $dailyMissions['all_completed_bonus'] }} pt.
+                        </p>
+                    </div>
+                    @if ($dailyMissions['all_completed'])
+                        <x-ui.pill tone="teal" class="tabular-nums">
+                            Tutte completate · +{{ $dailyMissions['all_completed_bonus'] }} pt bonus
+                        </x-ui.pill>
+                    @else
+                        <x-ui.pill tone="neutral" class="tabular-nums">
+                            {{ $dailyMissions['completed_count'] }} / {{ $dailyMissions['total_count'] }} completate
+                        </x-ui.pill>
+                    @endif
+                </div>
+
+                <div class="grid gap-4 md:grid-cols-3">
+                    @foreach ($dailyMissions['missions'] as $mission)
+                        <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $mission['completed'] ? 'border-[#9ad8c6] bg-white' : 'border-line bg-surface/60' }}">
+                            <div>
+                                <div class="flex items-start justify-between gap-3">
+                                    <span class="grid size-10 shrink-0 place-items-center rounded-xl {{ $mission['completed'] ? 'bg-[#dff6ef] text-[#146b56]' : 'border border-line bg-white text-brand' }}">
+                                        <x-ui.icon :name="$mission['icon_key']" :size="18" />
+                                    </span>
+
+                                    @if ($mission['completed'])
+                                        <x-ui.pill tone="teal" class="tabular-nums">Completata · +{{ $mission['points_awarded'] }} pt</x-ui.pill>
+                                    @else
+                                        <x-ui.pill tone="neutral" class="tabular-nums">+{{ $mission['reward_points'] }} pt</x-ui.pill>
+                                    @endif
+                                </div>
+
+                                <h3 class="mt-3 font-display text-base font-extrabold text-ink">{{ $mission['title'] }}</h3>
+                                <p class="mt-1 text-xs leading-relaxed text-muted">{{ $mission['description'] }}</p>
+                            </div>
+
+                            <div class="mt-4 space-y-1.5">
+                                <div class="flex items-center justify-between text-xs font-bold tabular-nums">
+                                    <span class="{{ $mission['completed'] ? 'text-[#146b56]' : 'text-muted' }}">{{ $mission['progress_count'] }} / {{ $mission['target_count'] }}</span>
+                                    <span class="{{ $mission['completed'] ? 'text-[#146b56]' : 'text-brand' }}">{{ $mission['progress_percent'] }}%</span>
+                                </div>
+                                <x-ui.progress-bar :value="$mission['progress_percent']" :label="'Progresso missione '.$mission['title']" />
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- Griglia catalogo badge --}}
         <section aria-label="Catalogo badge" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @forelse ($showcase['badges'] as $badge)

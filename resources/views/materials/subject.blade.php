@@ -184,9 +184,12 @@
                                         <div class="min-w-0">
                                             <p class="text-xs font-bold text-brand">{{ $material->type->label() }} · {{ $material->academic_year }}</p>
                                             <h3 class="mt-1 truncate font-display text-base font-extrabold text-ink">{{ $material->title }}</h3>
-                                            <p class="mt-1 text-xs text-muted">
+                                            <p class="mt-1 text-xs text-muted tabular-nums">
                                                 {{ $material->author->name ?? 'Utente eliminato' }}
                                                 &middot; {{ $material->download_count }} download
+                                                @if ((int) ($material->getAttribute('reviews_count') ?? 0) > 0)
+                                                    &middot; ★ {{ number_format((float) $material->getAttribute('reviews_avg_rating'), 1, ',', '.') }} ({{ (int) $material->getAttribute('reviews_count') }})
+                                                @endif
                                             </p>
                                         </div>
                                         @if ($material->storedFile !== null)
@@ -195,10 +198,14 @@
                                             </span>
                                         @endif
                                     </div>
-                                    <div class="flex gap-2">
+                                    <div class="flex flex-wrap gap-2">
                                         <x-ui.button variant="primary" :href="route('materials.download', $material)">
                                             <x-ui.icon name="download" :size="15" />
                                             Scarica
+                                        </x-ui.button>
+                                        <x-ui.button variant="secondary" :href="route('materials.reviews.index', $material)">
+                                            <x-ui.icon name="star" :size="15" />
+                                            Recensioni
                                         </x-ui.button>
                                     </div>
                                 </x-ui.panel>

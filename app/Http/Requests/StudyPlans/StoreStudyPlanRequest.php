@@ -65,7 +65,7 @@ final class StoreStudyPlanRequest extends FormRequest
             'items.*.quiz.questions.*.type' => ['required', 'string', Rule::enum(QuestionType::class)],
             'items.*.quiz.questions.*.prompt' => ['required', 'string', 'max:1000'],
             'items.*.quiz.questions.*.options' => ['nullable', 'array'],
-            'items.*.quiz.questions.*.options.*' => ['string', 'max:500'],
+            'items.*.quiz.questions.*.options.*' => ['nullable', 'string', 'max:500'],
             'items.*.quiz.questions.*.correct_answer' => ['required', 'string', 'max:1000'],
             'items.*.quiz.questions.*.explanation' => ['nullable', 'string', 'max:1000'],
         ];

@@ -21,4 +21,5 @@ Route::middleware('auth')->group(static function (): void {
         ->whereNumber('studyPlan')
         ->name('gamification.leaderboard.study-plan');
     Route::get('/badges', [LeaderboardController::class, 'badges'])->name('gamification.badges');
+    Route::get('/missions/daily', [LeaderboardController::class, 'dailyMissions'])->name('gamification.daily-missions');
 });

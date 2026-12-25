@@ -83,6 +83,7 @@ final class CourseController extends Controller
             'author' => '',
             'date_from' => '',
             'date_to' => '',
+            'min_rating' => null,
             'sort' => 'newest',
         ];
 
@@ -95,6 +96,7 @@ final class CourseController extends Controller
                 'author' => $parsedFilters['author'] ?? '',
                 'date_from' => $parsedFilters['date_from'] ?? '',
                 'date_to' => $parsedFilters['date_to'] ?? '',
+                'min_rating' => $parsedFilters['min_rating'] ?? null,
                 'sort' => $parsedFilters['sort'],
             ];
 

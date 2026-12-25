@@ -32,7 +32,8 @@ final class SearchMaterialsRequest extends FormRequest
             'author' => ['nullable', 'string', 'max:150'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d'],
-            'sort' => ['nullable', 'string', 'in:newest,oldest,downloads,title'],
+            'min_rating' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'sort' => ['nullable', 'string', 'in:newest,oldest,downloads,title,rating'],
         ];
     }
 
@@ -46,6 +47,7 @@ final class SearchMaterialsRequest extends FormRequest
      *     author_id: int|null,
      *     date_from: string|null,
      *     date_to: string|null,
+     *     min_rating: int|null,
      *     sort: string
      * }
      */
@@ -62,6 +64,7 @@ final class SearchMaterialsRequest extends FormRequest
         $rawAuthor = $this->validated('author');
         $rawDateFrom = $this->validated('date_from');
         $rawDateTo = $this->validated('date_to');
+        $rawMinRating = $this->validated('min_rating');
         $rawSort = $this->validated('sort');
         $mine = (bool) ($this->validated('mine') ?? false);
 
@@ -74,6 +77,7 @@ final class SearchMaterialsRequest extends FormRequest
             'author_id' => $mine ? $user->id : null,
             'date_from' => is_string($rawDateFrom) ? $rawDateFrom : null,
             'date_to' => is_string($rawDateTo) ? $rawDateTo : null,
+            'min_rating' => is_numeric($rawMinRating) ? (int) $rawMinRating : null,
             'sort' => is_string($rawSort) ? $rawSort : 'newest',
         ];
     }
