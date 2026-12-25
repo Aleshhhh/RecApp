@@ -8,12 +8,15 @@ use App\Enums\AccessStatus;
 use App\Enums\UserRole;
 use App\Events\UserLoggedIn;
 use App\Models\AccessLog;
+use App\Models\Course;
 use App\Models\DegreeProgram;
+use App\Models\StudentAcademicYear;
 use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
 use App\Services\Materials\EnrollmentService;
 use DateTimeImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +38,69 @@ final class RegistrationService
     }
 
     /**
+     * @param  Collection<int, DegreeProgram>  $degreePrograms
+     * @return array<int, list<array{id: int, code: string, name: string, credits: int, year_of_study: int, semester: int}>>
+     */
+    public function coursesByDegreeProgram(Collection $degreePrograms): array
+    {
+        $programIds = array_map(
+            static fn (mixed $id): int => (int) $id,
+            $degreePrograms->pluck('id')->all(),
+        );
+
+        if ($programIds === []) {
+            return [];
+        }
+
+        /** @var array<int, list<array{id: int, code: string, name: string, credits: int, year_of_study: int, semester: int}>> $grouped */
+        $grouped = [];
+        foreach ($programIds as $programId) {
+            $grouped[$programId] = [];
+        }
+
+        $courses = Course::query()
+            ->active()
+            ->notArchived()
+            ->with('degreePrograms:id')
+            ->where(static function (Builder $query) use ($programIds): void {
+                $query->whereIn('courses.degree_program_id', $programIds)
+                    ->orWhereHas('degreePrograms', static function (Builder $pivotQuery) use ($programIds): void {
+                        $pivotQuery->whereIn('degree_programs.id', $programIds);
+                    });
+            })
+            ->orderBy('year_of_study')
+            ->orderBy('semester')
+            ->orderBy('name')
+            ->get(['id', 'degree_program_id', 'code', 'name', 'credits', 'year_of_study', 'semester']);
+
+        foreach ($courses as $course) {
+            $courseData = [
+                'id' => $course->id,
+                'code' => $course->code,
+                'name' => $course->name,
+                'credits' => $course->credits,
+                'year_of_study' => $course->year_of_study,
+                'semester' => $course->semester,
+            ];
+
+            $attachedProgramIds = array_map(
+                static fn (mixed $id): int => (int) $id,
+                $course->degreePrograms->pluck('id')->all(),
+            );
+            $attachedProgramIds[] = $course->degree_program_id;
+            $uniqueProgramIds = array_values(array_unique($attachedProgramIds));
+
+            foreach ($uniqueProgramIds as $programId) {
+                if (array_key_exists($programId, $grouped)) {
+                    $grouped[$programId][] = $courseData;
+                }
+            }
+        }
+
+        return $grouped;
+    }
+
+    /**
      * @param  array{
      *     first: string,
      *     last: string,
@@ -42,6 +108,8 @@ final class RegistrationService
      *     email: string,
      *     password: string,
      *     degree_program_id: int|string,
+     *     year_of_study: int|string,
+     *     previous_course_ids?: list<int|string>,
      *     enrollment_year?: int|string|null,
      *     matriculation_number?: string|null
      * }  $data
@@ -53,6 +121,12 @@ final class RegistrationService
                 ->active()
                 ->findOrFail((int) $data['degree_program_id']);
 
+            $yearOfStudy = (int) $data['year_of_study'];
+            $previousCourseIds = array_values(array_unique(array_map(
+                static fn (int|string $id): int => (int) $id,
+                $data['previous_course_ids'] ?? [],
+            )));
+
             $user = User::query()->create([
                 'name' => trim($data['first'].' '.$data['last']),
                 'username' => $data['username'],
@@ -62,7 +136,7 @@ final class RegistrationService
                 'is_active' => true,
             ]);
 
-            StudentProfile::query()->create([
+            $studentProfile = StudentProfile::query()->create([
                 'user_id' => $user->id,
                 'degree_program_id' => $degreeProgram->id,
                 'enrollment_year' => isset($data['enrollment_year']) && $data['enrollment_year'] !== ''
@@ -71,7 +145,17 @@ final class RegistrationService
                 'matriculation_number' => $data['matriculation_number'] ?? null,
             ]);
 
-            $enrolledCoursesCount = $this->enrollmentService->enrollInDegreeProgramCourses($user, $degreeProgram);
+            StudentAcademicYear::query()->create([
+                'student_profile_id' => $studentProfile->id,
+                'year_of_study' => $yearOfStudy,
+            ]);
+
+            $enrolledCoursesCount = $this->enrollmentService->enrollInDegreeProgramCourses(
+                $user,
+                $degreeProgram,
+                $yearOfStudy,
+                $previousCourseIds,
+            );
 
             AccessLog::query()->create([
                 'user_id' => $user->id,
@@ -85,9 +169,11 @@ final class RegistrationService
                 'actor_user_id' => $user->id,
                 'event_type' => 'identity.registered',
                 'level' => 'info',
-                'description' => sprintf('Nuovo studente registrato nel CdL [%s].', $degreeProgram->name),
+                'description' => sprintf('Nuovo studente registrato nel CdL [%s] (%d° anno).', $degreeProgram->name, $yearOfStudy),
                 'context' => [
                     'degree_program_id' => $degreeProgram->id,
+                    'year_of_study' => $yearOfStudy,
+                    'previous_course_ids_count' => count($previousCourseIds),
                     'auto_enrolled_courses_count' => $enrolledCoursesCount,
                 ],
                 'ip_address' => $ipAddress,

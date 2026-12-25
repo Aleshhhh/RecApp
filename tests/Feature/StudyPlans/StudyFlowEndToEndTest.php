@@ -54,6 +54,7 @@ test('end-to-end study flow from registration and Silo upload through study plan
         'degree_program_id' => $program->id,
         'code' => 'INF-E2E',
         'name' => 'Ingegneria del Software',
+        'year_of_study' => 1,
         'is_active' => true,
     ]);
 
@@ -65,6 +66,7 @@ test('end-to-end study flow from registration and Silo upload through study plan
         'password' => 'Sicura2026!',
         'password_confirmation' => 'Sicura2026!',
         'degree_program_id' => $program->id,
+        'year_of_study' => 1,
         'enrollment_year' => 2025,
         'accept' => '1',
     ])->assertRedirect(route('dashboard'));

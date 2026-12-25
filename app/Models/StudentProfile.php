@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $bio
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read StudentAcademicYear|null $academicYear
  */
 #[Fillable([
     'user_id',
@@ -61,5 +63,13 @@ class StudentProfile extends Model
     public function degreeProgram(): BelongsTo
     {
         return $this->belongsTo(DegreeProgram::class);
+    }
+
+    /**
+     * @return HasOne<StudentAcademicYear, $this>
+     */
+    public function academicYear(): HasOne
+    {
+        return $this->hasOne(StudentAcademicYear::class);
     }
 }

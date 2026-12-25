@@ -44,6 +44,7 @@ test('end-to-end event chain drives points, streak, badges, notifications and le
         'degree_program_id' => $program->id,
         'code' => 'INF-GAM',
         'name' => 'Architettura dei Calcolatori',
+        'year_of_study' => 1,
         'is_active' => true,
     ]);
     $material = Material::factory()->create([
@@ -160,6 +161,7 @@ test('end-to-end event chain drives points, streak, badges, notifications and le
         'password' => 'Sicura2026!',
         'password_confirmation' => 'Sicura2026!',
         'degree_program_id' => $program->id,
+        'year_of_study' => 1,
         'enrollment_year' => 2025,
         'accept' => '1',
     ])

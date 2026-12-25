@@ -228,7 +228,7 @@ test('full user and admin lifecycle populates the complete Admin audit log chain
     $this->seed(SystemParameterSeeder::class);
 
     $program = DegreeProgram::factory()->create(['name' => 'Ingegneria Gestionale']);
-    $course = Course::factory()->create(['degree_program_id' => $program->id]);
+    $course = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1]);
     $admin = User::factory()->admin()->create(['password' => 'AdminAudit2026!']);
 
     // 1. Register student (auto-enrolls + logs identity.registered + identity.user_logged_in)
@@ -240,6 +240,7 @@ test('full user and admin lifecycle populates the complete Admin audit log chain
         'password' => 'ChiaraPass2026!',
         'password_confirmation' => 'ChiaraPass2026!',
         'degree_program_id' => $program->id,
+        'year_of_study' => 1,
     ])->assertRedirect(route('dashboard'));
 
     $student = User::query()->where('email', 'c.moretti@studenti.poliba.it')->firstOrFail();

@@ -31,16 +31,17 @@ test('guest can view registration page with active degree programs', function ()
         ->assertDontSee('<?php', false);
 });
 
-test('student can register with @studenti.poliba.it email and is automatically enrolled in active CdL courses', function (): void {
+test('student can register with @studenti.poliba.it email and is automatically enrolled only in active courses of their current year', function (): void {
     Event::fake([UserLoggedIn::class]);
 
-    $ownProgram = DegreeProgram::factory()->create(['name' => 'Ingegneria Informatica']);
-    $otherProgram = DegreeProgram::factory()->create(['name' => 'Ingegneria Meccanica']);
+    $ownProgram = DegreeProgram::factory()->create(['name' => 'Ingegneria Informatica', 'duration_years' => 3]);
+    $otherProgram = DegreeProgram::factory()->create(['name' => 'Ingegneria Meccanica', 'duration_years' => 3]);
 
-    $activeCourse1 = Course::factory()->create(['degree_program_id' => $ownProgram->id, 'is_active' => true]);
-    $activeCourse2 = Course::factory()->create(['degree_program_id' => $ownProgram->id, 'is_active' => true]);
-    $inactiveCourse = Course::factory()->inactive()->create(['degree_program_id' => $ownProgram->id]);
-    $externalCourse = Course::factory()->create(['degree_program_id' => $otherProgram->id, 'is_active' => true]);
+    $year1Course1 = Course::factory()->create(['degree_program_id' => $ownProgram->id, 'year_of_study' => 1, 'is_active' => true]);
+    $year1Course2 = Course::factory()->create(['degree_program_id' => $ownProgram->id, 'year_of_study' => 1, 'is_active' => true]);
+    $year2Course = Course::factory()->create(['degree_program_id' => $ownProgram->id, 'year_of_study' => 2, 'is_active' => true]);
+    $inactiveCourse = Course::factory()->inactive()->create(['degree_program_id' => $ownProgram->id, 'year_of_study' => 1]);
+    $externalCourse = Course::factory()->create(['degree_program_id' => $otherProgram->id, 'year_of_study' => 1, 'is_active' => true]);
 
     $response = $this->post(route('identity.register.submit'), [
         'first' => 'Mario',
@@ -50,6 +51,7 @@ test('student can register with @studenti.poliba.it email and is automatically e
         'password' => 'SuperSicura2026!',
         'password_confirmation' => 'SuperSicura2026!',
         'degree_program_id' => $ownProgram->id,
+        'year_of_study' => 1,
         'enrollment_year' => 2025,
         'matriculation_number' => '751234',
     ]);
@@ -66,9 +68,10 @@ test('student can register with @studenti.poliba.it email and is automatically e
         ->and($user->role)->toBe(UserRole::Student)
         ->and($user->is_active)->toBeTrue();
 
-    $profile = StudentProfile::query()->where('user_id', $user->id)->firstOrFail();
+    $profile = StudentProfile::query()->with('academicYear')->where('user_id', $user->id)->firstOrFail();
     expect($profile->degree_program_id)->toBe($ownProgram->id)
         ->and($profile->enrollment_year)->toBe(2025)
+        ->and($profile->academicYear?->year_of_study)->toBe(1)
         ->and($profile->matriculation_number)->toBe('751234');
 
     $enrolledCourseIds = CourseEnrollment::query()
@@ -77,13 +80,115 @@ test('student can register with @studenti.poliba.it email and is automatically e
         ->all();
 
     expect($enrolledCourseIds)->toHaveCount(2)
-        ->toContain($activeCourse1->id, $activeCourse2->id)
-        ->not->toContain($inactiveCourse->id, $externalCourse->id);
+        ->toContain($year1Course1->id, $year1Course2->id)
+        ->not->toContain($year2Course->id, $inactiveCourse->id, $externalCourse->id);
 
     expect(AccessLog::query()->where('user_id', $user->id)->where('status', AccessStatus::Allowed->value)->exists())->toBeTrue();
     expect(SystemEventLog::query()->where('actor_user_id', $user->id)->ofType('identity.registered')->exists())->toBeTrue();
 
     Event::assertDispatched(UserLoggedIn::class, static fn (UserLoggedIn $event): bool => $event->userId === $user->id);
+});
+
+test('3rd-year student is auto-enrolled in 3rd-year courses plus only selected previous-year courses', function (): void {
+    Event::fake([UserLoggedIn::class]);
+
+    $program = DegreeProgram::factory()->create(['name' => 'Ingegneria Informatica: Automazione', 'duration_years' => 3]);
+
+    $y1Selected = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1, 'name' => 'Analisi Matematica']);
+    $y1Skipped = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1, 'name' => 'Chimica']);
+    $y2Selected = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 2, 'name' => 'Sistemi Operativi']);
+    $y2Skipped = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 2, 'name' => 'Elettrotecnica']);
+    $y3Course1 = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 3, 'name' => 'Macchine Elettriche']);
+    $y3Course2 = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 3, 'name' => 'Controllo Digitale']);
+
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Lucia',
+        'last' => 'Esposito',
+        'username' => 'l.esposito',
+        'email' => 'l.esposito@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 3,
+        'previous_course_ids' => [$y1Selected->id, $y2Selected->id],
+        'enrollment_year' => 2024,
+    ])->assertRedirect(route('dashboard'));
+
+    $user = User::query()->where('email', 'l.esposito@studenti.poliba.it')->firstOrFail();
+    $profile = StudentProfile::query()->with('academicYear')->where('user_id', $user->id)->firstOrFail();
+
+    expect($profile->academicYear?->year_of_study)->toBe(3);
+
+    $enrollments = CourseEnrollment::query()->where('user_id', $user->id)->get();
+    $enrolledCourseIds = $enrollments->pluck('course_id')->all();
+
+    expect($enrolledCourseIds)->toHaveCount(4)
+        ->toContain($y3Course1->id, $y3Course2->id, $y1Selected->id, $y2Selected->id)
+        ->not->toContain($y1Skipped->id, $y2Skipped->id);
+
+    expect($enrollments->every(static fn (CourseEnrollment $enrollment): bool => $enrollment->is_elective === false))->toBeTrue();
+});
+
+test('registration validates year_of_study bounds and rejects invalid previous_course_ids', function (): void {
+    $program = DegreeProgram::factory()->create(['duration_years' => 3]);
+    $otherProgram = DegreeProgram::factory()->create(['duration_years' => 3]);
+
+    $y1Course = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1]);
+    $y3Course = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 3]);
+    $foreignY1Course = Course::factory()->create(['degree_program_id' => $otherProgram->id, 'year_of_study' => 1]);
+
+    // Year exceeding degree program duration
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Anna',
+        'last' => 'Neri',
+        'username' => 'a.neri1',
+        'email' => 'a.neri1@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 4,
+    ])->assertSessionHasErrors('year_of_study');
+
+    // Previous courses submitted while registering as 1st-year student
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Anna',
+        'last' => 'Neri',
+        'username' => 'a.neri2',
+        'email' => 'a.neri2@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+        'previous_course_ids' => [$y1Course->id],
+    ])->assertSessionHasErrors('previous_course_ids');
+
+    // Future-year course submitted as previous-year course
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Anna',
+        'last' => 'Neri',
+        'username' => 'a.neri3',
+        'email' => 'a.neri3@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 2,
+        'previous_course_ids' => [$y3Course->id],
+    ])->assertSessionHasErrors('previous_course_ids');
+
+    // Foreign degree program course submitted as previous-year course
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Anna',
+        'last' => 'Neri',
+        'username' => 'a.neri4',
+        'email' => 'a.neri4@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 2,
+        'previous_course_ids' => [$foreignY1Course->id],
+    ])->assertSessionHasErrors('previous_course_ids');
+
+    expect(User::query()->count())->toBe(0);
 });
 
 test('registration rejects emails outside @studenti.poliba.it domain', function (string $invalidEmail): void {
@@ -98,6 +203,7 @@ test('registration rejects emails outside @studenti.poliba.it domain', function 
         'password' => 'SuperSicura2026!',
         'password_confirmation' => 'SuperSicura2026!',
         'degree_program_id' => $program->id,
+        'year_of_study' => 1,
     ]);
 
     $response->assertRedirect(route('identity.register'))
@@ -128,7 +234,7 @@ test('registration rejects duplicate email, duplicate username, inactive degree 
         'password' => 'short',
         'password_confirmation' => 'mismatch',
         'degree_program_id' => $inactiveProgram->id,
-    ])->assertSessionHasErrors(['username', 'email', 'password', 'degree_program_id']);
+    ])->assertSessionHasErrors(['username', 'email', 'password', 'degree_program_id', 'year_of_study']);
 
     $this->post(route('identity.register.submit'), [
         'website_url' => 'https://spam.example',
@@ -139,6 +245,7 @@ test('registration rejects duplicate email, duplicate username, inactive degree 
         'password' => 'SuperSicura2026!',
         'password_confirmation' => 'SuperSicura2026!',
         'degree_program_id' => $activeProgram->id,
+        'year_of_study' => 1,
     ])->assertUnprocessable();
 });
 
@@ -157,11 +264,13 @@ test('registration endpoint enforces rate limiting', function (): void {
         $this->post(route('identity.register.submit'), [
             'email' => 'invalid@gmail.com',
             'degree_program_id' => $program->id,
+            'year_of_study' => 1,
         ]);
     }
 
     $this->post(route('identity.register.submit'), [
         'email' => 'invalid@gmail.com',
         'degree_program_id' => $program->id,
+        'year_of_study' => 1,
     ])->assertTooManyRequests();
 });

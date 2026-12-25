@@ -291,8 +291,8 @@ test('archived course preserves historical read-only access for enrolled student
 
 test('newly registered student is not auto-enrolled into archived courses of their degree program', function (): void {
     $program = DegreeProgram::factory()->create(['is_active' => true]);
-    $activeCourse = Course::factory()->create(['degree_program_id' => $program->id, 'is_active' => true]);
-    $archivedCourse = Course::factory()->create(['degree_program_id' => $program->id, 'is_active' => true]);
+    $activeCourse = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1, 'is_active' => true]);
+    $archivedCourse = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1, 'is_active' => true]);
     CourseArchive::factory()->create(['course_id' => $archivedCourse->id]);
 
     $this->post(route('identity.register.submit'), [
@@ -303,6 +303,7 @@ test('newly registered student is not auto-enrolled into archived courses of the
         'password' => 'Sicura2026!',
         'password_confirmation' => 'Sicura2026!',
         'degree_program_id' => $program->id,
+        'year_of_study' => 1,
     ])->assertRedirect(route('dashboard'));
 
     $student = User::query()->where('username', 'giulia.verdi.r2')->firstOrFail();
