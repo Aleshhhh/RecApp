@@ -56,6 +56,7 @@ final class GamificationEngineService
 
     public function __construct(
         private readonly SystemParameterContract $parameters,
+        private readonly DailyMissionService $dailyMissions,
     ) {}
 
     public function handleUserLoggedIn(UserLoggedIn $event): GamificationResult
@@ -373,7 +374,10 @@ final class GamificationEngineService
                 }
             }
 
-            $totalAwarded = $basePoints + $badgePoints + $streakBonusPoints;
+            $missionOutcome = $this->dailyMissions->recordProgress($user, $eventType, $romeTime);
+            $missionPoints = $missionOutcome['points_awarded'];
+
+            $totalAwarded = $basePoints + $badgePoints + $streakBonusPoints + $missionPoints;
             $user->total_points += $totalAwarded;
             $user->save();
 
@@ -395,6 +399,8 @@ final class GamificationEngineService
                 currentStreak: $user->current_streak,
                 longestStreak: $user->longest_streak,
                 unlockedBadges: $unlockedBadges,
+                missionPoints: $missionPoints,
+                completedMissions: $missionOutcome['completed_missions'],
             );
         });
     }

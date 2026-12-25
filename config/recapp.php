@@ -71,5 +71,13 @@ return [
             ],
             'description' => 'Mappa soglie giorni consecutivi -> punti bonus extra per la streak di accesso.',
         ],
+        'gamification.daily_missions.count' => [
+            'value' => 3,
+            'description' => 'Numero di missioni giornaliere assegnate automaticamente ogni giorno a ciascuno studente (RF-6.6).',
+        ],
+        'gamification.daily_missions.all_completed_bonus' => [
+            'value' => 25,
+            'description' => 'Punti bonus extra assegnati al completamento di tutte le missioni giornaliere della giornata (RF-6.6).',
+        ],
     ],
 ];
