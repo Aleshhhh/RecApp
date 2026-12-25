@@ -45,6 +45,6 @@
 | F3-C1 | Fase 3 — Qualità & MVP | Track C (Dashboard & E2E) | Completato | aleh | track/study-plans | 2026-12-23 21:37:29 |
 | F3-D1 | Fase 3 — Qualità & MVP | Track D (Gamification & CD) | Completato | aleh | track/community-gamification | 2026-12-24 00:22:22 |
 | R2-A1 | Release 2 — Backlog | Track A (Archiviazione Corsi) | Completato | aleh | track/identity-admin | 2026-12-25 11:00:56 |
-| R2-B1 | Release 2 — Backlog | Track B (Recensioni Materiali) | Da iniziare | - | - | - |
+| R2-B1 | Release 2 — Backlog | Track B (Recensioni Materiali) | In lavorazione | aleh | track/materials | 2026-12-25 11:04:15 |
 | R2-D1 | Release 2 — Backlog | Track D (Missioni Giornaliere) | Da iniziare | - | - | - |
 | R2-C1 | Release 2 — Backlog | Track C (AiQuizGenerator) | Da iniziare | - | - | - |
