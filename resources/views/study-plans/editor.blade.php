@@ -40,6 +40,7 @@
                         'optionA' => (string) ($opts[0] ?? ''),
                         'optionB' => (string) ($opts[1] ?? ''),
                         'optionC' => (string) ($opts[2] ?? ''),
+                        'optionD' => (string) ($opts[3] ?? ''),
                         'correct_answer' => (string) ($oldQuestion['correct_answer'] ?? ''),
                         'explanation' => (string) ($oldQuestion['explanation'] ?? ''),
                     ];
@@ -52,6 +53,13 @@
                     'hasQuiz' => $quiz !== null,
                     'quizTitle' => (string) ($quiz['title'] ?? ''),
                     'questions' => $hydratedQuestions,
+                    'aiQuestionCount' => '5',
+                    'aiDifficulty' => 'intermedio',
+                    'aiIncludeOpenEnded' => true,
+                    'aiFocusNotes' => '',
+                    'aiLoading' => false,
+                    'aiError' => '',
+                    'aiSuccess' => '',
                 ];
             }
         }
@@ -64,6 +72,13 @@
                 'hasQuiz' => false,
                 'quizTitle' => '',
                 'questions' => [],
+                'aiQuestionCount' => '5',
+                'aiDifficulty' => 'intermedio',
+                'aiIncludeOpenEnded' => true,
+                'aiFocusNotes' => '',
+                'aiLoading' => false,
+                'aiError' => '',
+                'aiSuccess' => '',
             ]];
         }
     @endphp
@@ -73,6 +88,8 @@
             courses: @js($coursesPayload),
             initialCourseId: @js((string) old('course_id', (string) ($selectedCourseId ?? ''))),
             initialItems: @js($initialItems),
+            aiQuizEnabled: @js((bool) ($aiQuizEnabled ?? false)),
+            aiQuizEndpoint: @js(route('study-plans.quiz.generate-ai')),
         })"
         class="grid gap-6"
     >
@@ -216,6 +233,87 @@
 
                                 <template x-if="item.hasQuiz">
                                     <div class="grid gap-3 border-l-2 border-brand/30 pl-4">
+                                        <div class="grid gap-3 rounded-xl border border-line bg-white p-4">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <x-ui.icon name="sparkles" :size="16" class="text-brand" />
+                                                <h3 class="font-display text-sm font-extrabold text-ink">Genera bozza con AI</h3>
+                                            </div>
+
+                                            @if ($aiQuizEnabled)
+                                                <p class="text-xs text-muted">
+                                                    Genera automaticamente domande modificabili a partire dal materiale selezionato prima di salvare il piano.
+                                                </p>
+                                                <div class="grid gap-3 sm:grid-cols-2">
+                                                    <x-ui.label title="Numero di domande">
+                                                        <x-ui.select x-model="item.aiQuestionCount" x-bind:aria-label="`Numero di domande AI passaggio ${idx + 1}`">
+                                                            <option value="3">3 domande</option>
+                                                            <option value="5">5 domande</option>
+                                                            <option value="8">8 domande</option>
+                                                            <option value="10">10 domande</option>
+                                                        </x-ui.select>
+                                                    </x-ui.label>
+
+                                                    <x-ui.label title="Difficoltà">
+                                                        <x-ui.select x-model="item.aiDifficulty" x-bind:aria-label="`Difficoltà quiz AI passaggio ${idx + 1}`">
+                                                            <option value="base">Base</option>
+                                                            <option value="intermedio">Intermedio</option>
+                                                            <option value="avanzato">Avanzato</option>
+                                                        </x-ui.select>
+                                                    </x-ui.label>
+                                                </div>
+
+                                                <x-ui.label title="Indicazioni opzionali">
+                                                    <x-ui.input
+                                                        type="text"
+                                                        x-model="item.aiFocusNotes"
+                                                        maxlength="2000"
+                                                        x-bind:aria-label="`Indicazioni per quiz AI passaggio ${idx + 1}`"
+                                                        placeholder="Es. Concentrati su teoremi principali ed esercizi svolti"
+                                                    />
+                                                </x-ui.label>
+
+                                                <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
+                                                    <input type="checkbox" class="size-5 shrink-0 accent-brand" x-model="item.aiIncludeOpenEnded">
+                                                    <span>Includi domande a risposta aperta</span>
+                                                </label>
+
+                                                <div class="flex flex-wrap items-center gap-3">
+                                                    <x-ui.button
+                                                        type="button"
+                                                        variant="secondary"
+                                                        x-on:click="generateAiQuiz(idx)"
+                                                        x-bind:disabled="item.aiLoading || !item.material_id"
+                                                    >
+                                                        <x-ui.icon name="sparkles" :size="16" />
+                                                        <span x-text="item.aiLoading ? 'Generazione in corso…' : 'Genera domande con AI'"></span>
+                                                    </x-ui.button>
+                                                    <span x-show="!item.material_id" class="text-xs text-muted">
+                                                        Seleziona prima un materiale didattico.
+                                                    </span>
+                                                </div>
+
+                                                <div
+                                                    x-show="item.aiError !== ''"
+                                                    x-cloak
+                                                    role="alert"
+                                                    class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"
+                                                    x-text="item.aiError"
+                                                ></div>
+
+                                                <div
+                                                    x-show="item.aiSuccess !== ''"
+                                                    x-cloak
+                                                    role="status"
+                                                    class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800"
+                                                    x-text="item.aiSuccess"
+                                                ></div>
+                                            @else
+                                                <p role="status" class="text-xs text-muted">
+                                                    La generazione automatica dei quiz con AI è attualmente disabilitata in questo ambiente. Puoi creare e modificare le domande manualmente qui sotto.
+                                                </p>
+                                            @endif
+                                        </div>
+
                                         <x-ui.label title="Titolo del quiz">
                                             <x-ui.input
                                                 type="text"
@@ -260,10 +358,11 @@
                                                     />
                                                     <template x-if="q.type === 'multiple_choice'">
                                                         <div class="grid gap-2.5">
-                                                            <div class="grid gap-2 sm:grid-cols-3">
+                                                            <div class="grid gap-2 sm:grid-cols-2">
                                                                 <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionA" x-bind:aria-label="`Opzione 1 domanda ${qIdx + 1}`" required placeholder="Opzione 1" />
                                                                 <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionB" x-bind:aria-label="`Opzione 2 domanda ${qIdx + 1}`" required placeholder="Opzione 2" />
                                                                 <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionC" x-bind:aria-label="`Opzione 3 domanda ${qIdx + 1}`" placeholder="Opzione 3 (opz.)" />
+                                                                <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionD" x-bind:aria-label="`Opzione 4 domanda ${qIdx + 1}`" placeholder="Opzione 4 (opz.)" />
                                                             </div>
                                                             <x-ui.select
                                                                 x-bind:name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`"
@@ -273,7 +372,7 @@
                                                             >
                                                                 <option value="">Seleziona la risposta corretta tra le opzioni…</option>
                                                                 <template x-for="choice in optionChoices(q)" :key="choice">
-                                                                    <option :value="choice" x-text="choice"></option>
+                                                                    <option :value="choice" :selected="choice === q.correct_answer" x-text="choice"></option>
                                                                 </template>
                                                             </x-ui.select>
                                                         </div>
@@ -288,6 +387,14 @@
                                                             placeholder="Soluzione di riferimento per l'auto-verifica"
                                                         />
                                                     </template>
+                                                    <x-ui.input
+                                                        type="text"
+                                                        x-bind:name="`items[${idx}][quiz][questions][${qIdx}][explanation]`"
+                                                        x-model="q.explanation"
+                                                        x-bind:aria-label="`Spiegazione domanda ${qIdx + 1}`"
+                                                        maxlength="1000"
+                                                        placeholder="Spiegazione della risposta (opz.)"
+                                                    />
                                                 </div>
                                             </template>
                                         </div>
@@ -318,23 +425,53 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('studyPlanEditor', ({ courses, initialCourseId, initialItems }) => ({
+    window.Alpine.data('studyPlanEditor', ({ courses, initialCourseId, initialItems, aiQuizEnabled, aiQuizEndpoint }) => ({
         courses,
         courseId: initialCourseId,
+        aiQuizEnabled: Boolean(aiQuizEnabled),
+        aiQuizEndpoint,
         items: Array.isArray(initialItems) && initialItems.length > 0
             ? initialItems
-            : [{ material_id: '', title: '', notes: '', hasQuiz: false, quizTitle: '', questions: [] }],
+            : [{
+                material_id: '',
+                title: '',
+                notes: '',
+                hasQuiz: false,
+                quizTitle: '',
+                questions: [],
+                aiQuestionCount: '5',
+                aiDifficulty: 'intermedio',
+                aiIncludeOpenEnded: true,
+                aiFocusNotes: '',
+                aiLoading: false,
+                aiError: '',
+                aiSuccess: '',
+            }],
         get currentMaterials() {
             const match = this.courses.find((c) => String(c.id) === String(this.courseId));
             return match ? match.materials : [];
         },
         optionChoices(question) {
-            return [question.optionA, question.optionB, question.optionC]
+            return [question.optionA, question.optionB, question.optionC, question.optionD]
                 .map((value) => String(value ?? '').trim())
                 .filter((value, index, list) => value !== '' && list.indexOf(value) === index);
         },
         addItem() {
-            this.items.push({ material_id: '', title: '', notes: '', hasQuiz: false, quizTitle: '', questions: [] });
+            this.items.push({
+                material_id: '',
+                title: '',
+                notes: '',
+                hasQuiz: false,
+                quizTitle: '',
+                questions: [],
+                aiQuestionCount: '5',
+                aiDifficulty: 'intermedio',
+                aiIncludeOpenEnded: true,
+                aiFocusNotes: '',
+                aiLoading: false,
+                aiError: '',
+                aiSuccess: '',
+            });
         },
         moveItem(index, delta) {
             const target = index + delta;
@@ -356,12 +493,85 @@ document.addEventListener('alpine:init', () => {
                 optionA: '',
                 optionB: '',
                 optionC: '',
+                optionD: '',
                 correct_answer: '',
                 explanation: '',
             });
         },
         removeQuestion(itemIndex, qIndex) {
             this.items[itemIndex].questions.splice(qIndex, 1);
+        },
+        async generateAiQuiz(itemIndex) {
+            const item = this.items[itemIndex];
+            item.aiError = '';
+            item.aiSuccess = '';
+
+            if (!this.aiQuizEnabled) {
+                item.aiError = 'La generazione automatica dei quiz con AI non è attiva in questo ambiente.';
+                return;
+            }
+
+            if (!item.material_id) {
+                item.aiError = 'Seleziona un materiale didattico prima di generare le domande con AI.';
+                return;
+            }
+
+            item.aiLoading = true;
+            try {
+                const res = await fetch(this.aiQuizEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': window.RecAppSecurity.getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        material_id: Number(item.material_id),
+                        question_count: Number(item.aiQuestionCount || 5),
+                        difficulty: item.aiDifficulty || 'intermedio',
+                        include_open_ended: Boolean(item.aiIncludeOpenEnded),
+                        focus_notes: String(item.aiFocusNotes ?? '').trim() || null,
+                    }),
+                });
+
+                let data = {};
+                try {
+                    data = await res.json();
+                } catch {
+                    data = {};
+                }
+
+                if (!res.ok) {
+                    const firstValidationError = data.errors ? Object.values(data.errors).flat()[0] : null;
+                    item.aiError = data.message || firstValidationError || 'Impossibile generare le domande con AI.';
+                    return;
+                }
+
+                if (!item.quizTitle || String(item.quizTitle).trim() === '') {
+                    item.quizTitle = data.suggested_title || '';
+                }
+
+                const generatedQuestions = Array.isArray(data.questions) ? data.questions : [];
+                item.questions = generatedQuestions.map((q) => {
+                    const opts = Array.isArray(q.options) ? q.options : [];
+                    return {
+                        type: String(q.type || 'multiple_choice'),
+                        prompt: String(q.prompt || ''),
+                        optionA: String(opts[0] || ''),
+                        optionB: String(opts[1] || ''),
+                        optionC: String(opts[2] || ''),
+                        optionD: String(opts[3] || ''),
+                        correct_answer: String(q.correct_answer || ''),
+                        explanation: String(q.explanation || ''),
+                    };
+                });
+
+                item.aiSuccess = `Bozza AI pronta (${item.questions.length} domande). Controllale prima di salvare il piano.`;
+            } catch {
+                item.aiError = 'Errore di rete durante la generazione del quiz con AI.';
+            } finally {
+                item.aiLoading = false;
+            }
         },
     }));
 });

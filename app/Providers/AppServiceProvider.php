@@ -12,9 +12,12 @@ use App\Contracts\SystemParameterContract;
 use App\Services\Admin\SystemParameterService;
 use App\Services\Materials\EnrollmentService;
 use App\Services\Materials\SiloFileStorageService;
+use App\Services\StudyPlans\AiQuizDraftService;
+use App\Services\StudyPlans\AiQuizGenerator;
 use App\Services\StudyPlans\ManualQuizGenerator;
 use App\Services\StudyPlans\SpacedRetrievalService;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
@@ -71,6 +74,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($key);
         });
 
+        RateLimiter::for('study-plans.ai-quiz', static function (Request $request): Limit {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.(string) $request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
+
         RateLimiter::for('materials.upload', static function (Request $request): Limit {
             $key = $request->user() !== null
                 ? 'user:'.$request->user()->id
@@ -96,7 +107,38 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SystemParameterContract::class, SystemParameterService::class);
         $this->app->singleton(EnrollmentCheckerContract::class, EnrollmentService::class);
         $this->app->singleton(FileStorageContract::class, SiloFileStorageService::class);
-        $this->app->singleton(QuizGeneratorInterface::class, ManualQuizGenerator::class);
         $this->app->singleton(SpacedRetrievalStrategyInterface::class, SpacedRetrievalService::class);
+
+        $this->app->bind(AiQuizGenerator::class, static function (Application $app): AiQuizGenerator {
+            $baseUrl = config('services.ai_quiz.base_url', 'https://api.openai.com/v1');
+            $apiKey = config('services.ai_quiz.api_key');
+            $model = config('services.ai_quiz.model', 'gpt-4o-mini');
+            $timeout = config('services.ai_quiz.timeout_seconds', 30);
+
+            return new AiQuizGenerator(
+                baseUrl: is_string($baseUrl) ? $baseUrl : 'https://api.openai.com/v1',
+                apiKey: is_string($apiKey) ? $apiKey : null,
+                model: is_string($model) ? $model : 'gpt-4o-mini',
+                timeoutSeconds: is_numeric($timeout) ? max(1, (int) $timeout) : 30,
+                validator: $app->make(ManualQuizGenerator::class),
+            );
+        });
+
+        $this->app->bind(AiQuizDraftService::class, static function (Application $app): AiQuizDraftService {
+            return new AiQuizDraftService(
+                generator: $app->make(AiQuizGenerator::class),
+                enabled: (bool) config('services.ai_quiz.enabled', false),
+            );
+        });
+
+        $this->app->bind(QuizGeneratorInterface::class, static function (Application $app): QuizGeneratorInterface {
+            $driver = config('services.ai_quiz.driver', 'manual');
+
+            if (is_string($driver) && strtolower(trim($driver)) === 'ai') {
+                return $app->make(AiQuizGenerator::class);
+            }
+
+            return $app->make(ManualQuizGenerator::class);
+        });
     }
 }
