@@ -6,11 +6,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Contracts\SystemParameterContract;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ArchiveCourseRequest;
 use App\Http\Requests\Admin\IndexAdminLogsRequest;
+use App\Http\Requests\Admin\RestoreCourseRequest;
 use App\Http\Requests\Admin\UpdateSystemParameterRequest;
+use App\Models\Course;
 use App\Models\SystemParameter;
 use App\Services\Admin\AdminDashboardService;
+use App\Services\Admin\CourseArchiveService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 final class AdminController extends Controller
@@ -18,6 +23,7 @@ final class AdminController extends Controller
     public function __construct(
         private readonly AdminDashboardService $dashboardService,
         private readonly SystemParameterContract $parameters,
+        private readonly CourseArchiveService $courseArchiveService,
     ) {}
 
     public function index(IndexAdminLogsRequest $request): View
@@ -33,6 +39,7 @@ final class AdminController extends Controller
         return view('admin.index', [
             'stats' => $this->dashboardService->stats(),
             'parameters' => $this->dashboardService->parameters(),
+            'courses' => $this->dashboardService->courses(),
             'eventLogs' => $this->dashboardService->eventLogs($eventType, $level, $search),
             'accessLogs' => $this->dashboardService->recentAccessLogs(),
             'eventTypes' => $this->dashboardService->distinctEventTypes(),
@@ -55,5 +62,45 @@ final class AdminController extends Controller
         return redirect()
             ->route('admin.dashboard')
             ->with('success', sprintf('Parametro "%s" aggiornato con successo e cache invalidata.', $parameter->key));
+    }
+
+    public function archiveCourse(ArchiveCourseRequest $request, Course $course): RedirectResponse|JsonResponse
+    {
+        $admin = $this->authenticatedUser($request);
+        $rawReason = $request->validated('reason');
+        $reason = is_string($rawReason) ? $rawReason : null;
+
+        $archive = $this->courseArchiveService->archive($admin, $course, $reason);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'course_id' => $course->id,
+                'archived' => true,
+                'archived_at' => $archive->archived_at->toIso8601String(),
+                'reason' => $archive->reason,
+            ], 201);
+        }
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('success', sprintf('Insegnamento "%s" archiviato in sola lettura storica.', $course->name));
+    }
+
+    public function restoreCourse(RestoreCourseRequest $request, Course $course): RedirectResponse|JsonResponse
+    {
+        $admin = $this->authenticatedUser($request);
+
+        $this->courseArchiveService->restore($admin, $course);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'course_id' => $course->id,
+                'archived' => false,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('success', sprintf('Insegnamento "%s" ripristinato e nuovamente attivo.', $course->name));
     }
 }

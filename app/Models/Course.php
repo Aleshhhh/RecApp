@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -178,12 +179,47 @@ class Course extends Model
     }
 
     /**
+     * @return HasOne<CourseArchive, $this>
+     */
+    public function archive(): HasOne
+    {
+        return $this->hasOne(CourseArchive::class);
+    }
+
+    public function isArchived(): bool
+    {
+        if ($this->relationLoaded('archive')) {
+            return $this->archive !== null;
+        }
+
+        return $this->archive()->exists();
+    }
+
+    /**
      * @param  Builder<Course>  $query
      */
     #[Scope]
     protected function active(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    /**
+     * @param  Builder<Course>  $query
+     */
+    #[Scope]
+    protected function notArchived(Builder $query): void
+    {
+        $query->whereDoesntHave('archive');
+    }
+
+    /**
+     * @param  Builder<Course>  $query
+     */
+    #[Scope]
+    protected function archived(Builder $query): void
+    {
+        $query->whereHas('archive');
     }
 
     /**
@@ -206,9 +242,19 @@ class Course extends Model
     /**
      * @return Collection<int, Course>
      */
-    public static function accessibleFor(User $user, EnrollmentCheckerContract $enrollmentChecker): Collection
-    {
-        $query = self::query()->active()->orderBy('name');
+    public static function accessibleFor(
+        User $user,
+        EnrollmentCheckerContract $enrollmentChecker,
+        bool $includeArchived = true,
+    ): Collection {
+        $query = self::query()
+            ->active()
+            ->with('archive')
+            ->orderBy('name');
+
+        if (! $includeArchived) {
+            $query->notArchived();
+        }
 
         if (! $user->isAdmin()) {
             $enrolledIds = $enrollmentChecker->enrolledCourseIds($user->id);

@@ -33,7 +33,11 @@
                         <span class="text-xs font-bold text-brand">
                             {{ $course->degreeProgramLabel($userDegreeProgramId ?? null) }} · {{ $course->year_of_study }}° anno · {{ $course->semester }}° semestre · {{ $course->credits }} CFU
                         </span>
-                        @if ($isElective)
+                        @if ($isArchived)
+                            <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                                Archiviato · Sola lettura storica
+                            </span>
+                        @elseif ($isElective)
                             <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
                                 Esame a scelta
                             </span>
@@ -54,40 +58,53 @@
                 </div>
 
                 <div class="flex flex-wrap gap-2">
-                    @if (! $isEnrolled && $course->is_active)
-                        <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
-                            @csrf
-                            <x-ui.honeypot />
-                            <x-ui.button type="submit" variant="primary">
-                                Iscriviti (Esame a scelta)
-                            </x-ui.button>
-                        </form>
-                    @elseif ($isElective)
-                        <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
-                            @csrf
-                            @method('DELETE')
-                            <x-ui.honeypot />
-                            <x-ui.button type="submit" variant="secondary">
-                                Disiscriviti
-                            </x-ui.button>
-                        </form>
+                    @if (! $isArchived)
+                        @if (! $isEnrolled && $course->is_active)
+                            <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                                @csrf
+                                <x-ui.honeypot />
+                                <x-ui.button type="submit" variant="primary">
+                                    Iscriviti (Esame a scelta)
+                                </x-ui.button>
+                            </form>
+                        @elseif ($isElective)
+                            <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.honeypot />
+                                <x-ui.button type="submit" variant="secondary">
+                                    Disiscriviti
+                                </x-ui.button>
+                            </form>
+                        @endif
                     @endif
                 </div>
             </div>
         </x-ui.panel>
 
+        @if ($isArchived)
+            <div role="status" class="rounded-2xl border border-[#f5d2a4] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#8e4c13]">
+                Questo insegnamento è stato archiviato in sola lettura storica (RNF-2.5): i contenuti restano consultabili ma non sono ammessi nuovi caricamenti, piani, discussioni o iscrizioni.
+                @if ($course->archive?->reason)
+                    <span class="block mt-1 font-normal">Motivo: {{ $course->archive->reason }}</span>
+                @endif
+            </div>
+        @endif
+
         @if (! $canAccessContent)
             <x-ui.empty
-                title="Iscriviti per accedere ai contenuti del corso"
-                description="Materiali didattici, piani di studio e discussioni della community sono riservati agli studenti iscritti a questo insegnamento."
+                title="{{ $isArchived ? 'Insegnamento archiviato riservato agli iscritti' : 'Iscriviti per accedere ai contenuti del corso' }}"
+                description="{{ $isArchived ? 'Questo corso è in sola lettura storica e non accetta nuove iscrizioni.' : 'Materiali didattici, piani di studio e discussioni della community sono riservati agli studenti iscritti a questo insegnamento.' }}"
             >
-                <x-slot:action>
-                    <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
-                        @csrf
-                        <x-ui.honeypot />
-                        <x-ui.button type="submit" variant="primary">Iscriviti ora</x-ui.button>
-                    </form>
-                </x-slot:action>
+                @if (! $isArchived)
+                    <x-slot:action>
+                        <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                            @csrf
+                            <x-ui.honeypot />
+                            <x-ui.button type="submit" variant="primary">Iscriviti ora</x-ui.button>
+                        </form>
+                    </x-slot:action>
+                @endif
             </x-ui.empty>
         @else
             <nav aria-label="Sezioni della materia" class="flex flex-wrap gap-1 border-b border-line">
@@ -112,9 +129,11 @@
                 <section class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-display text-xl font-extrabold">Materiali del corso</h2>
-                        <x-ui.button variant="primary" :href="route('materials.index', ['course' => $course->id])">
-                            Carica o filtra avanzato
-                        </x-ui.button>
+                        @if (! $isArchived)
+                            <x-ui.button variant="primary" :href="route('materials.index', ['course' => $course->id])">
+                                Carica o filtra avanzato
+                            </x-ui.button>
+                        @endif
                     </div>
 
                     @php
@@ -193,9 +212,11 @@
                 <section class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-display text-xl font-extrabold">Piani di studio pubblici</h2>
-                        <x-ui.button variant="primary" :href="route('study-plans.create', ['course' => $course->id])">
-                            Nuovo piano di studio
-                        </x-ui.button>
+                        @if (! $isArchived)
+                            <x-ui.button variant="primary" :href="route('study-plans.create', ['course' => $course->id])">
+                                Nuovo piano di studio
+                            </x-ui.button>
+                        @endif
                     </div>
 
                     @if ($publicPlans->isNotEmpty())
@@ -224,9 +245,11 @@
                 <section class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-display text-xl font-extrabold">Discussioni del corso</h2>
-                        <x-ui.button variant="primary" :href="route('community.create', ['course' => $course->id])">
-                            Nuova discussione
-                        </x-ui.button>
+                        @if (! $isArchived)
+                            <x-ui.button variant="primary" :href="route('community.create', ['course' => $course->id])">
+                                Nuova discussione
+                            </x-ui.button>
+                        @endif
                     </div>
 
                     @if ($recentThreads->isNotEmpty())

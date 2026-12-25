@@ -62,11 +62,20 @@
         <x-ui.panel class="flex flex-wrap items-center gap-x-5 gap-y-2 p-4 text-muted tabular-nums">
             <span class="font-bold text-ink">Autore: {{ $studyPlan->author?->name ?? 'Studente RecApp' }}</span>
             <x-ui.pill>{{ $studyPlan->spaced_retrieval_enabled ? 'Spaced Retrieval attivo' : 'Modalità lineare' }}</x-ui.pill>
+            @if ($isArchived)
+                <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
+            @endif
             <span>{{ $studyPlan->items->count() }} passaggi</span>
             @if ($progress->average_quiz_score !== null)
                 <span>Media quiz: <strong class="text-ink">{{ number_format($progress->average_quiz_score, 1, ',', '.') }}%</strong></span>
             @endif
         </x-ui.panel>
+
+        @if ($isArchived)
+            <div role="status" class="rounded-2xl border border-[#f5d2a4] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#8e4c13]">
+                Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): puoi consultare liberamente i materiali PDF e le domande, ma non è possibile salvare avanzamenti, inviare quiz o segnalazioni.
+            </div>
+        @endif
 
         <div class="grid items-start gap-4 xl:grid-cols-[290px_minmax(0,1fr)]">
             <aside class="rounded-2xl border border-line bg-white p-4">
@@ -84,7 +93,7 @@
                     @foreach ($studyPlan->items as $item)
                         @php
                             $state = $statesByItem->get($item->id);
-                            $isLocked = $state === null || $state->isLocked();
+                            $isLocked = ! $isArchived && ($state === null || $state->isLocked());
                             $isCompleted = $state !== null && $state->isCompleted();
                             $isCurrent = $activeItem !== null && $activeItem->id === $item->id;
                         @endphp
@@ -175,22 +184,24 @@
                                     </template>
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <label class="text-xs font-bold text-muted" for="pdf_page_input">Pagina raggiunta:</label>
-                                    <div class="w-24">
-                                        <x-ui.input
-                                            id="pdf_page_input"
-                                            type="number"
-                                            min="1"
-                                            class="tabular-nums"
-                                            x-model.number="currentPage"
-                                        />
+                                @if (! $isArchived)
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <label class="text-xs font-bold text-muted" for="pdf_page_input">Pagina raggiunta:</label>
+                                        <div class="w-24">
+                                            <x-ui.input
+                                                id="pdf_page_input"
+                                                type="number"
+                                                min="1"
+                                                class="tabular-nums"
+                                                x-model.number="currentPage"
+                                            />
+                                        </div>
+                                        <x-ui.button type="button" variant="secondary" x-on:click="savePage()" ::disabled="savingPage">
+                                            <span x-text="savingPage ? 'Salvataggio…' : 'Salva pagina'">Salva pagina</span>
+                                        </x-ui.button>
+                                        <span x-show="pageFeedback" x-cloak role="status" aria-live="polite" class="text-xs font-bold text-emerald-700" x-text="pageFeedback"></span>
                                     </div>
-                                    <x-ui.button type="button" variant="secondary" x-on:click="savePage()" ::disabled="savingPage">
-                                        <span x-text="savingPage ? 'Salvataggio…' : 'Salva pagina'">Salva pagina</span>
-                                    </x-ui.button>
-                                    <span x-show="pageFeedback" x-cloak role="status" aria-live="polite" class="text-xs font-bold text-emerald-700" x-text="pageFeedback"></span>
-                                </div>
+                                @endif
                             </div>
 
                             <p x-show="pdfError" x-cloak role="alert" class="mt-3 text-sm font-semibold text-red-700" x-text="pdfError"></p>
@@ -200,15 +211,17 @@
                             </template>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-3">
-                            <form method="POST" action="{{ route('study-plans.items.complete', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}">
-                                @csrf
-                                <input type="hidden" name="page" x-bind:value="currentPage">
-                                <x-ui.button type="submit" variant="primary" :disabled="$activeCompleted">
-                                    {{ $activeCompleted ? 'File già completato' : 'Segna file come completato e sblocca successivo' }}
-                                </x-ui.button>
-                            </form>
-                        </div>
+                        @if (! $isArchived)
+                            <div class="flex flex-wrap items-center gap-3">
+                                <form method="POST" action="{{ route('study-plans.items.complete', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}">
+                                    @csrf
+                                    <input type="hidden" name="page" x-bind:value="currentPage">
+                                    <x-ui.button type="submit" variant="primary" :disabled="$activeCompleted">
+                                        {{ $activeCompleted ? 'File già completato' : 'Segna file come completato e sblocca successivo' }}
+                                    </x-ui.button>
+                                </form>
+                            </div>
+                        @endif
 
                         @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
                             <div class="mt-2 grid gap-4 border-t border-line pt-5">
@@ -229,7 +242,7 @@
                                                         <legend class="mb-1.5 font-bold text-ink tabular-nums">{{ $question->position }}. {{ $question->prompt }}</legend>
                                                         @foreach ($question->questionOptions as $option)
                                                             <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink transition-colors hover:bg-white">
-                                                                <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" class="size-5 shrink-0 accent-brand" required>
+                                                                <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" class="size-5 shrink-0 accent-brand" @disabled($isArchived) required>
                                                                 <span>{{ $option->label }}</span>
                                                             </label>
                                                         @endforeach
@@ -243,6 +256,7 @@
                                                             id="open_answer_{{ $question->id }}"
                                                             name="answers[{{ $question->id }}][response]"
                                                             rows="3"
+                                                            :disabled="$isArchived"
                                                             required
                                                             placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione..."
                                                         ></x-ui.textarea>
@@ -256,13 +270,15 @@
                                                             >
                                                                 Mostra soluzione di riferimento
                                                             </button>
-                                                            <span x-show="!hasViewedReference" class="text-xs text-muted">
-                                                                Confronta prima con la soluzione per abilitare l'auto-verifica.
-                                                            </span>
-                                                            <label x-show="hasViewedReference" x-cloak class="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-bold text-ink">
-                                                                <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1" class="size-5 shrink-0 accent-brand">
-                                                                <span>Auto-verifica: la mia risposta è corretta</span>
-                                                            </label>
+                                                            @if (! $isArchived)
+                                                                <span x-show="!hasViewedReference" class="text-xs text-muted">
+                                                                    Confronta prima con la soluzione per abilitare l'auto-verifica.
+                                                                </span>
+                                                                <label x-show="hasViewedReference" x-cloak class="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-bold text-ink">
+                                                                    <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1" class="size-5 shrink-0 accent-brand">
+                                                                    <span>Auto-verifica: la mia risposta è corretta</span>
+                                                                </label>
+                                                            @endif
                                                         </div>
                                                         <p x-show="showReference" x-cloak class="rounded-lg bg-white p-3 text-xs leading-relaxed text-muted">
                                                             <strong class="text-ink">Soluzione:</strong> {{ $question->correct_answer }}
@@ -273,27 +289,31 @@
                                         @endforeach
                                     </div>
 
-                                    <div>
-                                        <x-ui.button type="submit" variant="primary">
-                                            Invia risposte quiz
-                                        </x-ui.button>
-                                    </div>
+                                    @if (! $isArchived)
+                                        <div>
+                                            <x-ui.button type="submit" variant="primary">
+                                                Invia risposte quiz
+                                            </x-ui.button>
+                                        </div>
+                                    @endif
                                 </form>
 
-                                <details class="text-xs text-muted">
-                                    <summary class="inline-flex min-h-11 cursor-pointer items-center font-bold text-ink">Segnala un errore in una domanda</summary>
-                                    <div class="mt-2 divide-y divide-line rounded-xl bg-surface/70 px-3">
-                                        @foreach ($activeItem->quiz->questions as $question)
-                                            <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 py-2.5">
-                                                @csrf
-                                                <x-ui.honeypot />
-                                                <span class="font-bold text-ink tabular-nums">Domanda #{{ $question->position }}:</span>
-                                                <x-ui.input type="text" name="reason" required maxlength="120" aria-label="Motivo segnalazione domanda {{ $question->position }}" placeholder="Motivo (es. risposta errata)" class="flex-1 text-xs" />
-                                                <x-ui.button type="submit" variant="secondary">Segnala</x-ui.button>
-                                            </form>
-                                        @endforeach
-                                    </div>
-                                </details>
+                                @if (! $isArchived)
+                                    <details class="text-xs text-muted">
+                                        <summary class="inline-flex min-h-11 cursor-pointer items-center font-bold text-ink">Segnala un errore in una domanda</summary>
+                                        <div class="mt-2 divide-y divide-line rounded-xl bg-surface/70 px-3">
+                                            @foreach ($activeItem->quiz->questions as $question)
+                                                <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 py-2.5">
+                                                    @csrf
+                                                    <x-ui.honeypot />
+                                                    <span class="font-bold text-ink tabular-nums">Domanda #{{ $question->position }}:</span>
+                                                    <x-ui.input type="text" name="reason" required maxlength="120" aria-label="Motivo segnalazione domanda {{ $question->position }}" placeholder="Motivo (es. risposta errata)" class="flex-1 text-xs" />
+                                                    <x-ui.button type="submit" variant="secondary">Segnala</x-ui.button>
+                                                </form>
+                                            @endforeach
+                                        </div>
+                                    </details>
+                                @endif
                             </div>
                         @endif
                     </div>

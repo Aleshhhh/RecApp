@@ -28,4 +28,14 @@ final class CoursePolicy
     {
         return $user->is_active;
     }
+
+    public function archive(User $user, Course $course): bool
+    {
+        return $user->isAdmin() && $user->is_active;
+    }
+
+    public function unarchive(User $user, Course $course): bool
+    {
+        return $user->isAdmin() && $user->is_active;
+    }
 }

@@ -36,7 +36,7 @@ final class CourseCatalogService
         User $user,
         ?int $degreeProgramId = null,
         ?string $search = null,
-        ?bool $onlyEnrolled = null,
+        ?string $scope = null,
     ): array {
         $degreePrograms = DegreeProgram::query()
             ->active()
@@ -59,17 +59,18 @@ final class CourseCatalogService
             }
         }
 
-        $effectiveOnlyEnrolled = $onlyEnrolled ?? ($enrolledCourseIds !== []);
-        $scope = $effectiveOnlyEnrolled ? 'enrolled' : 'all';
+        $effectiveScope = in_array($scope, ['enrolled', 'all', 'archived'], true)
+            ? $scope
+            : ($enrolledCourseIds !== [] ? 'enrolled' : 'all');
 
         $rawProgramId = StudentProfile::query()
             ->where('user_id', $user->id)
             ->value('degree_program_id');
         $userDegreeProgramId = is_numeric($rawProgramId) ? (int) $rawProgramId : null;
 
-        if ($effectiveOnlyEnrolled && $enrolledCourseIds === []) {
+        if ($effectiveScope === 'enrolled' && $enrolledCourseIds === []) {
             return [
-                'scope' => $scope,
+                'scope' => $effectiveScope,
                 'degree_programs' => $degreePrograms,
                 'courses' => new Collection,
                 'enrolled_course_ids' => [],
@@ -80,11 +81,15 @@ final class CourseCatalogService
 
         $query = Course::query()
             ->active()
-            ->with(['degreeProgram', 'degreePrograms'])
+            ->with(['degreeProgram', 'degreePrograms', 'archive'])
             ->withCount(['materials', 'studyPlans', 'threads', 'enrollments']);
 
-        if ($effectiveOnlyEnrolled) {
+        if ($effectiveScope === 'enrolled') {
             $query->whereIn('id', $enrolledCourseIds);
+        } elseif ($effectiveScope === 'archived') {
+            $query->archived();
+        } else {
+            $query->notArchived();
         }
 
         if ($degreeProgramId !== null) {
@@ -110,7 +115,7 @@ final class CourseCatalogService
             ->get();
 
         return [
-            'scope' => $scope,
+            'scope' => $effectiveScope,
             'degree_programs' => $degreePrograms,
             'courses' => $courses,
             'enrolled_course_ids' => $enrolledCourseIds,
@@ -130,6 +135,12 @@ final class CourseCatalogService
             ]);
         }
 
+        if ($course->isArchived()) {
+            throw ValidationException::withMessages([
+                'course' => 'Questo insegnamento è archiviato in sola lettura storica e non consente modifiche alle iscrizioni.',
+            ]);
+        }
+
         return $this->enrollmentService->enroll($user, $course);
     }
 
@@ -138,6 +149,12 @@ final class CourseCatalogService
      */
     public function unenrollFromElective(User $user, Course $course): void
     {
+        if ($course->isArchived()) {
+            throw ValidationException::withMessages([
+                'course' => 'Questo insegnamento è archiviato in sola lettura storica e non consente modifiche alle iscrizioni.',
+            ]);
+        }
+
         $enrollment = CourseEnrollment::query()
             ->where('user_id', $user->id)
             ->where('course_id', $course->id)
@@ -163,6 +180,7 @@ final class CourseCatalogService
      *     course: Course,
      *     is_enrolled: bool,
      *     is_elective: bool,
+     *     is_archived: bool,
      *     can_access_content: bool,
      *     user_degree_program_id: int|null,
      *     recent_materials: Collection<int, Material>,
@@ -172,9 +190,10 @@ final class CourseCatalogService
      */
     public function courseDetails(User $user, Course $course): array
     {
-        $course->load(['degreeProgram', 'degreePrograms']);
+        $course->load(['degreeProgram', 'degreePrograms', 'archive.archivedBy']);
         $course->loadCount(['materials', 'studyPlans', 'threads', 'enrollments']);
 
+        $isArchived = $course->isArchived();
         $rawProgramId = StudentProfile::query()
             ->where('user_id', $user->id)
             ->value('degree_program_id');
@@ -194,6 +213,7 @@ final class CourseCatalogService
                 'course' => $course,
                 'is_enrolled' => false,
                 'is_elective' => false,
+                'is_archived' => $isArchived,
                 'can_access_content' => false,
                 'user_degree_program_id' => $userDegreeProgramId,
                 'recent_materials' => new Collection,
@@ -236,6 +256,7 @@ final class CourseCatalogService
             'course' => $course,
             'is_enrolled' => $isEnrolled,
             'is_elective' => $isElective,
+            'is_archived' => $isArchived,
             'can_access_content' => true,
             'user_degree_program_id' => $userDegreeProgramId,
             'recent_materials' => $recentMaterials,

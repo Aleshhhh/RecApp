@@ -33,15 +33,15 @@ final class CourseController extends Controller
         $rawSearch = $request->validated('q');
         $search = is_string($rawSearch) ? trim($rawSearch) : '';
         $rawScope = $request->validated('scope');
-        $onlyEnrolled = is_string($rawScope) && in_array($rawScope, ['enrolled', 'all'], true)
-            ? $rawScope === 'enrolled'
+        $requestedScope = is_string($rawScope) && in_array($rawScope, ['enrolled', 'all', 'archived'], true)
+            ? $rawScope
             : null;
 
         $catalog = $this->catalogService->catalogForUser(
             user: $user,
             degreeProgramId: $degreeProgramId,
             search: $search,
-            onlyEnrolled: $onlyEnrolled,
+            scope: $requestedScope,
         );
         $scope = $catalog['scope'];
 
@@ -109,6 +109,7 @@ final class CourseController extends Controller
                 'course' => $details['course'],
                 'is_enrolled' => $details['is_enrolled'],
                 'is_elective' => $details['is_elective'],
+                'is_archived' => $details['is_archived'],
                 'can_access_content' => $details['can_access_content'],
                 'recent_materials' => $filteredMaterials !== null ? $filteredMaterials->items() : $details['recent_materials'],
                 'public_plans' => $details['public_plans'],
@@ -121,6 +122,7 @@ final class CourseController extends Controller
             'course' => $details['course'],
             'isEnrolled' => $details['is_enrolled'],
             'isElective' => $details['is_elective'],
+            'isArchived' => $details['is_archived'],
             'canAccessContent' => $details['can_access_content'],
             'userDegreeProgramId' => $details['user_degree_program_id'],
             'recentMaterials' => $details['recent_materials'],

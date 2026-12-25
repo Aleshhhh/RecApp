@@ -141,8 +141,8 @@ test('catalog filters return 21 courses per curriculum and render the student cu
 
     $catalogService = app(CourseCatalogService::class);
 
-    $autCatalog = $catalogService->catalogForUser($saiStudent, degreeProgramId: $automazione->id, onlyEnrolled: false);
-    $saiCatalog = $catalogService->catalogForUser($saiStudent, degreeProgramId: $sistemi->id, onlyEnrolled: false);
+    $autCatalog = $catalogService->catalogForUser($saiStudent, degreeProgramId: $automazione->id, scope: 'all');
+    $saiCatalog = $catalogService->catalogForUser($saiStudent, degreeProgramId: $sistemi->id, scope: 'all');
 
     expect($autCatalog['courses'])->toHaveCount(21)
         ->and($saiCatalog['courses'])->toHaveCount(21);

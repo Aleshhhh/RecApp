@@ -22,4 +22,10 @@ Route::middleware(['auth', 'admin'])
         Route::patch('/parameters/{parameter}', [AdminController::class, 'updateParameter'])
             ->whereNumber('parameter')
             ->name('parameters.update');
+        Route::post('/courses/{course}/archive', [AdminController::class, 'archiveCourse'])
+            ->whereNumber('course')
+            ->name('courses.archive');
+        Route::delete('/courses/{course}/archive', [AdminController::class, 'restoreCourse'])
+            ->whereNumber('course')
+            ->name('courses.restore');
     });

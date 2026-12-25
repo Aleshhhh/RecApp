@@ -13,7 +13,7 @@
             description="Gestione dei parametri dinamici di sistema, registro eventi e monitoraggio degli accessi."
         />
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
             <x-ui.panel class="p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-muted">Utenti totali</p>
                 <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['total_users'] }}</p>
@@ -30,11 +30,93 @@
                 <p class="text-xs font-semibold uppercase tracking-wide text-muted">Eventi registrati</p>
                 <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['total_event_logs'] }}</p>
             </x-ui.panel>
-            <x-ui.panel class="p-4 sm:col-span-2 lg:col-span-1">
+            <x-ui.panel class="p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-muted">Accessi negati (24h)</p>
                 <p class="mt-1 font-display text-2xl font-extrabold tabular-nums {{ $stats['denied_accesses_24h'] > 0 ? 'text-danger' : 'text-ink' }}">{{ $stats['denied_accesses_24h'] }}</p>
             </x-ui.panel>
+            <x-ui.panel class="p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-muted">Corsi archiviati</p>
+                <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['archived_courses'] }}</p>
+            </x-ui.panel>
         </div>
+
+        <x-ui.panel class="p-5">
+            <h2 class="mb-4 font-display text-lg font-extrabold">Gestione archiviazione insegnamenti (RNF-2.5)</h2>
+            <p class="mb-4 text-sm text-muted">
+                Un insegnamento archiviato resta consultabile in sola lettura storica (materiali, piani di studio e discussioni) senza consentire nuove iscrizioni, caricamenti o modifiche.
+            </p>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[720px] border-collapse text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-line text-xs uppercase text-muted">
+                            <th scope="col" class="py-2 pr-4">Codice</th>
+                            <th scope="col" class="py-2 pr-4">Insegnamento</th>
+                            <th scope="col" class="py-2 pr-4">Stato</th>
+                            <th scope="col" class="py-2 pr-4">Dettagli archivio</th>
+                            <th scope="col" class="py-2">Azione</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @forelse ($courses as $course)
+                            @php
+                                $archive = $course->archive;
+                            @endphp
+                            <tr>
+                                <td class="py-3 pr-4 font-mono text-xs font-bold text-ink">{{ $course->code }}</td>
+                                <td class="py-3 pr-4">
+                                    <p class="font-bold text-ink">{{ $course->name }}</p>
+                                    <p class="text-xs text-muted">{{ $course->degreeProgram?->name ?? 'CdL' }} &middot; {{ $course->getAttribute('enrollments_count') ?? 0 }} iscritti &middot; {{ $course->getAttribute('materials_count') ?? 0 }} materiali</p>
+                                </td>
+                                <td class="py-3 pr-4">
+                                    @if ($archive !== null)
+                                        <x-ui.pill tone="orange">Archiviato</x-ui.pill>
+                                    @else
+                                        <x-ui.pill tone="teal">Attivo</x-ui.pill>
+                                    @endif
+                                </td>
+                                <td class="py-3 pr-4 text-xs text-muted">
+                                    @if ($archive !== null)
+                                        <p class="tabular-nums">{{ $archive->archived_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }} ({{ $archive->archivedBy?->username ?? 'Admin' }})</p>
+                                        @if ($archive->reason)
+                                            <p class="mt-0.5 text-ink">{{ $archive->reason }}</p>
+                                        @endif
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td class="py-3">
+                                    @if ($archive !== null)
+                                        <form method="POST" action="{{ route('admin.courses.restore', $course) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-ui.button type="submit" variant="secondary">Ripristina</x-ui.button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.courses.archive', $course) }}" class="flex flex-wrap items-center gap-2">
+                                            @csrf
+                                            <x-ui.input
+                                                type="text"
+                                                name="reason"
+                                                maxlength="500"
+                                                placeholder="Motivo (opz.)"
+                                                aria-label="Motivo archiviazione per {{ $course->code }}"
+                                                class="w-44 rounded-lg py-2 text-xs"
+                                            />
+                                            <x-ui.button type="submit" variant="secondary">Archivia</x-ui.button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-4 text-center text-muted">Nessun insegnamento presente.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-ui.panel>
 
         <x-ui.panel class="p-5">
             <h2 class="mb-4 font-display text-lg font-extrabold">Parametri di sistema configurabili</h2>

@@ -21,6 +21,13 @@
                     >
                         Tutti i corsi (Esami a scelta)
                     </a>
+                    <a
+                        href="{{ route('materials.subjects', array_filter(['scope' => 'archived', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
+                        @if ($scope === 'archived') aria-current="page" @endif
+                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'archived' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                    >
+                        Archiviati
+                    </a>
                 </div>
             </x-slot:action>
         </x-ui.title>
@@ -59,6 +66,7 @@
                     @php
                         $isEnrolled = in_array($course->id, $enrolledCourseIds, true);
                         $isElective = in_array($course->id, $electiveCourseIds, true);
+                        $isArchived = $course->isArchived();
                         $materialsCount = (int) ($course->getAttribute('materials_count') ?? 0);
                         $plansCount = (int) ($course->getAttribute('study_plans_count') ?? 0);
                         $threadsCount = (int) ($course->getAttribute('threads_count') ?? 0);
@@ -71,7 +79,11 @@
                                     {{ $course->credits }} CFU · {{ $course->year_of_study }}° anno
                                 </span>
 
-                                @if ($isElective)
+                                @if ($isArchived)
+                                    <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                                        Archiviato · Sola lettura
+                                    </span>
+                                @elseif ($isElective)
                                     <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
                                         Esame a scelta
                                     </span>
@@ -113,23 +125,25 @@
                                     Apri corso
                                 </x-ui.button>
 
-                                @if (! $isEnrolled)
-                                    <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
-                                        @csrf
-                                        <x-ui.honeypot />
-                                        <x-ui.button type="submit" variant="secondary">
-                                            Iscriviti
-                                        </x-ui.button>
-                                    </form>
-                                @elseif ($isElective)
-                                    <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <x-ui.honeypot />
-                                        <x-ui.button type="submit" variant="secondary">
-                                            Rimuovi
-                                        </x-ui.button>
-                                    </form>
+                                @if (! $isArchived)
+                                    @if (! $isEnrolled)
+                                        <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                                            @csrf
+                                            <x-ui.honeypot />
+                                            <x-ui.button type="submit" variant="secondary">
+                                                Iscriviti
+                                            </x-ui.button>
+                                        </form>
+                                    @elseif ($isElective)
+                                        <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-ui.honeypot />
+                                            <x-ui.button type="submit" variant="secondary">
+                                                Rimuovi
+                                            </x-ui.button>
+                                        </form>
+                                    @endif
                                 @endif
                             </div>
                         </div>
