@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * @property int $id
@@ -31,6 +32,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_active
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read DegreeProgram|null $degreeProgram
+ * @property-read Collection<int, DegreeProgram> $degreePrograms
  */
 #[Fillable([
     'degree_program_id',
@@ -71,6 +74,65 @@ class Course extends Model
     public function degreeProgram(): BelongsTo
     {
         return $this->belongsTo(DegreeProgram::class);
+    }
+
+    /**
+     * @return BelongsToMany<DegreeProgram, $this>
+     */
+    public function degreePrograms(): BelongsToMany
+    {
+        return $this->belongsToMany(DegreeProgram::class, 'course_degree_program')
+            ->withTimestamps();
+    }
+
+    public function belongsToDegreeProgram(int $degreeProgramId): bool
+    {
+        if ($this->degree_program_id === $degreeProgramId) {
+            return true;
+        }
+
+        if ($this->relationLoaded('degreePrograms')) {
+            return $this->degreePrograms->contains('id', $degreeProgramId);
+        }
+
+        return $this->degreePrograms()
+            ->whereKey($degreeProgramId)
+            ->exists();
+    }
+
+    public function degreeProgramLabel(?int $preferredDegreeProgramId = null): string
+    {
+        $programs = $this->relationLoaded('degreePrograms')
+            ? $this->degreePrograms
+            : new Collection;
+
+        if ($preferredDegreeProgramId !== null) {
+            $preferred = $programs->firstWhere('id', $preferredDegreeProgramId);
+            if ($preferred instanceof DegreeProgram) {
+                return $preferred->name;
+            }
+
+            if ($this->degree_program_id === $preferredDegreeProgramId && $this->degreeProgram !== null) {
+                return $this->degreeProgram->name;
+            }
+        }
+
+        if ($programs->isNotEmpty()) {
+            /** @var list<string> $names */
+            $names = $programs
+                ->sortBy('name')
+                ->pluck('name')
+                ->filter(static fn (mixed $name): bool => is_string($name) && $name !== '')
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($names !== []) {
+                return implode(' · ', $names);
+            }
+        }
+
+        return $this->degreeProgram->name ?? 'Politecnico di Bari';
     }
 
     /**
@@ -130,7 +192,15 @@ class Course extends Model
     #[Scope]
     protected function forDegreeProgram(Builder $query, int $degreeProgramId): void
     {
-        $query->where('degree_program_id', $degreeProgramId);
+        $query->where(static function (Builder $subQuery) use ($degreeProgramId): void {
+            $subQuery->where('courses.degree_program_id', $degreeProgramId)
+                ->orWhereExists(static function (QueryBuilder $pivotQuery) use ($degreeProgramId): void {
+                    $pivotQuery->selectRaw('1')
+                        ->from('course_degree_program')
+                        ->whereColumn('course_degree_program.course_id', 'courses.id')
+                        ->where('course_degree_program.degree_program_id', $degreeProgramId);
+                });
+        });
     }
 
     /**

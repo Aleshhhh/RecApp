@@ -122,6 +122,7 @@ final class CourseController extends Controller
             'isEnrolled' => $details['is_enrolled'],
             'isElective' => $details['is_elective'],
             'canAccessContent' => $details['can_access_content'],
+            'userDegreeProgramId' => $details['user_degree_program_id'],
             'recentMaterials' => $details['recent_materials'],
             'filteredMaterials' => $filteredMaterials,
             'materialTypes' => MaterialType::cases(),

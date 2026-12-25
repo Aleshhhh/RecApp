@@ -54,7 +54,7 @@ final class EnrollmentService implements EnrollmentCheckerContract
                 ->value('degree_program_id');
 
             $isElective = $ownDegreeProgramId !== null
-                && (int) $ownDegreeProgramId !== $course->degree_program_id;
+                && ! $course->belongsToDegreeProgram((int) $ownDegreeProgramId);
         }
 
         return CourseEnrollment::query()->firstOrCreate(

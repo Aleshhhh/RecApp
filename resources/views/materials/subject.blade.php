@@ -31,7 +31,7 @@
                     <div class="mb-2 flex flex-wrap items-center gap-2">
                         <x-ui.pill>{{ $course->code }}</x-ui.pill>
                         <span class="text-xs font-bold text-brand">
-                            {{ $course->degreeProgram->name ?? 'Politecnico di Bari' }} · {{ $course->year_of_study }}° anno · {{ $course->semester }}° semestre · {{ $course->credits }} CFU
+                            {{ $course->degreeProgramLabel($userDegreeProgramId ?? null) }} · {{ $course->year_of_study }}° anno · {{ $course->semester }}° semestre · {{ $course->credits }} CFU
                         </span>
                         @if ($isElective)
                             <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">

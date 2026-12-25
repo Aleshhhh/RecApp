@@ -80,7 +80,7 @@ final class CourseCatalogService
 
         $query = Course::query()
             ->active()
-            ->with('degreeProgram')
+            ->with(['degreeProgram', 'degreePrograms'])
             ->withCount(['materials', 'studyPlans', 'threads', 'enrollments']);
 
         if ($effectiveOnlyEnrolled) {
@@ -164,6 +164,7 @@ final class CourseCatalogService
      *     is_enrolled: bool,
      *     is_elective: bool,
      *     can_access_content: bool,
+     *     user_degree_program_id: int|null,
      *     recent_materials: Collection<int, Material>,
      *     public_plans: Collection<int, StudyPlan>,
      *     recent_threads: Collection<int, Thread>
@@ -171,8 +172,13 @@ final class CourseCatalogService
      */
     public function courseDetails(User $user, Course $course): array
     {
-        $course->load('degreeProgram');
+        $course->load(['degreeProgram', 'degreePrograms']);
         $course->loadCount(['materials', 'studyPlans', 'threads', 'enrollments']);
+
+        $rawProgramId = StudentProfile::query()
+            ->where('user_id', $user->id)
+            ->value('degree_program_id');
+        $userDegreeProgramId = is_numeric($rawProgramId) ? (int) $rawProgramId : null;
 
         $enrollment = CourseEnrollment::query()
             ->where('user_id', $user->id)
@@ -189,6 +195,7 @@ final class CourseCatalogService
                 'is_enrolled' => false,
                 'is_elective' => false,
                 'can_access_content' => false,
+                'user_degree_program_id' => $userDegreeProgramId,
                 'recent_materials' => new Collection,
                 'public_plans' => new Collection,
                 'recent_threads' => new Collection,
@@ -230,6 +237,7 @@ final class CourseCatalogService
             'is_enrolled' => $isEnrolled,
             'is_elective' => $isElective,
             'can_access_content' => true,
+            'user_degree_program_id' => $userDegreeProgramId,
             'recent_materials' => $recentMaterials,
             'public_plans' => $publicPlans,
             'recent_threads' => $recentThreads,

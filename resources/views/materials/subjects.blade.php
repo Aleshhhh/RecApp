@@ -89,7 +89,7 @@
                             </h2>
 
                             <p class="mt-1 text-xs font-semibold text-brand">
-                                {{ $course->degreeProgram->name ?? 'Politecnico di Bari' }}
+                                {{ $course->degreeProgramLabel($selectedDegreeProgramId ?? $userDegreeProgramId) }}
                             </p>
 
                             @if ($course->professor_name)
