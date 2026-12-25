@@ -73,16 +73,19 @@ final class RegistrationService
             ->orderBy('name')
             ->get(['id', 'degree_program_id', 'code', 'name', 'credits', 'year_of_study', 'semester']);
 
-        foreach ($courses as $course) {
-            $courseData = [
-                'id' => $course->id,
-                'code' => $course->code,
-                'name' => $course->name,
-                'credits' => $course->credits,
-                'year_of_study' => $course->year_of_study,
-                'semester' => $course->semester,
-            ];
+        /** @var array<string, int> $yearOverrides */
+        $yearOverrides = [];
+        $overrideRows = DB::table('course_program_years')
+            ->whereIn('degree_program_id', $programIds)
+            ->get(['course_id', 'degree_program_id', 'year_of_study']);
 
+        foreach ($overrideRows as $row) {
+            if (is_numeric($row->course_id) && is_numeric($row->degree_program_id) && is_numeric($row->year_of_study)) {
+                $yearOverrides[((int) $row->degree_program_id).':'.((int) $row->course_id)] = (int) $row->year_of_study;
+            }
+        }
+
+        foreach ($courses as $course) {
             $attachedProgramIds = array_map(
                 static fn (mixed $id): int => (int) $id,
                 $course->degreePrograms->pluck('id')->all(),
@@ -92,9 +95,22 @@ final class RegistrationService
 
             foreach ($uniqueProgramIds as $programId) {
                 if (array_key_exists($programId, $grouped)) {
-                    $grouped[$programId][] = $courseData;
+                    $overrideKey = $programId.':'.$course->id;
+                    $grouped[$programId][] = [
+                        'id' => $course->id,
+                        'code' => $course->code,
+                        'name' => $course->name,
+                        'credits' => $course->credits,
+                        'year_of_study' => $yearOverrides[$overrideKey] ?? $course->year_of_study,
+                        'semester' => $course->semester,
+                    ];
                 }
             }
+        }
+
+        foreach ($grouped as $programId => $items) {
+            usort($items, static fn (array $a, array $b): int => [$a['year_of_study'], $a['semester'], $a['name']] <=> [$b['year_of_study'], $b['semester'], $b['name']]);
+            $grouped[$programId] = $items;
         }
 
         return $grouped;
