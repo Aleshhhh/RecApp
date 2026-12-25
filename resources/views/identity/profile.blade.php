@@ -3,7 +3,23 @@
 @section('title', 'Il mio profilo')
 
 @section('content')
-    <div x-data="{ editOpen: @js($errors->any()) }">
+    @php
+        $resolvedCurrentAcademicYear = $currentAcademicYear ?? \App\Services\Identity\AcademicYearResolver::currentAcademicYear();
+        $resolvedDurationYears = max(1, (int) ($durationYears ?? 3));
+        $initialYearOfStudy = (int) old('year_of_study', $yearOfStudy ?? 1);
+        $initialEnrollmentYear = (int) old(
+            'enrollment_year',
+            $profile?->enrollment_year ?? \App\Services\Identity\AcademicYearResolver::enrollmentYearForStudyYear($initialYearOfStudy),
+        );
+    @endphp
+    <div x-data="recappProfileEdit({
+        editOpen: @js($errors->any()),
+        currentAcademicYear: @js($resolvedCurrentAcademicYear),
+        durationYears: @js($resolvedDurationYears),
+        savedYearOfStudy: @js($yearOfStudy),
+        yearOfStudy: @js($initialYearOfStudy),
+        enrollmentYear: @js($initialEnrollmentYear),
+    })">
         <x-ui.title title="Il mio profilo" description="Le tue informazioni universitarie, i punti e i progressi su RecApp.">
             <x-slot:action>
                 <div class="flex flex-wrap gap-2">
@@ -146,15 +162,62 @@
 
                 @if ($user->isStudent())
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <x-ui.label title="Anno immatricolazione">
-                            <x-ui.input name="enrollment_year" type="number" min="2010" max="{{ (int) date('Y') + 1 }}" value="{{ old('enrollment_year', $profile?->enrollment_year) }}" />
+                        <x-ui.label title="Anno di corso">
+                            <x-ui.select
+                                id="profile_year_of_study"
+                                name="year_of_study"
+                                x-model.number="yearOfStudy"
+                                x-on:change="onYearOfStudyChange()"
+                            >
+                                <template x-for="yr in studyYears" :key="yr">
+                                    <option :value="yr" x-text="`${yr}° anno`"></option>
+                                </template>
+                            </x-ui.select>
+                            <x-ui.field-error name="year_of_study" />
+                        </x-ui.label>
+                        <x-ui.label title="Anno di immatricolazione">
+                            <x-ui.select
+                                id="profile_enrollment_year"
+                                name="enrollment_year"
+                                x-model.number="enrollmentYear"
+                                x-on:change="onEnrollmentYearChange()"
+                            >
+                                <template x-for="y in enrollmentYears" :key="y">
+                                    <option :value="y" x-text="academicLabel(y)"></option>
+                                </template>
+                            </x-ui.select>
                             <x-ui.field-error name="enrollment_year" />
                         </x-ui.label>
-                        <x-ui.label title="Matricola">
-                            <x-ui.input name="matriculation_number" maxlength="32" value="{{ old('matriculation_number', $profile?->matriculation_number) }}" />
-                            <x-ui.field-error name="matriculation_number" />
-                        </x-ui.label>
                     </div>
+
+                    <p class="text-xs text-muted">
+                        Modificando l'anno di corso si aggiorna automaticamente l'anno di immatricolazione (e viceversa).
+                    </p>
+
+                    @if ($degreeProgram !== null)
+                        <label
+                            x-show="savedYearOfStudy !== null && Number(yearOfStudy) !== Number(savedYearOfStudy)"
+                            x-cloak
+                            class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm"
+                        >
+                            <input
+                                type="checkbox"
+                                name="enroll_year_courses"
+                                value="1"
+                                class="mt-0.5 size-4 rounded border-line text-brand focus:ring-brand"
+                                @checked((bool) old('enroll_year_courses', false))
+                            >
+                            <span class="text-ink">
+                                <span class="block font-semibold" x-text="`Iscrivimi automaticamente anche agli esami del ${yearOfStudy}° anno`"></span>
+                                <span class="block text-xs text-muted">I corsi a cui sei già iscritto non verranno rimossi.</span>
+                            </span>
+                        </label>
+                    @endif
+
+                    <x-ui.label title="Matricola">
+                        <x-ui.input name="matriculation_number" maxlength="32" value="{{ old('matriculation_number', $profile?->matriculation_number) }}" />
+                        <x-ui.field-error name="matriculation_number" />
+                    </x-ui.label>
 
                     <x-ui.label title="Biografia (facoltativa)">
                         <x-ui.textarea name="bio" rows="3" maxlength="500">{{ old('bio', $profile?->bio) }}</x-ui.textarea>
@@ -170,3 +233,45 @@
         </x-ui.modal>
     </div>
 @endsection
+
+@script
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('recappProfileEdit', ({
+        editOpen = false,
+        currentAcademicYear,
+        durationYears = 3,
+        savedYearOfStudy = null,
+        yearOfStudy = 1,
+        enrollmentYear,
+    }) => {
+        const minEnrollmentYear = 2010;
+        const maxDuration = Math.max(1, Number(durationYears) || 3);
+        const currYear = Number(currentAcademicYear);
+        const yearCount = Math.max(1, currYear - minEnrollmentYear + 1);
+
+        return {
+            editOpen,
+            currentAcademicYear: currYear,
+            durationYears: maxDuration,
+            savedYearOfStudy: savedYearOfStudy !== null ? Number(savedYearOfStudy) : null,
+            yearOfStudy: Math.max(1, Math.min(maxDuration, Number(yearOfStudy) || 1)),
+            enrollmentYear: Number(enrollmentYear) || currYear,
+            studyYears: Array.from({ length: maxDuration }, (_, idx) => idx + 1),
+            enrollmentYears: Array.from({ length: yearCount }, (_, idx) => currYear - idx),
+            academicLabel(y) {
+                return `${y}/${y + 1}`;
+            },
+            onYearOfStudyChange() {
+                const clampedYear = Math.max(1, Math.min(this.durationYears, Number(this.yearOfStudy) || 1));
+                this.yearOfStudy = clampedYear;
+                this.enrollmentYear = Math.max(minEnrollmentYear, this.currentAcademicYear - (clampedYear - 1));
+            },
+            onEnrollmentYearChange() {
+                const chosenEnrollment = Number(this.enrollmentYear) || this.currentAcademicYear;
+                const derivedYear = this.currentAcademicYear - chosenEnrollment + 1;
+                this.yearOfStudy = Math.max(1, Math.min(this.durationYears, derivedYear));
+            },
+        };
+    });
+});
+@endscript

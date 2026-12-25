@@ -157,7 +157,7 @@ final class RegistrationService
                 'degree_program_id' => $degreeProgram->id,
                 'enrollment_year' => isset($data['enrollment_year']) && $data['enrollment_year'] !== ''
                     ? (int) $data['enrollment_year']
-                    : null,
+                    : AcademicYearResolver::enrollmentYearForStudyYear($yearOfStudy),
                 'matriculation_number' => $data['matriculation_number'] ?? null,
             ]);
 

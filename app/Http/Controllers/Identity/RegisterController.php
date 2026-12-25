@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Identity;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Identity\RegisterRequest;
+use App\Services\Identity\AcademicYearResolver;
 use App\Services\Identity\RegistrationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,7 @@ final class RegisterController extends Controller
         return view('identity.register', [
             'degreePrograms' => $degreePrograms,
             'coursesByProgram' => $this->registrationService->coursesByDegreeProgram($degreePrograms),
+            'currentAcademicYear' => AcademicYearResolver::currentAcademicYear(),
             'allowedDomain' => (string) config('recapp.allowed_student_email_domain', 'studenti.poliba.it'),
         ]);
     }
