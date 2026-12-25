@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Identity;
 
+use App\Models\Course;
+use App\Models\DegreeProgram;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,6 +19,14 @@ final class RegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawPreviousIds = $this->input('previous_course_ids');
+        $normalizedPreviousIds = is_array($rawPreviousIds)
+            ? array_values(array_filter(
+                $rawPreviousIds,
+                static fn (mixed $value): bool => $value !== null && $value !== '',
+            ))
+            : $rawPreviousIds;
+
         $this->merge([
             'first' => is_string($this->input('first')) ? trim($this->input('first')) : $this->input('first'),
             'last' => is_string($this->input('last')) ? trim($this->input('last')) : $this->input('last'),
@@ -25,6 +35,7 @@ final class RegisterRequest extends FormRequest
             'matriculation_number' => is_string($this->input('matriculation_number')) && trim($this->input('matriculation_number')) !== ''
                 ? trim($this->input('matriculation_number'))
                 : null,
+            'previous_course_ids' => $normalizedPreviousIds,
         ]);
     }
 
@@ -35,6 +46,10 @@ final class RegisterRequest extends FormRequest
     {
         $allowedDomain = strtolower((string) config('recapp.allowed_student_email_domain', 'studenti.poliba.it'));
         $maxYear = (int) date('Y') + 1;
+        $rawDegreeProgramId = $this->input('degree_program_id');
+        $degreeProgramId = is_numeric($rawDegreeProgramId) ? (int) $rawDegreeProgramId : null;
+        $rawYearOfStudy = $this->input('year_of_study');
+        $yearOfStudy = is_numeric($rawYearOfStudy) ? (int) $rawYearOfStudy : null;
 
         return [
             'first' => ['required', 'string', 'max:40'],
@@ -67,6 +82,66 @@ final class RegisterRequest extends FormRequest
                 'integer',
                 Rule::exists('degree_programs', 'id')->where('is_active', true),
             ],
+            'year_of_study' => [
+                'required',
+                'integer',
+                'min:1',
+                static function (string $attribute, mixed $value, Closure $fail) use ($degreeProgramId): void {
+                    if (! is_numeric($value) || $degreeProgramId === null) {
+                        return;
+                    }
+
+                    $durationYears = DegreeProgram::query()
+                        ->active()
+                        ->whereKey($degreeProgramId)
+                        ->value('duration_years');
+
+                    if (is_numeric($durationYears) && (int) $value > (int) $durationYears) {
+                        $fail(sprintf('L\'anno di corso selezionato supera la durata del Corso di Laurea (%d anni).', (int) $durationYears));
+                    }
+                },
+            ],
+            'previous_course_ids' => [
+                'nullable',
+                'array',
+                static function (string $attribute, mixed $value, Closure $fail) use ($degreeProgramId, $yearOfStudy): void {
+                    if (! is_array($value) || $value === []) {
+                        return;
+                    }
+
+                    if ($yearOfStudy === null || $yearOfStudy <= 1) {
+                        $fail('Puoi selezionare esami di anni precedenti solo se sei iscritto al 2° anno o successivo.');
+
+                        return;
+                    }
+
+                    if ($degreeProgramId === null) {
+                        return;
+                    }
+
+                    $ids = [];
+                    foreach ($value as $item) {
+                        if (! is_numeric($item)) {
+                            return;
+                        }
+                        $ids[] = (int) $item;
+                    }
+
+                    $uniqueIds = array_values(array_unique($ids));
+                    $validCount = Course::query()
+                        ->active()
+                        ->notArchived()
+                        ->forDegreeProgram($degreeProgramId)
+                        ->where('year_of_study', '<', $yearOfStudy)
+                        ->whereIn('id', $uniqueIds)
+                        ->count();
+
+                    if ($validCount !== count($uniqueIds)) {
+                        $fail('Uno o più esami di anni precedenti selezionati non sono validi per il tuo Corso di Laurea e anno di corso.');
+                    }
+                },
+            ],
+            'previous_course_ids.*' => ['integer', 'distinct'],
             'enrollment_year' => ['nullable', 'integer', 'min:2010', 'max:'.$maxYear],
             'matriculation_number' => ['nullable', 'string', 'max:32', 'unique:student_profiles,matriculation_number'],
         ];
@@ -93,6 +168,11 @@ final class RegisterRequest extends FormRequest
             'password.confirmed' => 'La conferma password non coincide.',
             'degree_program_id.required' => 'Seleziona il tuo Corso di Laurea.',
             'degree_program_id.exists' => 'Il Corso di Laurea selezionato non è valido o non è attivo.',
+            'year_of_study.required' => 'Seleziona l\'anno di corso a cui sei iscritto.',
+            'year_of_study.integer' => 'L\'anno di corso deve essere un numero intero.',
+            'year_of_study.min' => 'L\'anno di corso deve essere almeno il 1° anno.',
+            'previous_course_ids.array' => 'Gli esami di anni precedenti selezionati non sono in un formato valido.',
+            'previous_course_ids.*.integer' => 'Ogni esame selezionato deve avere un identificativo valido.',
             'enrollment_year.integer' => 'L\'anno di immatricolazione deve essere un numero intero.',
             'matriculation_number.unique' => 'Questo numero di matricola è già associato a un altro account.',
         ];

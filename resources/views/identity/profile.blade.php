@@ -38,6 +38,9 @@
                     @endif
 
                     <p class="mt-1 text-muted">
+                        @if (! empty($yearOfStudy))
+                            {{ $yearOfStudy }}° anno &middot;
+                        @endif
                         @if ($profile?->enrollment_year)
                             Immatricolazione {{ $profile->enrollment_year }}/{{ substr((string) ($profile->enrollment_year + 1), -2) }} &middot;
                         @endif

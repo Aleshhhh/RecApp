@@ -25,7 +25,7 @@ final class ProfileController extends Controller
     public function show(Request $request): View
     {
         $user = $this->authenticatedUser($request);
-        $user->load('studentProfile.degreeProgram');
+        $user->load(['studentProfile.degreeProgram', 'studentProfile.academicYear']);
 
         $enrolledCourseCount = CourseEnrollment::query()->where('user_id', $user->id)->count();
         $lastName = explode(' ', trim($user->name), 2)[1] ?? '';
@@ -35,6 +35,7 @@ final class ProfileController extends Controller
             'user' => $user,
             'profile' => $user->studentProfile,
             'degreeProgram' => $user->studentProfile?->degreeProgram,
+            'yearOfStudy' => $user->studentProfile?->academicYear?->year_of_study,
             'enrolledCourseCount' => $enrolledCourseCount,
             'firstName' => $user->firstName(),
             'lastName' => $lastName,

@@ -156,3 +156,37 @@ test('catalog filters return 21 courses per curriculum and render the student cu
         ->assertSee('Ingegneria Informatica: Sistemi e Applicazioni Informatiche')
         ->assertDontSee('Ingegneria Informatica: Automazione');
 });
+
+test('registering as 3rd-year Sistemi student enrolls only in 6 3rd-year courses plus selected shared previous-year courses', function (): void {
+    $this->seed(DegreeProgramCatalogSeeder::class);
+
+    $sistemi = DegreeProgram::query()
+        ->where('code', DegreeProgramCatalogSeeder::PROGRAM_SISTEMI_CODE)
+        ->firstOrFail();
+
+    $analisi = Course::query()->where('code', '4000MATBA')->firstOrFail();
+    $sistemiOperativi = Course::query()->where('code', '2174')->firstOrFail();
+
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Marco',
+        'last' => 'Rinaldi',
+        'username' => 'm.rinaldi3',
+        'email' => 'm.rinaldi3@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $sistemi->id,
+        'year_of_study' => 3,
+        'previous_course_ids' => [$analisi->id, $sistemiOperativi->id],
+        'enrollment_year' => 2024,
+    ])->assertRedirect(route('dashboard'));
+
+    $student = User::query()->where('email', 'm.rinaldi3@studenti.poliba.it')->firstOrFail();
+    $enrolledCodes = Course::query()
+        ->whereIn('id', CourseEnrollment::query()->where('user_id', $student->id)->pluck('course_id'))
+        ->pluck('code')
+        ->all();
+
+    expect($enrolledCodes)->toHaveCount(8)
+        ->toContain('2329', '2172', '2456', '2183', '2887', '2176', '4000MATBA', '2174')
+        ->not->toContain('2124', '2633', '2129', '4000CHIBA', '2010');
+});

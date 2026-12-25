@@ -70,17 +70,50 @@ final class EnrollmentService implements EnrollmentCheckerContract
     }
 
     /**
-     * Enroll a user in every active course belonging to a degree program atomically.
+     * Enroll a user in active, non-archived courses belonging to a degree program atomically.
+     *
+     * When $yearOfStudy is provided, enrolls automatically only in courses of that year
+     * plus any explicitly selected $previousYearCourseIds from earlier years (< $yearOfStudy)
+     * belonging to the same degree program.
+     *
+     * @param  list<int>  $previousYearCourseIds
      */
-    public function enrollInDegreeProgramCourses(User $user, DegreeProgram $degreeProgram): int
-    {
-        return DB::transaction(function () use ($user, $degreeProgram): int {
-            $courseIds = Course::query()
+    public function enrollInDegreeProgramCourses(
+        User $user,
+        DegreeProgram $degreeProgram,
+        ?int $yearOfStudy = null,
+        array $previousYearCourseIds = [],
+    ): int {
+        return DB::transaction(function () use ($user, $degreeProgram, $yearOfStudy, $previousYearCourseIds): int {
+            $query = Course::query()
                 ->active()
                 ->notArchived()
-                ->forDegreeProgram($degreeProgram->id)
-                ->pluck('id')
-                ->all();
+                ->forDegreeProgram($degreeProgram->id);
+
+            if ($yearOfStudy !== null) {
+                $query->where('year_of_study', $yearOfStudy);
+            }
+
+            $courseIds = array_map(
+                static fn (mixed $id): int => (int) $id,
+                $query->pluck('id')->all(),
+            );
+
+            if ($yearOfStudy !== null && $yearOfStudy > 1 && $previousYearCourseIds !== []) {
+                $validPreviousIds = array_map(
+                    static fn (mixed $id): int => (int) $id,
+                    Course::query()
+                        ->active()
+                        ->notArchived()
+                        ->forDegreeProgram($degreeProgram->id)
+                        ->where('year_of_study', '<', $yearOfStudy)
+                        ->whereIn('id', $previousYearCourseIds)
+                        ->pluck('id')
+                        ->all(),
+                );
+
+                $courseIds = array_values(array_unique([...$courseIds, ...$validPreviousIds]));
+            }
 
             if ($courseIds === []) {
                 return 0;
@@ -91,7 +124,7 @@ final class EnrollmentService implements EnrollmentCheckerContract
             foreach ($courseIds as $courseId) {
                 $rows[] = [
                     'user_id' => $user->id,
-                    'course_id' => (int) $courseId,
+                    'course_id' => $courseId,
                     'is_elective' => false,
                     'enrolled_at' => $now,
                     'created_at' => $now,

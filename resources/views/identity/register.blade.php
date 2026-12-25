@@ -11,8 +11,14 @@
             'code' => $program->code,
             'name' => $program->name,
             'department' => $program->department,
+            'duration_years' => max(1, (int) $program->duration_years),
         ])->values()->all();
-        $step1Fields = ['degree_program_id', 'enrollment_year', 'matriculation_number'];
+        $coursesData = $coursesByProgram ?? [];
+        $oldPreviousCourseIds = array_values(array_map(
+            static fn (mixed $id): int => (int) $id,
+            is_array(old('previous_course_ids')) ? old('previous_course_ids') : [],
+        ));
+        $step1Fields = ['degree_program_id', 'year_of_study', 'previous_course_ids', 'enrollment_year', 'matriculation_number'];
         $step0Fields = ['first', 'last', 'username', 'email', 'password'];
         $initialStep = 0;
         if (isset($errors) && $errors->any() && ! $errors->hasAny($step0Fields) && $errors->hasAny($step1Fields)) {
@@ -23,6 +29,7 @@
     <div x-data="recappRegister({
         allowedDomain: @js($allowedDomain),
         degreePrograms: @js($programsData),
+        coursesByProgram: @js($coursesData),
         initialStep: @js($initialStep),
         initial: {
             first: @js(old('first', '')),
@@ -30,6 +37,8 @@
             username: @js(old('username', '')),
             email: @js(old('email', '')),
             degree_program_id: @js((string) old('degree_program_id', (string) ($programsData[0]['id'] ?? ''))),
+            year_of_study: @js((int) old('year_of_study', 1)),
+            previous_course_ids: @js($oldPreviousCourseIds),
             enrollment_year: @js((int) old('enrollment_year', (int) date('Y'))),
             matriculation_number: @js(old('matriculation_number', '')),
         }
@@ -61,8 +70,12 @@
             <input type="hidden" name="password" x-model="password">
             <input type="hidden" name="password_confirmation" x-model="confirm">
             <input type="hidden" name="degree_program_id" x-model="p.degree_program_id">
+            <input type="hidden" name="year_of_study" x-model="p.year_of_study">
             <input type="hidden" name="enrollment_year" x-model="p.enrollment_year">
             <input type="hidden" name="matriculation_number" x-model="p.matriculation_number">
+            <template x-for="courseId in p.previous_course_ids" :key="courseId">
+                <input type="hidden" name="previous_course_ids[]" :value="courseId">
+            </template>
 
             <div x-show="step === 0" class="grid gap-3">
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -98,7 +111,7 @@
 
             <div x-show="step === 1" x-cloak class="grid gap-3">
                 <x-ui.label title="Corso di Laurea (Politecnico di Bari)">
-                    <x-ui.select id="register_degree_program" x-model="p.degree_program_id">
+                    <x-ui.select id="register_degree_program" x-model="p.degree_program_id" x-on:change="syncYearAndPreviousCourses()">
                         @forelse ($degreePrograms as $program)
                             <option value="{{ $program->id }}">
                                 {{ $program->name }} ({{ $program->code }})
@@ -109,6 +122,65 @@
                     </x-ui.select>
                     <x-ui.field-error name="degree_program_id" />
                 </x-ui.label>
+
+                <x-ui.label title="Anno di corso">
+                    <x-ui.select id="register_year_of_study" x-model.number="p.year_of_study" x-on:change="syncYearAndPreviousCourses()">
+                        <template x-for="yr in studyYears" :key="yr">
+                            <option :value="yr" x-text="`${yr}° anno`"></option>
+                        </template>
+                    </x-ui.select>
+                    <x-ui.field-error name="year_of_study" />
+                </x-ui.label>
+
+                <div x-show="currentYearCourses.length > 0" x-cloak class="rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs text-muted">
+                    <p class="font-bold text-ink" x-text="`Iscrizione automatica a ${currentYearCourses.length} insegnamenti del ${p.year_of_study}° anno`"></p>
+                    <p class="mt-0.5 leading-relaxed" x-text="currentYearCourses.map((c) => c.name).join(' · ')"></p>
+                </div>
+
+                <div x-show="previousYearGroups.length > 0" x-cloak class="space-y-3 rounded-xl border border-line bg-surface p-3.5">
+                    <div>
+                        <p class="text-sm font-bold text-ink">Esami di anni precedenti (facoltativo)</p>
+                        <p class="mt-0.5 text-xs text-muted">
+                            Seleziona eventuali insegnamenti degli anni precedenti a cui vuoi iscriverti subito.
+                        </p>
+                    </div>
+
+                    <div class="max-h-56 space-y-3 overflow-y-auto pr-1">
+                        <template x-for="group in previousYearGroups" :key="group.year">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-extrabold uppercase tracking-wide text-brand" x-text="`${group.year}° anno`"></span>
+                                    <button
+                                        type="button"
+                                        class="text-xs font-bold text-brand hover:underline"
+                                        x-on:click="toggleYearGroup(group.year)"
+                                        x-text="isYearGroupFullySelected(group.year) ? 'Deseleziona tutti' : 'Seleziona tutti'"
+                                    ></button>
+                                </div>
+
+                                <div class="grid gap-1.5">
+                                    <template x-for="course in group.courses" :key="course.id">
+                                        <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-white px-3 py-2 text-sm transition hover:border-brand">
+                                            <input
+                                                type="checkbox"
+                                                class="mt-0.5 size-4 rounded border-line text-brand focus:ring-brand"
+                                                :checked="isPreviousCourseSelected(course.id)"
+                                                x-on:change="togglePreviousCourse(course.id)"
+                                            >
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block font-semibold text-ink" x-text="course.name"></span>
+                                                <span class="block text-xs text-muted" x-text="`${course.code} · ${course.credits} CFU`"></span>
+                                            </span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <x-ui.field-error name="previous_course_ids" />
+                </div>
+
                 <x-ui.label title="Anno accademico di immatricolazione">
                     <x-ui.select id="register_enrollment_year" x-model.number="p.enrollment_year">
                         <template x-for="y in years" :key="y">
@@ -158,13 +230,14 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, initialStep = 0, initial }) => {
+    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, coursesByProgram = {}, initialStep = 0, initial }) => {
         const now = new Date();
         const currYear = now.getFullYear() - Number(now.getMonth() < 8);
 
         return {
             allowedDomain,
             degreePrograms,
+            coursesByProgram,
             steps: ['Dati personali', 'Percorso', 'Riepilogo'],
             step: initialStep,
             furthest: initialStep,
@@ -178,12 +251,84 @@ document.addEventListener('alpine:init', () => {
                 username: initial.username || '',
                 email: initial.email || '',
                 degree_program_id: initial.degree_program_id || (degreePrograms[0] ? String(degreePrograms[0].id) : ''),
+                year_of_study: Number(initial.year_of_study) || 1,
+                previous_course_ids: Array.isArray(initial.previous_course_ids)
+                    ? initial.previous_course_ids.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
+                    : [],
                 enrollment_year: initial.enrollment_year || currYear,
                 matriculation_number: initial.matriculation_number || '',
             },
+            get selectedProgram() {
+                return this.degreePrograms.find((d) => String(d.id) === String(this.p.degree_program_id)) || null;
+            },
             get selectedProgramName() {
-                const match = this.degreePrograms.find((d) => String(d.id) === String(this.p.degree_program_id));
+                const match = this.selectedProgram;
                 return match ? `${match.name} (${match.code})` : 'Non selezionato';
+            },
+            get studyYears() {
+                const duration = Math.max(1, Number(this.selectedProgram?.duration_years || 3));
+                return Array.from({ length: duration }, (_, idx) => idx + 1);
+            },
+            get selectedProgramCourses() {
+                const key = String(this.p.degree_program_id || '');
+                const list = this.coursesByProgram[key] || this.coursesByProgram[Number(key)] || [];
+                return Array.isArray(list) ? list : [];
+            },
+            get currentYearCourses() {
+                const targetYear = Number(this.p.year_of_study) || 1;
+                return this.selectedProgramCourses.filter((c) => Number(c.year_of_study) === targetYear);
+            },
+            get previousYearCourses() {
+                const targetYear = Number(this.p.year_of_study) || 1;
+                if (targetYear <= 1) {
+                    return [];
+                }
+                return this.selectedProgramCourses.filter((c) => Number(c.year_of_study) < targetYear);
+            },
+            get previousYearGroups() {
+                const targetYear = Number(this.p.year_of_study) || 1;
+                const groups = [];
+                for (let yr = 1; yr < targetYear; yr += 1) {
+                    const courses = this.previousYearCourses.filter((c) => Number(c.year_of_study) === yr);
+                    if (courses.length > 0) {
+                        groups.push({ year: yr, courses });
+                    }
+                }
+                return groups;
+            },
+            syncYearAndPreviousCourses() {
+                const maxYear = Math.max(1, Number(this.selectedProgram?.duration_years || 3));
+                if (Number(this.p.year_of_study) > maxYear || Number(this.p.year_of_study) < 1) {
+                    this.p.year_of_study = 1;
+                }
+                const allowedIds = new Set(this.previousYearCourses.map((c) => Number(c.id)));
+                this.p.previous_course_ids = this.p.previous_course_ids.filter((id) => allowedIds.has(Number(id)));
+            },
+            isPreviousCourseSelected(courseId) {
+                return this.p.previous_course_ids.includes(Number(courseId));
+            },
+            togglePreviousCourse(courseId) {
+                const numericId = Number(courseId);
+                if (this.p.previous_course_ids.includes(numericId)) {
+                    this.p.previous_course_ids = this.p.previous_course_ids.filter((id) => id !== numericId);
+                } else {
+                    this.p.previous_course_ids = [...this.p.previous_course_ids, numericId];
+                }
+            },
+            isYearGroupFullySelected(year) {
+                const courses = this.previousYearCourses.filter((c) => Number(c.year_of_study) === Number(year));
+                return courses.length > 0 && courses.every((c) => this.p.previous_course_ids.includes(Number(c.id)));
+            },
+            toggleYearGroup(year) {
+                const groupIds = this.previousYearCourses
+                    .filter((c) => Number(c.year_of_study) === Number(year))
+                    .map((c) => Number(c.id));
+                if (this.isYearGroupFullySelected(year)) {
+                    const removeSet = new Set(groupIds);
+                    this.p.previous_course_ids = this.p.previous_course_ids.filter((id) => !removeSet.has(id));
+                } else {
+                    this.p.previous_course_ids = Array.from(new Set([...this.p.previous_course_ids, ...groupIds]));
+                }
             },
             get summaryRows() {
                 const rows = [
@@ -191,8 +336,14 @@ document.addEventListener('alpine:init', () => {
                     ['Username', this.p.username],
                     ['Email', this.p.email],
                     ['Corso di Laurea', this.selectedProgramName],
-                    ['Immatricolazione', this.academicLabel(this.p.enrollment_year)],
+                    ['Anno di corso', `${this.p.year_of_study}° anno`],
+                    ['Esami anno corrente', `${this.currentYearCourses.length} insegnamenti (iscrizione automatica)`],
                 ];
+                const selectedPrevious = this.previousYearCourses.filter((c) => this.p.previous_course_ids.includes(Number(c.id)));
+                if (selectedPrevious.length > 0) {
+                    rows.push(['Esami anni precedenti', selectedPrevious.map((c) => c.name).join(', ')]);
+                }
+                rows.push(['Immatricolazione', this.academicLabel(this.p.enrollment_year)]);
                 if (this.p.matriculation_number.trim() !== '') {
                     rows.push(['Matricola', this.p.matriculation_number.trim()]);
                 }
@@ -227,9 +378,17 @@ document.addEventListener('alpine:init', () => {
                 }
 
                 if (this.step === 1) {
+                    this.syncYearAndPreviousCourses();
+
                     if (!this.p.degree_program_id) {
                         e.preventDefault();
                         this.error = 'Seleziona il tuo Corso di Laurea.';
+                        return;
+                    }
+
+                    if (!this.p.year_of_study || Number(this.p.year_of_study) < 1) {
+                        e.preventDefault();
+                        this.error = 'Seleziona l\'anno di corso a cui sei iscritto.';
                         return;
                     }
 
