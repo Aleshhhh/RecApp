@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\AccessLog;
 use App\Models\StudentAcademicYear;
 use App\Models\StudentProfile;
+use App\Models\StudyPlan;
 use App\Models\SystemEventLog;
 use App\Models\User;
 use App\Services\Materials\EnrollmentService;
@@ -22,8 +23,7 @@ final class ProfileService
 
     /**
      * @param  array{
-     *     first: string,
-     *     last: string,
+     *     name: string,
      *     username: string,
      *     enrollment_year?: int|string|null,
      *     year_of_study?: int|string|null,
@@ -36,7 +36,7 @@ final class ProfileService
     {
         return DB::transaction(function () use ($user, $data): User {
             $user->update([
-                'name' => trim($data['first'].' '.$data['last']),
+                'name' => $data['name'],
                 'username' => $data['username'],
             ]);
 
@@ -173,6 +173,16 @@ final class ProfileService
                     'ip_address' => null,
                     'user_agent' => null,
                 ]);
+
+            SystemEventLog::query()
+                ->where('actor_user_id', $userId)
+                ->update(['ip_address' => null]);
+
+            // Nobody could ever open them again, and their items would keep blocking material deletion.
+            StudyPlan::query()
+                ->where('author_id', $userId)
+                ->where('is_public', false)
+                ->delete();
 
             SystemEventLog::query()->create([
                 'actor_user_id' => null,
