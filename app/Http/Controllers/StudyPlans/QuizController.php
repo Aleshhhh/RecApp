@@ -11,6 +11,7 @@ use App\Http\Requests\StudyPlans\StoreQuestionReportRequest;
 use App\Http\Requests\StudyPlans\SubmitQuizAttemptRequest;
 use App\Models\Material;
 use App\Models\Question;
+use App\Models\QuestionReport;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
 use App\Services\StudyPlans\AiQuizDraftService;
@@ -18,6 +19,7 @@ use App\Services\StudyPlans\QuizExecutionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Number;
 
 final class QuizController extends Controller
 {
@@ -92,13 +94,32 @@ final class QuizController extends Controller
             ]);
         }
 
+        $score = Number::percentage($attempt->score_percentage, maxPrecision: 1, locale: 'it');
+        $tally = sprintf(
+            '%d/%d %s',
+            $attempt->correct_answers,
+            $attempt->total_questions,
+            $attempt->total_questions === 1 ? 'risposta corretta' : 'risposte corrette',
+        );
         $message = $attempt->passed
-            ? sprintf('Quiz superato con %.1f%% (%d/%d risposte corrette)!', $attempt->score_percentage, $attempt->correct_answers, $attempt->total_questions)
-            : sprintf('Quiz completato con %.1f%% (%d/%d). Ripassa e riprova!', $attempt->score_percentage, $attempt->correct_answers, $attempt->total_questions);
+            ? "Quiz superato con {$score} ({$tally})!"
+            : "Quiz completato con {$score} ({$tally}). Ripassa e riprova!";
 
         return redirect()
             ->route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $item->id])
-            ->with($attempt->passed ? 'success' : 'warning', $message);
+            ->with($attempt->passed ? 'success' : 'warning', $message)
+            ->with('quiz_attempt_id', $attempt->id);
+    }
+
+    public function resolveReport(StudyPlan $studyPlan, QuestionReport $report): RedirectResponse
+    {
+        Gate::authorize('update', $studyPlan);
+
+        $this->quizExecutionService->resolveReport($studyPlan, $report);
+
+        return redirect()
+            ->route('study-plans.show', $studyPlan)
+            ->with('success', 'Segnalazione segnata come risolta.');
     }
 
     public function report(StoreQuestionReportRequest $request, StudyPlan $studyPlan, Question $question): JsonResponse|RedirectResponse

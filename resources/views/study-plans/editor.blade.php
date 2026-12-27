@@ -15,6 +15,9 @@
             ])->values()->all(),
         ])->values()->all();
 
+        // The label component takes a title, the question number is only known to Alpine.
+        $questionTitle = new \Illuminate\Support\HtmlString('<span x-text="`Domanda ${qIdx + 1}`">Domanda</span>');
+
         $rawOldItems = old('items');
         $initialItems = [];
 
@@ -236,13 +239,13 @@
 
                                 <template x-if="item.hasQuiz">
                                     <div class="grid gap-3 border-l-2 border-brand/30 pl-4">
+                                        @if ($aiQuizEnabled)
                                         <div class="grid gap-3 rounded-xl border border-line bg-white p-4">
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <x-ui.icon name="sparkles" :size="16" class="text-brand" />
                                                 <h3 class="font-display text-sm font-extrabold text-ink">Genera bozza con AI</h3>
                                             </div>
 
-                                            @if ($aiQuizEnabled)
                                                 <p class="text-xs text-muted">
                                                     Genera automaticamente domande modificabili a partire dal materiale selezionato prima di salvare il piano.
                                                 </p>
@@ -310,12 +313,8 @@
                                                     class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800"
                                                     x-text="item.aiSuccess"
                                                 ></div>
-                                            @else
-                                                <p role="status" class="text-xs text-muted">
-                                                    La generazione automatica dei quiz con AI è attualmente disabilitata in questo ambiente. Puoi creare e modificare le domande manualmente qui sotto.
-                                                </p>
-                                            @endif
                                         </div>
+                                        @endif
 
                                         <x-ui.label title="Titolo del quiz">
                                             <x-ui.input
@@ -331,73 +330,87 @@
                                         <div class="divide-y divide-line">
                                             <template x-for="(q, qIdx) in item.questions" :key="qIdx">
                                                 <div class="grid gap-2.5 py-3">
-                                                    <div class="flex items-center justify-between gap-2">
-                                                        <span class="text-xs font-extrabold text-muted tabular-nums" x-text="`Domanda ${qIdx + 1}`"></span>
+                                                    <div x-show="item.questions.length > 1" class="flex justify-end">
                                                         <button
                                                             type="button"
-                                                            x-show="item.questions.length > 1"
                                                             x-on:click="removeQuestion(idx, qIdx)"
+                                                            x-bind:aria-label="`Elimina domanda ${qIdx + 1}`"
                                                             class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 hover:underline"
                                                         >
                                                             Elimina domanda
                                                         </button>
                                                     </div>
-                                                    <x-ui.select
-                                                        x-bind:name="`items[${idx}][quiz][questions][${qIdx}][type]`"
-                                                        x-model="q.type"
-                                                        x-on:change="q.correct_answer = ''"
-                                                        x-bind:aria-label="`Tipo domanda ${qIdx + 1}`"
-                                                    >
-                                                        <option value="multiple_choice">Risposta multipla</option>
-                                                        <option value="open_ended">Risposta aperta (auto-verifica)</option>
-                                                    </x-ui.select>
-                                                    <x-ui.input
-                                                        type="text"
-                                                        x-bind:name="`items[${idx}][quiz][questions][${qIdx}][prompt]`"
-                                                        x-model="q.prompt"
-                                                        x-bind:aria-label="`Testo domanda ${qIdx + 1}`"
-                                                        required
-                                                        placeholder="Testo della domanda"
-                                                    />
+                                                    <x-ui.label :title="$questionTitle">
+                                                        <x-ui.input
+                                                            type="text"
+                                                            x-bind:name="`items[${idx}][quiz][questions][${qIdx}][prompt]`"
+                                                            x-model="q.prompt"
+                                                            required
+                                                        />
+                                                    </x-ui.label>
+                                                    <x-ui.label title="Tipo di domanda">
+                                                        <x-ui.select
+                                                            x-bind:name="`items[${idx}][quiz][questions][${qIdx}][type]`"
+                                                            x-model="q.type"
+                                                            x-on:change="q.correct_answer = ''; q.correctKey = ''"
+                                                            x-bind:aria-label="`Tipo di domanda ${qIdx + 1}`"
+                                                        >
+                                                            <option value="multiple_choice">Risposta multipla</option>
+                                                            <option value="open_ended">Risposta aperta (auto-verifica)</option>
+                                                        </x-ui.select>
+                                                    </x-ui.label>
                                                     <template x-if="q.type === 'multiple_choice'">
                                                         <div class="grid gap-2.5">
                                                             <div class="grid gap-2 sm:grid-cols-2">
-                                                                <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionA" x-bind:aria-label="`Opzione 1 domanda ${qIdx + 1}`" required placeholder="Opzione 1" />
-                                                                <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionB" x-bind:aria-label="`Opzione 2 domanda ${qIdx + 1}`" required placeholder="Opzione 2" />
-                                                                <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionC" x-bind:aria-label="`Opzione 3 domanda ${qIdx + 1}`" placeholder="Opzione 3 (opz.)" />
-                                                                <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionD" x-bind:aria-label="`Opzione 4 domanda ${qIdx + 1}`" placeholder="Opzione 4 (opz.)" />
+                                                                <x-ui.label title="Opzione A">
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionA" x-on:input="if (q.correctKey === 'optionA' && q.optionA.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione A domanda ${qIdx + 1}`" required />
+                                                                </x-ui.label>
+                                                                <x-ui.label title="Opzione B">
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionB" x-on:input="if (q.correctKey === 'optionB' && q.optionB.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione B domanda ${qIdx + 1}`" required />
+                                                                </x-ui.label>
+                                                                <x-ui.label title="Opzione C (facoltativa)">
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionC" x-on:input="if (q.correctKey === 'optionC' && q.optionC.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione C (facoltativa) domanda ${qIdx + 1}`" />
+                                                                </x-ui.label>
+                                                                <x-ui.label title="Opzione D (facoltativa)">
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionD" x-on:input="if (q.correctKey === 'optionD' && q.optionD.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione D (facoltativa) domanda ${qIdx + 1}`" />
+                                                                </x-ui.label>
                                                             </div>
-                                                            <x-ui.select
+                                                            <input type="hidden" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`" x-bind:value="answerOf(q)">
+                                                            <x-ui.label title="Risposta corretta">
+                                                                <x-ui.select
+                                                                    x-model="q.correctKey"
+                                                                    x-bind:aria-label="`Risposta corretta domanda ${qIdx + 1}`"
+                                                                    required
+                                                                >
+                                                                    <option value="">Seleziona la risposta corretta tra le opzioni…</option>
+                                                                    <template x-for="choice in optionChoices(q)" :key="choice.key">
+                                                                        <option :value="choice.key" :selected="choice.key === q.correctKey" x-text="choice.text"></option>
+                                                                    </template>
+                                                                </x-ui.select>
+                                                            </x-ui.label>
+                                                        </div>
+                                                    </template>
+                                                    <template x-if="q.type !== 'multiple_choice'">
+                                                        <x-ui.label title="Risposta corretta">
+                                                            <x-ui.input
+                                                                type="text"
                                                                 x-bind:name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`"
                                                                 x-model="q.correct_answer"
                                                                 x-bind:aria-label="`Risposta corretta domanda ${qIdx + 1}`"
                                                                 required
-                                                            >
-                                                                <option value="">Seleziona la risposta corretta tra le opzioni…</option>
-                                                                <template x-for="choice in optionChoices(q)" :key="choice">
-                                                                    <option :value="choice" :selected="choice === q.correct_answer" x-text="choice"></option>
-                                                                </template>
-                                                            </x-ui.select>
-                                                        </div>
+                                                                placeholder="Soluzione di riferimento per l'auto-verifica"
+                                                            />
+                                                        </x-ui.label>
                                                     </template>
-                                                    <template x-if="q.type !== 'multiple_choice'">
+                                                    <x-ui.label title="Spiegazione (facoltativa)">
                                                         <x-ui.input
                                                             type="text"
-                                                            x-bind:name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`"
-                                                            x-model="q.correct_answer"
-                                                            x-bind:aria-label="`Soluzione di riferimento domanda ${qIdx + 1}`"
-                                                            required
-                                                            placeholder="Soluzione di riferimento per l'auto-verifica"
+                                                            x-bind:name="`items[${idx}][quiz][questions][${qIdx}][explanation]`"
+                                                            x-model="q.explanation"
+                                                            x-bind:aria-label="`Spiegazione (facoltativa) domanda ${qIdx + 1}`"
+                                                            maxlength="1000"
                                                         />
-                                                    </template>
-                                                    <x-ui.input
-                                                        type="text"
-                                                        x-bind:name="`items[${idx}][quiz][questions][${qIdx}][explanation]`"
-                                                        x-model="q.explanation"
-                                                        x-bind:aria-label="`Spiegazione domanda ${qIdx + 1}`"
-                                                        maxlength="1000"
-                                                        placeholder="Spiegazione della risposta (opz.)"
-                                                    />
+                                                    </x-ui.label>
                                                 </div>
                                             </template>
                                         </div>
@@ -442,7 +455,8 @@ document.addEventListener('alpine:init', () => {
         {
             emoji: '🧠',
             title: 'Arricchisci il percorso con un quiz (facoltativo)',
-            text: 'Puoi associare un quiz di verifica manuale o generare una bozza assistita da AI per ciascun passaggio, oppure passare direttamente al salvataggio.',
+            text: 'Puoi associare un quiz di verifica manuale a ciascun passaggio, oppure passare direttamente al salvataggio.',
+            aiText: 'Puoi associare un quiz di verifica manuale o generare una bozza assistita da AI per ciascun passaggio, oppure passare direttamente al salvataggio.',
         },
         {
             emoji: '🚀',
@@ -474,6 +488,11 @@ document.addEventListener('alpine:init', () => {
                 aiError: '',
                 aiSuccess: '',
             }],
+        init() {
+            this.items.forEach((item) => item.questions.forEach((q) => { q.correctKey = this.keyOfAnswer(q); }));
+            // The old course's materials are not offered anymore: forget them.
+            this.$watch('courseId', () => this.items.forEach((item) => { item.material_id = ''; }));
+        },
         get currentMaterials() {
             const match = this.courses.find((c) => String(c.id) === String(this.courseId));
             return match ? match.materials : [];
@@ -482,10 +501,10 @@ document.addEventListener('alpine:init', () => {
             return String(this.courseId ?? '').trim() !== '' && String(this.planTitle ?? '').trim().length >= 3;
         },
         get guideHasMaterials() {
-            return this.items.length > 0 && this.items.every((item) => String(item.material_id ?? '').trim() !== '');
+            return this.items.length > 0 && this.items.every((item) => this.currentMaterials.some((m) => String(m.id) === String(item.material_id)));
         },
         get guideHasQuiz() {
-            return this.items.some((item) => item.hasQuiz && String(item.quizTitle ?? '').trim() !== '' && Array.isArray(item.questions) && item.questions.some((q) => String(q.prompt ?? '').trim() !== '' && String(q.correct_answer ?? '').trim() !== ''));
+            return this.items.some((item) => item.hasQuiz && String(item.quizTitle ?? '').trim() !== '' && Array.isArray(item.questions) && item.questions.some((q) => String(q.prompt ?? '').trim() !== '' && this.answerOf(q) !== ''));
         },
         get guideQuizzesValid() {
             return this.items.every((item) => {
@@ -495,7 +514,7 @@ document.addEventListener('alpine:init', () => {
                 return String(item.quizTitle ?? '').trim() !== ''
                     && Array.isArray(item.questions)
                     && item.questions.length > 0
-                    && item.questions.every((q) => String(q.prompt ?? '').trim() !== '' && String(q.correct_answer ?? '').trim() !== '');
+                    && item.questions.every((q) => String(q.prompt ?? '').trim() !== '' && this.answerOf(q) !== '' && this.hasEnoughOptions(q));
             });
         },
         get guideReadyToSave() {
@@ -526,7 +545,8 @@ document.addEventListener('alpine:init', () => {
             return 100;
         },
         get guideEntry() {
-            return planGuideStages[this.guideStageIndex] ?? planGuideStages[0];
+            const stage = planGuideStages[this.guideStageIndex] ?? planGuideStages[0];
+            return this.aiQuizEnabled && stage.aiText ? { ...stage, text: stage.aiText } : stage;
         },
         get guideStatus() {
             if (!this.guideHasMeta) {
@@ -543,10 +563,26 @@ document.addEventListener('alpine:init', () => {
             }
             return 'Pronto per il salvataggio: premi Salva piano di studio.';
         },
+        // The correct option is remembered by field, so editing its text keeps it correct.
         optionChoices(question) {
-            return [question.optionA, question.optionB, question.optionC, question.optionD]
-                .map((value) => String(value ?? '').trim())
-                .filter((value, index, list) => value !== '' && list.indexOf(value) === index);
+            return ['optionA', 'optionB', 'optionC', 'optionD']
+                .map((key) => ({ key, text: String(question[key] ?? '').trim() }))
+                .filter((choice) => choice.text !== '');
+        },
+        keyOfAnswer(question) {
+            const answer = String(question.correct_answer ?? '').trim();
+            return this.optionChoices(question).find((choice) => choice.text === answer)?.key ?? '';
+        },
+        answerOf(question) {
+            const answer = question.type === 'multiple_choice' ? question[question.correctKey] : question.correct_answer;
+            return String(answer ?? '').trim();
+        },
+        hasEnoughOptions(question) {
+            if (question.type !== 'multiple_choice') {
+                return true;
+            }
+            return String(question.optionA ?? '').trim() !== '' && String(question.optionB ?? '').trim() !== ''
+                && new Set(this.optionChoices(question).map((choice) => choice.text)).size >= 2;
         },
         addItem() {
             this.items.push({
@@ -587,6 +623,7 @@ document.addEventListener('alpine:init', () => {
                 optionC: '',
                 optionD: '',
                 correct_answer: '',
+                correctKey: '',
                 explanation: '',
             });
         },
@@ -657,8 +694,11 @@ document.addEventListener('alpine:init', () => {
                         explanation: String(q.explanation || ''),
                     };
                 });
+                item.questions.forEach((q) => { q.correctKey = this.keyOfAnswer(q); });
 
-                item.aiSuccess = `Bozza AI pronta (${item.questions.length} domande). Controllale prima di salvare il piano.`;
+                item.aiSuccess = item.questions.length === 1
+                    ? 'Bozza AI pronta (1 domanda). Controllala prima di salvare il piano.'
+                    : `Bozza AI pronta (${item.questions.length} domande). Controllale prima di salvare il piano.`;
             } catch {
                 item.aiError = 'Errore di rete durante la generazione del quiz con AI.';
             } finally {

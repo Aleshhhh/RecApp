@@ -200,3 +200,141 @@ test('enrolled student can report a question error with audit logging, cross-pla
         ['reason' => 'Spam'],
     )->assertTooManyRequests();
 });
+
+/**
+ * @return array{student: User, author: User, plan: StudyPlan, item: StudyPlanItem, question: Question}
+ */
+function singleQuestionPlan(array $options = ['Si', 'No'], string $correct = 'Si'): array
+{
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    $author = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    CourseEnrollment::factory()->create(['user_id' => $author->id, 'course_id' => $course->id]);
+
+    $plan = StudyPlan::factory()->create(['course_id' => $course->id, 'author_id' => $author->id]);
+    $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
+    $quiz = Quiz::factory()->create(['study_plan_item_id' => $item->id]);
+    $question = Question::factory()->withOptions($options, $correct)->create([
+        'quiz_id' => $quiz->id,
+        'position' => 1,
+        'prompt' => 'Quale unità indica i byte?',
+        'explanation' => 'La B maiuscola indica il byte.',
+    ]);
+
+    return compact('student', 'author', 'plan', 'item', 'question');
+}
+
+test('multiple choice options that differ only in case are not interchangeable', function (): void {
+    ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan(['10 Mb/s', '10 MB/s'], '10 MB/s');
+    $url = route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]);
+
+    $this->actingAs($student)->postJson($url, ['answers' => [$question->id => '10 Mb/s']])
+        ->assertOk()->assertJson(['correct_answers' => 0, 'passed' => false]);
+    $this->actingAs($student)->postJson($url, ['answers' => [$question->id => ' 10 MB/s ']])
+        ->assertOk()->assertJson(['correct_answers' => 1, 'passed' => true]);
+});
+
+test('after submitting, the plan page reviews that attempt once and only for its owner', function (): void {
+    ['student' => $student, 'author' => $author, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    $show = route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]);
+
+    $this->actingAs($student)
+        ->post(route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]), ['answers' => [$question->id => 'No']])
+        ->assertRedirect($show)
+        ->assertSessionHas('warning', 'Quiz completato con 0% (0/1 risposta corretta). Ripassa e riprova!')
+        ->assertSessionHas('quiz_attempt_id');
+    $attemptId = QuizAttempt::query()->value('id');
+
+    $this->get($show)->assertOk()
+        ->assertSee('Risultato del tentativo')
+        ->assertSee('Sbagliata')
+        ->assertSeeInOrder(['La tua risposta', 'No', 'Risposta corretta', 'Si', 'La B maiuscola indica il byte.']);
+    $this->get($show)->assertOk()->assertDontSee('Risultato del tentativo');
+
+    $this->actingAs($author)->withSession(['quiz_attempt_id' => $attemptId])
+        ->get($show)->assertOk()->assertDontSee('Risultato del tentativo');
+});
+
+test('an early pass does not advance the spaced review, a due pass does and a fail resets it', function (): void {
+    ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    $url = route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]);
+    $submit = fn (string $answer) => $this->actingAs($student)->postJson($url, ['answers' => [$question->id => $answer]])->assertOk();
+    $state = static fn (): StudyPlanItemState => StudyPlanItemState::query()->where('study_plan_item_id', $item->id)->firstOrFail();
+
+    $this->freezeSecond();
+    $first = $submit('Si')->json('next_review_date');
+
+    foreach (range(1, 4) as $ignored) {
+        $this->travel(10)->seconds();
+        expect($submit('Si')->json('next_review_date'))->toBe($first);
+    }
+    expect($state()->consecutive_quiz_passes)->toBe(1);
+
+    $this->travelTo($state()->next_review_date);
+    $submit('Si');
+    expect($state()->consecutive_quiz_passes)->toBe(2)
+        ->and($state()->next_review_date->greaterThan($first))->toBeTrue();
+
+    $submit('No');
+    expect($state()->consecutive_quiz_passes)->toBe(0);
+});
+
+test('open reports are shown to who may update the plan, who can resolve them', function (): void {
+    ['student' => $student, 'author' => $author, 'plan' => $plan, 'question' => $question] = singleQuestionPlan();
+    $report = QuestionReport::query()->create([
+        'question_id' => $question->id,
+        'reporter_id' => $student->id,
+        'reason' => 'Risposta ambigua',
+        'details' => 'Le due opzioni si confondono.',
+        'status' => 'open',
+    ]);
+    $show = route('study-plans.show', $plan);
+    $resolve = route('study-plans.reports.resolve', ['studyPlan' => $plan, 'report' => $report]);
+
+    $this->actingAs($student)->get($show)->assertOk()
+        ->assertDontSee('Segnalazioni aperte')->assertDontSee('Risposta ambigua');
+    $this->patch($resolve)->assertForbidden();
+
+    $this->actingAs($author)->get($show)->assertOk()
+        ->assertSee('Segnalazioni aperte')
+        ->assertSee('Risposta ambigua')
+        ->assertSee('Le due opzioni si confondono.')
+        ->assertSee('Segna come risolta')
+        ->assertDontSee($student->name);
+
+    $otherPlan = StudyPlan::factory()->create(['course_id' => $plan->course_id, 'author_id' => $author->id]);
+    $this->patch(route('study-plans.reports.resolve', ['studyPlan' => $otherPlan, 'report' => $report]))->assertNotFound();
+
+    $this->patch($resolve)->assertRedirect($show);
+    expect($report->refresh()->status)->toBe('resolved')
+        ->and($report->resolved_at)->not->toBeNull();
+    $this->get($show)->assertDontSee('Risposta ambigua');
+});
+
+test('who may update a plan gets a prefilled edit dialog and can turn it private', function (): void {
+    ['student' => $student, 'author' => $author, 'plan' => $plan] = singleQuestionPlan();
+    $show = route('study-plans.show', $plan);
+
+    $this->actingAs($student)->get($show)->assertOk()->assertDontSee('Modifica piano');
+    $this->actingAs($author)->get($show)->assertOk()
+        ->assertSee('Modifica piano')
+        ->assertSee('value="'.e($plan->title).'"', false)
+        ->assertSee('editPlan: false', false);
+
+    $this->from($show)->patch(route('study-plans.update', $plan), ['title' => ''])->assertRedirect($show);
+    $this->get($show)->assertSee('editPlan: true', false)->assertSee('Il titolo del piano di studio è obbligatorio.');
+
+    $this->patch(route('study-plans.update', $plan), ['title' => 'Nuovo titolo', 'is_public' => '0', 'spaced_retrieval_enabled' => '0'])
+        ->assertRedirect($show);
+    expect($plan->refresh()->is_public)->toBeFalse()->and($plan->title)->toBe('Nuovo titolo');
+});
+
+test('the plan page uses the singular for one step and drops a useless decimal', function (): void {
+    ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    $this->actingAs($student)->postJson(route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]), ['answers' => [$question->id => 'Si']]);
+
+    $this->get(route('study-plans.show', $plan))->assertOk()
+        ->assertSee('<span>1 passaggio</span>', false)
+        ->assertSee('>100%</strong>', false);
+});
