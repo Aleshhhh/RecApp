@@ -178,3 +178,45 @@ html[data-theme='dark'] .border-indigo-200 {
 html[data-theme='dark'] .text-indigo-900 {
     color: var(--color-ink);
 }
+
+/* Custom RecApp select menu */
+.recapp-select-native {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.recapp-select-menu {
+    box-shadow: 0 14px 34px -12px rgb(23 27 53 / 0.22), 0 4px 12px -4px rgb(23 27 53 / 0.08);
+}
+
+html[data-theme='dark'] .recapp-select-menu {
+    box-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.65), 0 4px 14px -4px rgb(0 0 0 / 0.4);
+}
+
+.recapp-select-list {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-muted) 40%, transparent) transparent;
+}
+
+.recapp-select-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.recapp-select-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.recapp-select-list::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--color-muted) 38%, transparent);
+}
+
+.recapp-select-list::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--color-brand) 60%, transparent);
+}
