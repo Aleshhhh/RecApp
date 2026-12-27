@@ -48,3 +48,7 @@
 | R2-B1 | Release 2 — Backlog | Track B (Recensioni Materiali) | Completato | aleh | track/materials | 2026-12-25 11:06:34 |
 | R2-D1 | Release 2 — Backlog | Track D (Missioni Giornaliere) | Completato | aleh | track/community-gamification | 2026-12-25 11:12:05 |
 | R2-C1 | Release 2 — Backlog | Track C (AiQuizGenerator) | Completato | aleh | track/study-plans | 2026-12-25 11:21:48 |
+| R3-A1 | Release 3 — Bug Fixing & UI | Track A (Bug fixing Identity, Admin, UI condivisa) | Da iniziare | - | - | - |
+| R3-B1 | Release 3 — Bug Fixing & UI | Track B (Bug fixing Materials) | Da iniziare | - | - | - |
+| R3-C1 | Release 3 — Bug Fixing & UI | Track C (Bug fixing StudyPlans) | Da iniziare | - | - | - |
+| R3-D1 | Release 3 — Bug Fixing & UI | Track D (Bug fixing Community e Gamification) | Da iniziare | - | - | - |
