@@ -316,7 +316,7 @@ test('QuizGeneratorInterface swaps cleanly between manual and AI drivers via con
     expect($plan->items()->with('quiz.questions')->firstOrFail()->quiz?->questions)->toHaveCount(1);
 });
 
-test('study plan editor renders AI controls when enabled and disabled notice when disabled', function (): void {
+test('study plan editor renders the AI box only when the function is enabled', function (): void {
     $course = Course::factory()->create();
     $student = User::factory()->create();
     CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
@@ -328,15 +328,13 @@ test('study plan editor renders AI controls when enabled and disabled notice whe
         ->get(route('study-plans.create'))
         ->assertOk()
         ->assertSee('Genera bozza con AI')
-        ->assertSee('Genera domande con AI')
-        ->assertDontSee('è attualmente disabilitata in questo ambiente');
+        ->assertSee('Genera domande con AI');
 
     configureAiQuiz(enabled: false);
 
     $this->actingAs($student)
         ->get(route('study-plans.create'))
         ->assertOk()
-        ->assertSee('Genera bozza con AI')
-        ->assertSee('è attualmente disabilitata in questo ambiente')
+        ->assertDontSee('Genera bozza con AI')
         ->assertDontSee('Genera domande con AI');
 });

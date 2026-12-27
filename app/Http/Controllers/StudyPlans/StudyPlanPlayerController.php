@@ -7,8 +7,10 @@ namespace App\Http\Controllers\StudyPlans;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StudyPlans\CompleteStudyPlanItemRequest;
 use App\Http\Requests\StudyPlans\RecordPageProgressRequest;
+use App\Models\QuizAttempt;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
+use App\Services\StudyPlans\QuizExecutionService;
 use App\Services\StudyPlans\StudyProgressService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +22,7 @@ final class StudyPlanPlayerController extends Controller
 {
     public function __construct(
         private readonly StudyProgressService $progressService,
+        private readonly QuizExecutionService $quizExecutionService,
     ) {}
 
     public function show(Request $request, StudyPlan $studyPlan): View
@@ -30,7 +33,19 @@ final class StudyPlanPlayerController extends Controller
         $requestedItemId = is_numeric($request->query('item')) ? (int) $request->query('item') : null;
         $playerState = $this->progressService->loadPlayerState($user, $studyPlan, $requestedItemId);
 
-        return view('study-plans.player', $playerState);
+        // Flashed by QuizController::submit, so a reload shows the normal page.
+        $attemptId = $request->session()->get('quiz_attempt_id');
+        $quiz = $playerState['activeItem']?->quiz;
+
+        return view('study-plans.player', [
+            ...$playerState,
+            'reviewedAttempt' => is_int($attemptId) && $quiz !== null
+                ? QuizAttempt::query()->whereBelongsTo($quiz)->whereBelongsTo($user)->find($attemptId)
+                : null,
+            'openReports' => $user->can('update', $studyPlan)
+                ? $this->quizExecutionService->openReports($studyPlan)
+                : null,
+        ]);
     }
 
     public function pdfUrl(Request $request, StudyPlan $studyPlan, StudyPlanItem $item): JsonResponse
