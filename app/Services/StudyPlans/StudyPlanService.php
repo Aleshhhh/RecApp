@@ -18,6 +18,8 @@ use App\Models\StudyPlanItem;
 use App\Models\StudyPlanItemState;
 use App\Models\StudyPlanProgress;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -28,6 +30,33 @@ final class StudyPlanService
         private readonly QuizGeneratorInterface $quizGenerator,
         private readonly EnrollmentCheckerContract $enrollmentChecker,
     ) {}
+
+    /**
+     * Same rule as StudyPlanPolicy::view: the ones the user is studying first, then the newest.
+     *
+     * @return LengthAwarePaginator<int, StudyPlan>
+     */
+    public function openablePlans(User $user, int $perPage = 12): LengthAwarePaginator
+    {
+        $own = static fn ($progresses) => $progresses->where('user_id', $user->id);
+
+        $query = StudyPlan::query()
+            ->openableBy($user)
+            ->with(['course.archive', 'author', 'progresses' => $own])
+            ->withCount('items')
+            ->withMax(['progresses as last_studied_at' => $own], 'updated_at')
+            ->orderByRaw('last_studied_at desc nulls last')
+            ->latest();
+
+        if (! $user->isAdmin()) {
+            $enrolledIds = $this->enrollmentChecker->enrolledCourseIds($user->id);
+            $query->where(static function (Builder $reachable) use ($user, $enrolledIds): void {
+                $reachable->whereIn('course_id', $enrolledIds)->orWhere('author_id', $user->id);
+            });
+        }
+
+        return $query->paginate($perPage);
+    }
 
     /**
      * @return Collection<int, Course>

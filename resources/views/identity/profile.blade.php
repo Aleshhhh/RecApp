@@ -97,7 +97,7 @@
         </div>
 
         @if (! empty($badgeShowcase['unnotified_badges']))
-            <div role="status" class="mb-5 rounded-2xl border border-indigo-200 bg-[#eeecff] px-5 py-4 text-sm text-ink">
+            <div role="status" class="mb-5 rounded-2xl border border-brand/40 bg-brand-soft px-5 py-4 text-sm text-ink">
                 <p class="font-extrabold">Nuovi badge sbloccati!</p>
                 <p class="mt-1">
                     {{ implode(', ', array_map(static fn (array $b): string => sprintf('%s (+%d pt)', $b['name'], $b['points']), $badgeShowcase['unnotified_badges'])) }}
@@ -114,12 +114,12 @@
             @if (! empty($badgeShowcase['badges']))
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach (array_slice($badgeShowcase['badges'], 0, 8) as $badge)
-                        <article class="rounded-2xl border p-4 {{ $badge['earned'] ? 'border-[#9ad8c6] bg-white' : 'border-line bg-surface/60' }}">
+                        <article class="rounded-2xl border p-4 {{ $badge['earned'] ? 'border-success/40 bg-panel' : 'border-line bg-surface/60' }}">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="grid size-9 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-[#dff6ef] text-[#146b56]' : 'bg-white text-muted border border-line' }}">
+                                <span class="grid size-9 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-success-soft text-success' : 'bg-panel text-muted border border-line' }}">
                                     <x-ui.icon :name="$badge['icon_key']" :size="18" />
                                 </span>
-                                <span class="text-xs font-extrabold tabular-nums {{ $badge['earned'] ? 'text-[#146b56]' : 'text-muted' }}">
+                                <span class="text-xs font-extrabold tabular-nums {{ $badge['earned'] ? 'text-success' : 'text-muted' }}">
                                     {{ $badge['earned'] ? '+'.$badge['points_awarded'].' pt' : $badge['progress_current'].'/'.$badge['progress_target'] }}
                                 </span>
                             </div>
@@ -150,7 +150,7 @@
                 </x-ui.label>
 
                 <x-ui.label title="Username">
-                    <x-ui.input name="username" required maxlength="30" value="{{ old('username', $user->username) }}" />
+                    <x-ui.input name="username" required maxlength="30" autocapitalize="none" spellcheck="false" value="{{ old('username', $user->username) }}" />
                     <x-ui.field-error name="username" />
                 </x-ui.label>
 
@@ -219,9 +219,9 @@
                     </x-ui.label>
                 @endif
 
-                <div class="flex flex-wrap gap-2 pt-2">
-                    <x-ui.button type="submit" variant="primary">Salva profilo</x-ui.button>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
                     <x-ui.button type="button" variant="secondary" x-on:click="editOpen = false">Annulla</x-ui.button>
+                    <x-ui.button type="submit" variant="primary">Salva profilo</x-ui.button>
                 </div>
             </form>
         </x-ui.modal>

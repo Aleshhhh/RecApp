@@ -53,9 +53,9 @@ export const SITE_GUIDES = {
         emoji: '🧩',
         area: 'Editor del piano',
         title: 'Costruisci un percorso sequenziale',
-        description: 'Seleziona insegnamento e materiali nell’ordine di studio, aggiungi quiz manuali o assistiti da AI e attiva lo Spaced Retrieval. La guida in cima all’editor ti assiste in tempo reale.',
+        description: 'Seleziona insegnamento e materiali nell’ordine di studio, aggiungi un quiz di verifica dove serve e attiva lo Spaced Retrieval. La guida in cima all’editor ti assiste in tempo reale.',
         action: 'Prosegui a Materiale didattico',
-        steps: ['Corso e titolo', 'Materiali', 'Quiz e AI'],
+        steps: ['Corso e titolo', 'Materiali', 'Quiz'],
     },
     materials: {
         emoji: '📎',
@@ -92,16 +92,16 @@ export const SITE_GUIDES = {
     profile: {
         emoji: '🎓',
         area: 'Profilo studente',
-        title: 'Gestisci percorso accademico e privacy',
-        description: 'Dal profilo puoi aggiornare Corso di Laurea e anno di studio, consultare punti e streak personali e gestire l’eliminazione dell’account conforme al GDPR.',
+        title: 'Tieni aggiornati i tuoi dati',
+        description: 'Dal profilo puoi aggiornare nome, username, matricola e anno di studio, e consultare punti, streak e badge personali. Il Corso di Laurea resta quello scelto alla registrazione.',
         action: 'Prosegui alle Impostazioni',
-        steps: ['Dati CdL', 'Progressi', 'Privacy GDPR'],
+        steps: ['Dati personali', 'Anno di studio', 'Progressi'],
     },
     settings: {
         emoji: '⚙️',
         area: 'Impostazioni',
         title: 'Personalizza l’area di studio',
-        description: 'Ultimo passaggio del tutorial: scegli lo stile della barra laterale su desktop e il tema chiaro o scuro di studio. Le preferenze si applicano subito.',
+        description: 'Ultimo passaggio del tutorial: scegli lo stile della barra laterale su desktop e il tema chiaro o scuro di studio. Da qui puoi anche eliminare il tuo account (GDPR).',
         action: 'Applica e completa il tutorial',
         steps: ['Barra laterale', 'Tema studio', 'Fine tutorial'],
     },
@@ -183,6 +183,9 @@ export function resolveSiteSection(pathname, isAdmin = false) {
         }
     }
     if (area === 'plans') {
+        if (!id) {
+            return { key: 'subject-plans', courseId: null };
+        }
         if (id === 'create') {
             return { key: 'plan-editor', courseId: null };
         }
@@ -255,7 +258,7 @@ export function resolveNextTutorialStep(section, { courseId = null, subjectTab =
         case 'subject-plans':
             return {
                 label: 'Editor del piano',
-                url: activeCourseId ? `${urls.createPlan}?course_id=${encodeURIComponent(activeCourseId)}` : urls.createPlan,
+                url: activeCourseId ? `${urls.createPlan}?course=${encodeURIComponent(activeCourseId)}` : urls.createPlan,
                 isFinish: false,
             };
         case 'plan-editor':

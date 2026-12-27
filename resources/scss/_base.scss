@@ -40,6 +40,10 @@ button:disabled {
     display: none !important;
 }
 
+dialog {
+    overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;

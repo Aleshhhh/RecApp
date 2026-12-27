@@ -14,7 +14,7 @@
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
-    {{ $attributes }}
+    {{ $attributes->class('shrink-0') }}
 >
     @switch($name)
         @case('arrow-right')

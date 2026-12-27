@@ -19,13 +19,13 @@
 
     <div class="space-y-5">
         <div>
-            <a href="{{ route('materials.subjects') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+            <a href="{{ route('materials.subjects') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
                 <x-ui.icon name="arrow-left" :size="16" />
                 Torna alle materie
             </a>
         </div>
 
-        <x-ui.panel class="!bg-[#efedff] p-5 sm:p-7">
+        <x-ui.panel class="!bg-brand-soft p-5 sm:p-7">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0 flex-1">
                     <div class="mb-2 flex flex-wrap items-center gap-2">
@@ -34,15 +34,15 @@
                             {{ $course->degreeProgramLabel($userDegreeProgramId ?? null) }} · {{ $course->year_of_study }}° anno · {{ $course->semester }}° semestre · {{ $course->credits }} CFU
                         </span>
                         @if ($isArchived)
-                            <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                            <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
                                 Archiviato · Sola lettura storica
                             </span>
                         @elseif ($isElective)
-                            <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                            <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
                                 Esame a scelta
                             </span>
                         @elseif ($isEnrolled)
-                            <span class="rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56]">
+                            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-extrabold text-success">
                                 Iscritto
                             </span>
                         @endif
@@ -50,7 +50,7 @@
 
                     <h1 class="font-display text-3xl font-extrabold tracking-tight text-ink">{{ $course->name }}</h1>
                     @if ($course->professor_name)
-                        <p class="mt-1 text-sm font-semibold text-[#494177]">Docente: {{ $course->professor_name }}</p>
+                        <p class="mt-1 text-sm font-semibold text-brand-ink">Docente: {{ $course->professor_name }}</p>
                     @endif
                     @if ($course->description)
                         <p class="mt-2 max-w-3xl text-muted">{{ $course->description }}</p>
@@ -83,7 +83,7 @@
         </x-ui.panel>
 
         @if ($isArchived)
-            <div role="status" class="rounded-2xl border border-[#f5d2a4] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#8e4c13]">
+            <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
                 Questo insegnamento è stato archiviato in sola lettura storica (RNF-2.5): i contenuti restano consultabili ma non sono ammessi nuovi caricamenti, piani, discussioni o iscrizioni.
                 @if ($course->archive?->reason)
                     <span class="block mt-1 font-normal">Motivo: {{ $course->archive->reason }}</span>
@@ -241,8 +241,8 @@
                                         </p>
                                     </div>
                                     <div class="flex gap-3">
-                                        <a href="{{ route('study-plans.show', $plan) }}" class="text-xs font-bold text-brand hover:underline">Apri piano →</a>
-                                        <a href="{{ route('gamification.leaderboard.study-plan', $plan) }}" class="text-xs font-bold text-muted hover:text-brand">Classifica</a>
+                                        <a href="{{ route('study-plans.show', $plan) }}" class="inline-flex min-h-11 items-center text-xs font-bold text-brand hover:underline">Apri piano →</a>
+                                        <a href="{{ route('gamification.leaderboard.study-plan', $plan) }}" class="inline-flex min-h-11 items-center text-xs font-bold text-muted hover:text-brand">Classifica</a>
                                     </div>
                                 </x-ui.panel>
                             @endforeach
@@ -275,7 +275,7 @@
                                             &middot; {{ trans_choice(':count risposta|:count risposte', (int) ($thread->getAttribute('replies_count') ?? 0)) }}
                                         </p>
                                     </div>
-                                    <a href="{{ route('community.show', $thread) }}" class="text-xs font-bold text-brand hover:underline">Apri →</a>
+                                    <a href="{{ route('community.show', $thread) }}" class="inline-flex min-h-11 shrink-0 items-center text-xs font-bold text-brand hover:underline">Apri →</a>
                                 </x-ui.panel>
                             @endforeach
                         </div>
@@ -297,7 +297,7 @@
                     </div>
                 </x-ui.panel>
             @else
-                <div class="grid gap-3 sm:grid-cols-4">
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <x-ui.panel class="p-4">
                         <p class="text-xs font-bold uppercase text-muted">Materiali</p>
                         <p class="mt-1 font-display text-2xl font-extrabold text-brand tabular-nums">{{ $materialsCount }}</p>
@@ -312,7 +312,7 @@
                     </x-ui.panel>
                     <x-ui.panel class="p-4">
                         <p class="text-xs font-bold uppercase text-muted">Iscritti</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-[#146b56] tabular-nums">{{ $enrollmentsCount }}</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold text-success tabular-nums">{{ $enrollmentsCount }}</p>
                     </x-ui.panel>
                 </div>
 

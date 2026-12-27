@@ -123,6 +123,17 @@ export function initClientSecurity() {
         }
     });
 
+    // Say it at once, not after sending a file the server is going to refuse.
+    document.addEventListener('change', (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || !input.dataset.maxMb) {
+            return;
+        }
+        const tooBig = Array.from(input.files ?? []).some((file) => file.size > Number(input.dataset.maxMb) * 1024 * 1024);
+        input.setCustomValidity(tooBig ? `Il file supera il limite di ${input.dataset.maxMb} MB: scegline uno più piccolo.` : '');
+        input.reportValidity();
+    });
+
     document.addEventListener('submit', (e) => {
         if (e.defaultPrevented) {
             return;

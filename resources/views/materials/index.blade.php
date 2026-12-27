@@ -107,7 +107,7 @@
 
                     <div class="md:col-span-2">
                         <x-ui.label title="File (PDF, DOCX, PPTX, PNG, JPG)">
-                            <x-ui.input :safe="false" type="file" name="file" required accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
+                            <x-ui.input :safe="false" type="file" name="file" required data-max-mb="{{ $maxUploadMb }}" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                             <span class="text-xs font-normal text-muted">
                                 Dimensione massima: {{ $maxUploadMb }} MB &middot; Quota giornaliera: fino a {{ $dailyQuota }} caricamenti al giorno.
                             </span>
@@ -237,7 +237,7 @@
                     $reviewsCount = (int) ($material->getAttribute('reviews_count') ?? 0);
                     $reviewsAvg = $material->getAttribute('reviews_avg_rating');
                 @endphp
-                <article class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-white p-5 transition hover:border-brand/50">
+                <article class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-panel p-5 transition hover:border-brand/50">
                     <div class="min-w-0 flex-[1_1_16rem]">
                         <div class="mb-2 flex flex-wrap items-center gap-2">
                             <x-ui.pill>{{ $material->course->code ?? 'Corso' }} · {{ $material->course->name ?? 'Insegnamento' }}</x-ui.pill>
@@ -308,12 +308,12 @@
             <p class="mb-4 text-sm text-pretty text-muted">
                 Vuoi eliminare definitivamente il materiale <strong class="text-ink" x-text="deleteTargetTitle"></strong>? Il file verrà rimosso anche dallo storage.
             </p>
-            <form method="POST" :action="deleteTargetUrl" class="flex flex-wrap gap-2">
+            <form method="POST" :action="deleteTargetUrl" class="flex flex-wrap justify-end gap-2">
                 @csrf
                 @method('DELETE')
                 <x-ui.honeypot />
-                <x-ui.button type="submit" variant="danger">Elimina definitivamente</x-ui.button>
                 <x-ui.button type="button" variant="secondary" x-on:click="deleteModalOpen = false">Annulla</x-ui.button>
+                <x-ui.button type="submit" variant="danger">Elimina definitivamente</x-ui.button>
             </form>
         </x-ui.modal>
     </div>

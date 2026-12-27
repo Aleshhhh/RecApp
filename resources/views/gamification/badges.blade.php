@@ -14,7 +14,7 @@
         </x-ui.title>
 
         @if (! empty($showcase['unnotified_badges']))
-            <div role="status" class="rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-4 text-sm text-indigo-900">
+            <div role="status" class="rounded-2xl border border-brand/40 bg-brand-soft px-5 py-4 text-sm text-brand-ink">
                 <p class="font-extrabold">Nuovi badge sbloccati!</p>
                 <p class="mt-1">
                     {{ implode(', ', array_map(static fn (array $b): string => sprintf('%s (+%d pt)', $b['name'], $b['points']), $showcase['unnotified_badges'])) }}
@@ -38,7 +38,7 @@
 
             <x-ui.panel class="p-4">
                 <p class="text-xs font-bold uppercase tracking-wide text-muted">Badge sbloccati</p>
-                <p class="mt-1 font-display text-3xl font-extrabold text-[#146b56] tabular-nums">{{ $showcase['earned_count'] }} / {{ $showcase['total_count'] }}</p>
+                <p class="mt-1 font-display text-3xl font-extrabold text-success tabular-nums">{{ $showcase['earned_count'] }} / {{ $showcase['total_count'] }}</p>
                 <div class="mt-2">
                     <x-ui.progress-bar
                         :value="$showcase['total_count'] > 0 ? (int) round(($showcase['earned_count'] / $showcase['total_count']) * 100) : 0"
@@ -71,10 +71,10 @@
 
                 <div class="grid gap-4 md:grid-cols-3">
                     @foreach ($dailyMissions['missions'] as $mission)
-                        <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $mission['completed'] ? 'border-[#9ad8c6] bg-white' : 'border-line bg-surface/60' }}">
+                        <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $mission['completed'] ? 'border-success/40 bg-panel' : 'border-line bg-surface/60' }}">
                             <div>
                                 <div class="flex items-start justify-between gap-3">
-                                    <span class="grid size-10 shrink-0 place-items-center rounded-xl {{ $mission['completed'] ? 'bg-[#dff6ef] text-[#146b56]' : 'border border-line bg-white text-brand' }}">
+                                    <span class="grid size-10 shrink-0 place-items-center rounded-xl {{ $mission['completed'] ? 'bg-success-soft text-success' : 'border border-line bg-panel text-brand' }}">
                                         <x-ui.icon :name="$mission['icon_key']" :size="18" />
                                     </span>
 
@@ -91,8 +91,8 @@
 
                             <div class="mt-4 space-y-1.5">
                                 <div class="flex items-center justify-between text-xs font-bold tabular-nums">
-                                    <span class="{{ $mission['completed'] ? 'text-[#146b56]' : 'text-muted' }}">{{ $mission['progress_count'] }} / {{ $mission['target_count'] }}</span>
-                                    <span class="{{ $mission['completed'] ? 'text-[#146b56]' : 'text-brand' }}">{{ $mission['progress_percent'] }}%</span>
+                                    <span class="{{ $mission['completed'] ? 'text-success' : 'text-muted' }}">{{ $mission['progress_count'] }} / {{ $mission['target_count'] }}</span>
+                                    <span class="{{ $mission['completed'] ? 'text-success' : 'text-brand' }}">{{ $mission['progress_percent'] }}%</span>
                                 </div>
                                 <x-ui.progress-bar :value="$mission['progress_percent']" :label="'Progresso missione '.$mission['title']" />
                             </div>
@@ -107,19 +107,19 @@
             <x-ui.section-title title="Catalogo badge" />
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @forelse ($showcase['badges'] as $badge)
-                    <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $badge['earned'] ? 'border-[#9ad8c6] bg-white' : 'border-line bg-surface/60' }}">
+                    <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $badge['earned'] ? 'border-success/40 bg-panel' : 'border-line bg-surface/60' }}">
                         <div>
                             <div class="flex items-start justify-between gap-3">
-                                <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-[#dff6ef] text-[#146b56]' : 'border border-line bg-white text-muted' }}">
+                                <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-success-soft text-success' : 'border border-line bg-panel text-muted' }}">
                                     <x-ui.icon :name="$badge['icon_key']" :size="20" />
                                 </span>
 
                                 @if ($badge['earned'])
-                                    <span class="inline-flex items-center rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56] tabular-nums">
+                                    <span class="inline-flex items-center rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-extrabold text-success tabular-nums">
                                         Sbloccato · +{{ $badge['points_awarded'] }} pt
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-bold text-muted tabular-nums">
+                                    <span class="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-muted tabular-nums">
                                         Da sbloccare · +{{ $badge['points'] }} pt
                                     </span>
                                 @endif
@@ -131,10 +131,10 @@
 
                         <div class="mt-4 space-y-1.5">
                             <div class="flex items-center justify-between text-xs font-bold tabular-nums">
-                                <span class="{{ $badge['earned'] ? 'text-[#146b56]' : 'text-muted' }}">
+                                <span class="{{ $badge['earned'] ? 'text-success' : 'text-muted' }}">
                                     {{ $badge['progress_current'] }} / {{ $badge['progress_target'] }}
                                 </span>
-                                <span class="{{ $badge['earned'] ? 'text-[#146b56]' : 'text-brand' }}">
+                                <span class="{{ $badge['earned'] ? 'text-success' : 'text-brand' }}">
                                     {{ $badge['progress_percent'] }}%
                                 </span>
                             </div>

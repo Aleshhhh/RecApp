@@ -22,12 +22,12 @@
             @if ($minLength) minlength="{{ $minLength }}" @endif
             @if ($model) x-model="{{ $model }}" @endif
             @if ($hasError) aria-invalid="true" @endif
-            class="min-h-11 w-full rounded-xl border bg-white px-3 py-2.5 pr-12 text-sm text-ink placeholder:text-muted transition-colors {{ $hasError ? 'border-danger' : 'border-input-border hover:border-ink/60' }}"
+            class="min-h-11 w-full rounded-xl border bg-panel px-3 py-2.5 pr-12 text-sm text-ink placeholder:text-muted transition-colors {{ $hasError ? 'border-danger' : 'border-input-border hover:border-ink/60' }}"
         >
     </x-ui.label>
     <button
         type="button"
-        class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-[#eeeff8] hover:text-brand absolute right-0 bottom-0"
+        class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand absolute right-0 bottom-0"
         :aria-label="show ? 'Nascondi password' : 'Mostra password'"
         :aria-pressed="show.toString()"
         x-on:click="show = !show"

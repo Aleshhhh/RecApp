@@ -4,9 +4,9 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta." class="[&>div:last-child]:max-w-full">
+        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
             <x-slot:action>
-                <div class="flex flex-wrap rounded-xl border border-line bg-white p-1">
+                <div class="flex flex-wrap rounded-xl border border-line bg-panel p-1">
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'enrolled', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
                         @if ($scope === 'enrolled') aria-current="page" @endif
@@ -75,7 +75,7 @@
                         data-tutorial-course-id="{{ $course->id }}"
                         data-tutorial-course-name="{{ $course->name }} ({{ $course->code }})"
                         data-tutorial-course-enrolled="{{ $isEnrolled ? '1' : '0' }}"
-                        class="flex flex-col justify-between rounded-2xl border border-line bg-white p-5 transition hover:border-[#afa6fa]"
+                        class="flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 transition hover:border-brand/50"
                     >
                         <div>
                             <div class="mb-2 flex flex-wrap items-center gap-1.5">
@@ -85,15 +85,15 @@
                                 </span>
 
                                 @if ($isArchived)
-                                    <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                                    <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
                                         Archiviato · Sola lettura
                                     </span>
                                 @elseif ($isElective)
-                                    <span class="rounded-full bg-[#fff0db] px-2.5 py-0.5 text-xs font-extrabold text-[#8e4c13]">
+                                    <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
                                         Esame a scelta
                                     </span>
                                 @elseif ($isEnrolled)
-                                    <span class="rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56]">
+                                    <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-extrabold text-success">
                                         Iscritto
                                     </span>
                                 @endif

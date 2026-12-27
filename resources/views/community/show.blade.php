@@ -78,12 +78,12 @@
                         Chiusa
                     </span>
                 @elseif ($thread->correctReply !== null)
-                    <span class="inline-flex items-center gap-1 rounded-full bg-[#dff6ef] px-3 py-1 text-xs font-bold text-[#146b56]">
+                    <span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-xs font-bold text-success">
                         <x-ui.icon name="check" :size="14" />
                         Risolta
                     </span>
                 @else
-                    <span class="inline-flex items-center rounded-full bg-[#e8f1ff] px-3 py-1 text-xs font-bold text-[#2459a6]">
+                    <span class="inline-flex items-center rounded-full bg-info-soft px-3 py-1 text-xs font-bold text-info">
                         Aperta
                     </span>
                 @endif
@@ -114,7 +114,7 @@
         </x-ui.panel>
 
         @if ($isArchived)
-            <div role="status" class="rounded-2xl border border-[#f5d2a4] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#8e4c13]">
+            <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
                 Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): la discussione resta consultabile ma non sono consentite nuove risposte o modifiche.
             </div>
         @endif
@@ -139,7 +139,7 @@
             </h2>
 
             @forelse ($thread->replies as $reply)
-                <x-ui.panel class="p-5 {{ $reply->isCorrect() ? 'border-[#6cc4ab] bg-[#f7fdfb]' : '' }}">
+                <x-ui.panel class="p-5 {{ $reply->isCorrect() ? 'border-success/40 bg-success-soft/40' : '' }}">
                     <div class="mb-3 flex flex-wrap items-center gap-3">
                         <x-ui.avatar :name="$reply->author?->name ?? 'Utente eliminato'" size="size-9 text-xs" />
                         <div class="min-w-0 flex-1">
@@ -150,7 +150,7 @@
                         </div>
 
                         @if ($reply->isCorrect())
-                            <span class="inline-flex items-center gap-1 rounded-full bg-[#dff6ef] px-3 py-1 text-xs font-extrabold text-[#146b56]">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-xs font-extrabold text-success">
                                 <x-ui.icon name="check" :size="14" />
                                 Soluzione
                             </span>
@@ -209,7 +209,7 @@
                 method="POST"
                 action="{{ route('community.reply', $thread) }}"
                 enctype="multipart/form-data"
-                class="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6"
+                class="grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:p-6"
             >
                 @csrf
                 <x-ui.honeypot />
@@ -220,7 +220,7 @@
                 </x-ui.label>
 
                 <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
-                    <x-ui.input :safe="false" type="file" name="attachment" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
+                    <x-ui.input :safe="false" type="file" name="attachment" data-max-mb="{{ $maxUploadSizeMb }}" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                     <p class="mt-1 text-xs text-muted tabular-nums">
                         Max {{ $maxUploadSizeMb }} MB · Quota giornaliera: {{ $dailyUploadQuota }} file. Se l'allegato non supera i controlli di sicurezza, la risposta sarà comunque salvata.
                     </p>

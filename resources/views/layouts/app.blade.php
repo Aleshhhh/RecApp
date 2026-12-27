@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it"@if (request()->cookie('recapp_theme') === 'dark') data-theme="dark"@endif{{ request()->cookie('recapp_compact') === '1' ? ' data-compact' : '' }}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,21 +18,19 @@
         Salta al contenuto principale
     </a>
 
-    <div
-        class="min-h-dvh lg:grid"
-        :class="$store.recapp.compact ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[238px_minmax(0,1fr)]'"
-    >
-        <aside class="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white lg:flex" aria-label="Navigazione principale">
+    <div class="min-h-dvh lg:grid lg:grid-cols-[238px_minmax(0,1fr)] lg:compact:grid-cols-[76px_minmax(0,1fr)]">
+        <aside class="sticky top-0 hidden h-dvh flex-col border-r border-line bg-panel lg:flex" aria-label="Navigazione principale">
             <x-recapp.sidebar />
         </aside>
 
         <dialog
+            data-drawer
             x-data
             x-effect="if ($store.recapp.mobileOpen) { if (!$el.open) $el.showModal(); } else { if ($el.open) $el.close(); }"
             x-on:cancel.prevent="$store.recapp.mobileOpen = false"
             x-on:click="if ($event.target === $el) { $store.recapp.mobileOpen = false; }"
             aria-label="Navigazione principale mobile"
-            class="m-0 h-dvh max-h-dvh w-[min(86vw,300px)] overflow-y-auto border-r border-line bg-white p-0 text-ink shadow-xl backdrop:bg-ink/50 lg:hidden"
+            class="m-0 h-dvh max-h-dvh w-[min(86vw,300px)] overflow-y-auto border-r border-line bg-panel p-0 text-ink shadow-xl backdrop:bg-black/50 lg:hidden"
         >
             <aside class="flex min-h-full flex-col" aria-label="Navigazione mobile">
                 <x-recapp.sidebar :mobile="true" />

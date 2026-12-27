@@ -24,7 +24,7 @@
         </dl>
 
         @auth
-            <div class="grid gap-3 rounded-xl border border-[#dedafb] bg-[#eeebff] p-4">
+            <div class="grid gap-3 rounded-xl border border-brand/20 bg-brand-soft p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5 font-extrabold text-ink">
                         <x-ui.icon name="sparkles" :size="15" class="text-brand" />

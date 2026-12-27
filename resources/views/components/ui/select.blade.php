@@ -18,7 +18,7 @@
         : 'relative block w-full';
 
     $triggerClass = implode(' ', array_filter([
-        'flex min-h-11 items-center justify-between gap-2.5 border bg-white px-3 text-left text-sm font-medium transition-colors',
+        'flex min-h-11 items-center justify-between gap-2.5 border bg-panel px-3 text-left text-sm font-medium transition-colors',
         $isAutoWidth ? 'w-auto min-w-[10.5rem] max-w-full' : 'w-full',
         $hasCustomRadius ? null : 'rounded-xl',
         $hasCustomPy ? null : 'py-2.5',
@@ -27,7 +27,7 @@
     ]));
 
     $nativeFallbackClass = implode(' ', array_filter([
-        'min-h-11 border bg-white px-3 text-sm text-ink placeholder:text-muted transition-colors',
+        'min-h-11 border bg-panel px-3 text-sm text-ink placeholder:text-muted transition-colors',
         $isAutoWidth ? 'w-auto' : 'w-full',
         $hasCustomRadius ? null : 'rounded-xl',
         $hasCustomPy ? null : 'py-2.5',
@@ -101,12 +101,12 @@
         x-transition:enter="transition ease-out duration-150"
         x-transition:enter-start="opacity-0 scale-[0.98]"
         x-transition:enter-end="opacity-100 scale-100"
-        x-transition:leave="transition ease-in duration-100"
+        x-transition:leave="transition ease-out duration-100"
         x-transition:leave-start="opacity-100 scale-100"
         x-transition:leave-end="opacity-0 scale-[0.98]"
         x-on:click="if (!$event.target.closest('input, button')) { $event.preventDefault(); $event.stopPropagation(); }"
         x-on:keydown.escape.stop.prevent="_rsClose(true)"
-        class="recapp-select-menu fixed z-[80] overflow-hidden rounded-2xl border border-line bg-white font-normal text-ink"
+        class="recapp-select-menu fixed z-[80] overflow-hidden rounded-2xl border border-line bg-panel font-normal text-ink"
     >
         <template x-if="_rsShowSearch">
             <div class="border-b border-line p-2">

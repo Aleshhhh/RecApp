@@ -15,7 +15,7 @@
             description="Gestione dei parametri dinamici di sistema, registro eventi e monitoraggio degli accessi."
         />
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <x-ui.panel class="p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-muted">Utenti totali</p>
                 <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['total_users'] }}</p>
@@ -94,7 +94,7 @@
                                         <x-ui.pill tone="teal">Attivo</x-ui.pill>
                                     @endif
                                 </td>
-                                <td class="py-3 pr-4 text-xs text-muted">
+                                <td class="py-3 pr-4 text-xs text-muted {{ $archive === null ? 'max-md:!hidden' : '' }}">
                                     @if ($archive !== null)
                                         <p class="tabular-nums">{{ $archive->archived_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }} ({{ $archive->archivedBy?->username ?? 'Admin' }})</p>
                                         @if ($archive->reason)
@@ -112,7 +112,7 @@
                                             <x-ui.button type="submit" variant="secondary">Ripristina</x-ui.button>
                                         </form>
                                     @else
-                                        <form method="POST" action="{{ route('admin.courses.archive', $courseParams) }}" class="flex flex-wrap items-center gap-2">
+                                        <form method="POST" action="{{ route('admin.courses.archive', $courseParams) }}" class="flex items-center gap-2">
                                             @csrf
                                             <x-ui.input
                                                 type="text"
@@ -120,7 +120,7 @@
                                                 maxlength="500"
                                                 placeholder="Motivo (opz.)"
                                                 aria-label="Motivo archiviazione per {{ $course->code }}"
-                                                class="w-44 rounded-lg py-2 text-xs"
+                                                class="min-w-0 rounded-lg py-2 text-xs md:min-w-36"
                                             />
                                             <x-ui.button type="submit" variant="secondary">Archivia</x-ui.button>
                                         </form>
@@ -162,7 +162,7 @@
                                 <td class="py-3 pr-4"><x-ui.pill tone="neutral">{{ $parameter->type }}</x-ui.pill></td>
                                 <td class="py-3 pr-4 text-muted">{{ $parameter->description ?? '—' }}</td>
                                 <td class="py-3 pr-4">
-                                    <form method="POST" action="{{ route('admin.parameters.update', $parameter) }}" class="flex flex-wrap items-center gap-2">
+                                    <form method="POST" action="{{ route('admin.parameters.update', $parameter) }}" class="flex items-center gap-2">
                                         @csrf
                                         @method('PATCH')
                                         <x-ui.input
@@ -171,7 +171,7 @@
                                             value="{{ $parameter->value }}"
                                             required
                                             aria-label="Valore per {{ $parameter->key }}"
-                                            class="w-52 rounded-lg py-2 font-mono text-xs tabular-nums"
+                                            class="min-w-0 rounded-lg py-2 font-mono text-xs tabular-nums md:min-w-44"
                                         />
                                         <x-ui.button type="submit" variant="primary">Salva</x-ui.button>
                                     </form>
