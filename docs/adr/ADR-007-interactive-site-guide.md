@@ -1,32 +1,30 @@
-# ADR-007 — Reinserimento della guida interattiva al sito web adattata all'app Laravel 13
+# ADR-007 — Reinserimento del tutorial guidato post-registrazione adattato all'app Laravel 13
 
 - **Stato:** Approvato
 - **Data:** 2026-12-27
-- **Contesto:** Nelle prime versioni prototipali (`13c82c5`) RecApp includeva una guida interattiva al primo accesso per ciascuna sezione (`onboarding-dialog.blade.php`) e una guida contestuale nell'editor dei piani di studio (`plan-guide.blade.php`). Entrambe furono rimosse in `c0b7c0a` e `9a067b4` perché strettamente accoppiate allo store demo in `localStorage` (`demo.js`), creavano PDF/thread fittizi e bloccavano la chiusura con `ESC`.
+- **Contesto:** Nelle prime versioni prototipali (`13c82c5`) RecApp includeva un tutorial interattivo al primo accesso per ciascuna funzionalità (`onboarding-dialog.blade.php`) e una guida contestuale nell'editor dei piani di studio (`plan-guide.blade.php`). Entrambi furono rimossi in `c0b7c0a` e `9a067b4` perché strettamente accoppiati allo store demo in `localStorage` (`demo.js`), creavano PDF/thread fittizi e bloccavano la chiusura con `ESC`.
 
 ## Problema
 
-L'utente ha richiesto il reinserimento della guida al sito web presente nelle versioni precedenti, in conflitto con la rimozione deliberata del vecchio dialogo demo e con l'architettura reale Laravel 13 su PostgreSQL e Silo:
-- Ripristinare il vecchio codice prototipale introdurrebbe dati fittizi incompatibili con il backend reale e impedirebbe all'utente di saltare il modale.
-- Mantenere solo il modale statico `Guida rapida a RECAPP` priva gli studenti del percorso di orientamento contestuale sezione per sezione e dell'assistenza live nell'editor dei piani di studio.
+L'utente ha richiesto il reinserimento del tutorial guidato che **si avvia automaticamente al termine della registrazione** e **accompagna lo studente in ogni funzionalità dell'app**, senza reintrodurre dati fittizi o comportamenti bloccanti incompatibili con il backend reale Laravel 13 su PostgreSQL e Silo.
 
 ## Decisione
 
-Si adotta **Opzione A — Guida interattiva per sezione adattata all'app reale (stato per utente in `localStorage`, non bloccante) + guida contestuale nell'Editor**:
+Si reintroduce il tutorial interattivo guidato adattato all'app reale:
 
-1. **Modale di orientamento per sezione (`resources/views/components/recapp/onboarding-dialog.blade.php` + `resources/js/guide.js`):**
-   - Attivo solo per utenti autenticati (`@auth`) nel layout principale `resources/views/layouts/app.blade.php`.
-   - Mappa tutte le sezioni reali dell'applicazione (`dashboard`, `subjects`, `subject`, `subject-plans`, `materials`, `community`, `thread-create`, `thread`, `plan-editor`, `plan-player`, `leaderboard`, `badges`, `profile`, `settings`, e `admin` solo per gli amministratori).
-   - Non crea alcun dato fittizio nel database o in `localStorage`: le azioni interattive operano esclusivamente su rotte reali (es. apertura tab del corso, navigazione verso materie/editor) e preferenze UI reali (barra laterale compatta/estesa e tema chiaro/scuro su `Impostazioni`).
-   - È sempre chiudibile senza blocco (`X`, `Salta`, tasto `ESC`, click sul backdrop) e offre il pulsante `"Disattiva avvisi automatici"` per silenziare le restanti sezioni.
-2. **Persistenza client-side per utente (`localStorage`):**
-   - Lo stato delle sezioni visitate (`recapp.ui.guide.v1.user.<id>`) e della guida editor (`recapp.ui.planGuide.v1.user.<id>`) viene salvato per `user_id` nel browser, coerentemente con le altre preferenze UI (`recapp.ui.compact`, `recapp.ui.theme`), senza introdurre nuove migrazioni DB.
-3. **Controllo centralizzato in `Guida RECAPP` (`global-modals.blade.php`):**
-   - Mostra il progresso complessivo (`X/N sezioni esplorate`) e consente in ogni momento di aprire la guida della pagina corrente (`Guida di questa pagina`) o azzerare l'intero percorso (`Riavvia la guida`).
-4. **Guida contestuale nell'Editor (`resources/views/components/recapp/plan-guide.blade.php`):**
-   - Integrata in `resources/views/study-plans/editor.blade.php`, segue in tempo reale lo stato Alpine del form reale (corso e titolo, selezione materiali, quiz manuali/AI e Spaced Retrieval, stato pronto per il salvataggio), può essere nascosta e viene ripristinata da `Riavvia la guida`.
+1. **Avvio automatico al termine della registrazione (`RegisterController::store`):**
+   - Al termine della registrazione, il redirect verso `dashboard` allega il flash di sessione `start_site_tutorial = true`.
+   - Il componente `resources/views/components/recapp/onboarding-dialog.blade.php` legge `session('start_site_tutorial')` e attiva automaticamente il tutorial per quel `user_id`.
+   - Gli utenti già registrati che effettuano un normale login non subiscono popup automatici, ma possono avviare o riavviare il tutorial completo in qualsiasi momento da `Guida RECAPP`.
+2. **Percorso guidato concatenato su tutte le funzionalità reali (`resources/js/guide.js` + `resources/js/store.js`):**
+   - Copre in sequenza tutte le 11 tappe principali dell'app: `Dashboard` → `Le mie materie` (con selettore dei corsi reali dello studente tramite `data-tutorial-course-*` in `subjects.blade.php`) → `Panoramica materia` (scelta della scheda del corso) → `Piani di studio` → `Editor del piano` (con banner live `plan-guide.blade.php`) → `Materiale didattico` → `Community Q&A` → `Classifiche` → `Badge e traguardi` → `Profilo studente` → `Impostazioni` (applicazione live di barra laterale e tema di studio, quindi completamento con ritorno in Dashboard).
+   - Include inoltre schede contestuali per `Lettore del piano`, `Nuova discussione`, `Discussione` e `Pannello Admin` (solo admin).
+3. **Navigazione non bloccante e barra flottante di avanzamento (`data-tutorial-dock`):**
+   - Lo studente può chiudere ogni tappa (`Prova questa pagina`, `ESC`, `X` o click esterno) per interagire liberamente con la schermata mantenendo in basso a destra una barra compatta con `Continua → <Prossima tappa>`, `Riapri` e `Termina tutorial`.
+4. **Persistenza client-side per utente (`localStorage`):**
+   - Lo stato (`recapp.ui.tutorial.v1.user.<id>` e `recapp.ui.planGuide.v1.user.<id>`) è salvato lato browser per `user_id`, coerentemente con `compact` e `darkMode`, senza migrazioni DB né dati fittizi.
 
 ## Conseguenze
 
-- **Positive:** Ripristina l'esperienza guidata originale con la stessa identità visiva (incluso supporto completo per la modalità scura di studio e `prefers-reduced-motion`); zero dati fittizi nel DB; piena conformità ai test di sicurezza Blade (`BladeViewSecurityTest`).
-- **Trade-off:** Lo stato di visualizzazione della guida è legato al browser corrente dell'utente e non sincronizzato tra dispositivi diversi (accettabile per una preferenza di interfaccia, con riavvio sempre disponibile in un click).
+- **Positive:** Il nuovo studente viene accolto subito dopo la registrazione da un percorso completo e reale attraverso ogni funzionalità di RecApp, con zero dati sporchi nel DB e piena conformità a `BladeViewSecurityTest` e modalità scura.
+- **Trade-off:** Lo stato di avanzamento del tutorial resta legato al browser corrente (sempre riavviabile da `Guida RECAPP`).

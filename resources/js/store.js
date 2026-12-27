@@ -1,10 +1,10 @@
 import {
-    guideKeysForRole,
+    TUTORIAL_TOUR_ORDER,
     loadPlanGuideDismissed,
-    loadSeenGuideSections,
+    loadTutorialState,
     resolveSiteSection,
     savePlanGuideDismissed,
-    saveSeenGuideSections,
+    saveTutorialState,
 } from './guide.js';
 
 const SIDEBAR_STORAGE_KEY = 'recapp.ui.compact';
@@ -51,6 +51,10 @@ export function registerRecAppStore(Alpine) {
         guideOpen: false,
         guideUserId: null,
         guideIsAdmin: false,
+        guideRoutes: {},
+        tutorialActive: false,
+        tutorialCompleted: false,
+        tutorialCourseId: null,
         guideSeen: [],
         planGuideDismissed: false,
 
@@ -91,11 +95,43 @@ export function registerRecAppStore(Alpine) {
             this.setDarkMode(!this.darkMode);
         },
 
-        initGuide(userId, isAdmin = false) {
+        persistTutorial() {
+            saveTutorialState(this.guideUserId, {
+                active: this.tutorialActive,
+                completed: this.tutorialCompleted,
+                seen: this.guideSeen,
+                courseId: this.tutorialCourseId,
+            });
+        },
+
+        initGuide(userId, isAdmin = false, routes = {}) {
             this.guideUserId = userId ? String(userId) : null;
             this.guideIsAdmin = Boolean(isAdmin);
-            this.guideSeen = loadSeenGuideSections(this.guideUserId);
+            this.guideRoutes = routes || {};
+            const state = loadTutorialState(this.guideUserId);
+            this.tutorialActive = state.active;
+            this.tutorialCompleted = state.completed;
+            this.guideSeen = state.seen;
+            this.tutorialCourseId = state.courseId;
             this.planGuideDismissed = loadPlanGuideDismissed(this.guideUserId);
+        },
+
+        activateTutorial() {
+            this.tutorialActive = true;
+            this.tutorialCompleted = false;
+            this.guideSeen = [];
+            this.tutorialCourseId = null;
+            this.planGuideDismissed = false;
+            this.persistTutorial();
+            savePlanGuideDismissed(this.guideUserId, false);
+        },
+
+        setTutorialCourseId(courseId) {
+            const clean = String(courseId || '').trim();
+            if (/^\d+$/.test(clean)) {
+                this.tutorialCourseId = clean;
+                this.persistTutorial();
+            }
         },
 
         isGuideSectionSeen(key) {
@@ -107,22 +143,23 @@ export function registerRecAppStore(Alpine) {
                 return;
             }
             this.guideSeen = [...this.guideSeen, key];
-            saveSeenGuideSections(this.guideUserId, this.guideSeen);
+            this.persistTutorial();
         },
 
-        dismissAllGuideSections() {
-            const allKeys = guideKeysForRole(this.guideIsAdmin);
-            this.guideSeen = allKeys;
-            saveSeenGuideSections(this.guideUserId, allKeys);
+        stopTutorial(markCompleted = false) {
+            this.tutorialActive = false;
+            if (markCompleted) {
+                this.tutorialCompleted = true;
+            }
+            this.persistTutorial();
         },
 
         guideTotalCount() {
-            return guideKeysForRole(this.guideIsAdmin).length;
+            return TUTORIAL_TOUR_ORDER.length;
         },
 
         guideCompletedCount() {
-            const allowed = guideKeysForRole(this.guideIsAdmin);
-            return this.guideSeen.filter((key) => allowed.includes(key)).length;
+            return this.guideSeen.filter((key) => TUTORIAL_TOUR_ORDER.includes(key)).length;
         },
 
         hasCurrentPageGuide() {
@@ -137,16 +174,16 @@ export function registerRecAppStore(Alpine) {
             }
         },
 
-        resetSiteGuide() {
-            this.guideSeen = [];
-            this.planGuideDismissed = false;
-            saveSeenGuideSections(this.guideUserId, []);
-            savePlanGuideDismissed(this.guideUserId, false);
+        startFullTutorial() {
+            this.activateTutorial();
             this.helpOpen = false;
             this.mobileOpen = false;
-            if (this.hasCurrentPageGuide()) {
+            const dashboardUrl = this.guideRoutes.dashboard || '/dashboard';
+            if (window.location.pathname.replace(/\/+$/, '') === '/dashboard') {
                 this.guideOpen = true;
+                return;
             }
+            window.location.href = dashboardUrl;
         },
 
         dismissPlanGuide() {

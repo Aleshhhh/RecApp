@@ -11,7 +11,47 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('authenticated layout renders per-user interactive site guide and reset controls without demo data', function (): void {
+test('completing registration flashes start_site_tutorial and activates tutorial autostart on dashboard', function (): void {
+    $program = DegreeProgram::factory()->create([
+        'name' => 'Ingegneria Informatica',
+        'code' => 'L-8-TUT',
+        'is_active' => true,
+    ]);
+
+    Course::factory()->create([
+        'degree_program_id' => $program->id,
+        'name' => 'Analisi Matematica I',
+        'code' => 'TUT-101',
+        'year_of_study' => 1,
+    ]);
+
+    $response = $this->post(route('identity.register.submit'), [
+        'first' => 'Elena',
+        'last' => 'Rinaldi',
+        'username' => 'elena_rinaldi_tut',
+        'email' => 'e.rinaldi@studenti.poliba.it',
+        'password' => 'Sicura123!',
+        'password_confirmation' => 'Sicura123!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+        'website' => '',
+    ]);
+
+    $response
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('start_site_tutorial', true);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-onboarding', false)
+        ->assertSee('data-tutorial-autostart="1"', false)
+        ->assertSee('startTutorial: true', false)
+        ->assertSee('data-tutorial-dock', false)
+        ->assertSee('Tutorial guidato RecApp')
+        ->assertSee('Termina tutorial');
+});
+
+test('regular authenticated visit does not autostart tutorial and renders manual restart controls without demo copy', function (): void {
     $student = User::factory()->create([
         'role' => UserRole::Student,
     ]);
@@ -22,16 +62,41 @@ test('authenticated layout renders per-user interactive site guide and reset con
         ->assertSee('data-onboarding', false)
         ->assertSee('data-guide-user-id="'.$student->id.'"', false)
         ->assertSee('data-guide-is-admin="0"', false)
+        ->assertSee('data-tutorial-autostart="0"', false)
+        ->assertSee('startTutorial: false', false)
         ->assertSee('recappSiteGuide(', false)
-        ->assertSee('Guida interattiva RecApp')
-        ->assertSee('Disattiva avvisi automatici')
+        ->assertSee('startFullTutorial()', false)
         ->assertSee('Guida di questa pagina')
-        ->assertSee('Riavvia la guida')
         ->assertDontSee('Ricomincia le missioni')
         ->assertDontSee('RECAPP è una demo locale');
 });
 
-test('admin users receive admin flag in interactive site guide metadata', function (): void {
+test('subjects page exposes real enrolled course attributes for the tutorial course picker', function (): void {
+    $program = DegreeProgram::factory()->create();
+    $course = Course::factory()->create([
+        'degree_program_id' => $program->id,
+        'name' => 'Fondamenti di Informatica',
+        'code' => 'INF-101',
+    ]);
+    $student = User::factory()->create([
+        'role' => UserRole::Student,
+    ]);
+
+    CourseEnrollment::query()->create([
+        'user_id' => $student->id,
+        'course_id' => $course->id,
+        'is_elective' => false,
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('materials.subjects'))
+        ->assertOk()
+        ->assertSee('data-tutorial-course-id="'.$course->id.'"', false)
+        ->assertSee('data-tutorial-course-name="Fondamenti di Informatica (INF-101)"', false)
+        ->assertSee('data-tutorial-course-enrolled="1"', false);
+});
+
+test('admin users receive admin flag in tutorial metadata', function (): void {
     $admin = User::factory()->create([
         'role' => UserRole::Admin,
     ]);
@@ -43,15 +108,17 @@ test('admin users receive admin flag in interactive site guide metadata', functi
         ->assertSee('data-guide-is-admin="1"', false);
 });
 
-test('guest pages do not render authenticated interactive onboarding dialog', function (): void {
+test('guest pages do not render authenticated interactive tutorial or dock', function (): void {
     $this->get(route('home'))
         ->assertOk()
         ->assertDontSee('data-onboarding', false)
+        ->assertDontSee('data-tutorial-dock', false)
         ->assertDontSee('recappSiteGuide(', false);
 
     $this->get(route('identity.login'))
         ->assertOk()
         ->assertDontSee('data-onboarding', false)
+        ->assertDontSee('data-tutorial-dock', false)
         ->assertDontSee('recappSiteGuide(', false);
 });
 

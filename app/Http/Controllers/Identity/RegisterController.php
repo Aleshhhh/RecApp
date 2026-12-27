@@ -59,6 +59,7 @@ final class RegisterController extends Controller
 
         return redirect()
             ->route('dashboard')
-            ->with('success', 'Registrazione completata! Sei stato iscritto automaticamente ai corsi del tuo anno di corso.');
+            ->with('success', 'Registrazione completata! Sei stato iscritto automaticamente ai corsi del tuo anno di corso.')
+            ->with('start_site_tutorial', true);
     }
 }
