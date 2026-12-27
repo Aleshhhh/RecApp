@@ -413,7 +413,7 @@ final class CommunityService
 
     public function attachmentUrl(StoredFile $storedFile, int $expirationMinutes = 15): string
     {
-        return $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes);
+        return $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes, $storedFile->original_name);
     }
 
     /**

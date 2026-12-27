@@ -58,10 +58,11 @@ test('unenrolled student receives 403 when creating, viewing, replying, or downl
 test('enrolled student creates thread and reply with valid PDF attachments and downloads presigned URLs', function (): void {
     Storage::fake('s3');
     Storage::disk('s3')->buildTemporaryUrlsUsing(
-        fn (string $path, DateTimeInterface $expiration): string => sprintf(
-            'https://silo.local/recapp/%s?expires=%d&X-Amz-Signature=sig',
+        fn (string $path, DateTimeInterface $expiration, array $options): string => sprintf(
+            'https://silo.local/recapp/%s?expires=%d&X-Amz-Signature=sig&saved-as=%s',
             ltrim($path, '/'),
             $expiration->getTimestamp(),
+            $options['ResponseContentDisposition'] ?? '',
         ),
     );
     Event::fake([ThreadCreated::class, ReplyCreated::class]);
@@ -98,7 +99,7 @@ test('enrolled student creates thread and reply with valid PDF attachments and d
     $this->actingAs($peer)
         ->getJson(route('community.threads.attachment', $thread))
         ->assertOk()
-        ->assertJsonStructure(['url']);
+        ->assertJsonPath('url', static fn (string $url): bool => str_contains($url, 'attachment; filename=esercizio.pdf'));
 
     $replyPdf = makeCommunityTempFile('schema.pdf', "%PDF-1.4\n%%EOF", 'application/pdf');
 
@@ -115,7 +116,7 @@ test('enrolled student creates thread and reply with valid PDF attachments and d
     $this->actingAs($author)
         ->getJson(route('community.replies.attachment', ['thread' => $thread, 'reply' => $reply]))
         ->assertOk()
-        ->assertJsonStructure(['url']);
+        ->assertJsonPath('url', static fn (string $url): bool => str_contains($url, 'attachment; filename=schema.pdf'));
 
     $this->actingAs($peer)
         ->get(route('community.show', $thread))
