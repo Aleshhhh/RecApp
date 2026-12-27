@@ -29,7 +29,7 @@
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0 flex-1">
                     <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <x-ui.pill>{{ $course->code }}</x-ui.pill>
+                        <x-ui.pill class="!bg-panel">{{ $course->code }}</x-ui.pill>
                         <span class="text-xs font-bold text-brand">
                             {{ $course->degreeProgramLabel($userDegreeProgramId ?? null) }} · {{ $course->year_of_study }}° anno · {{ $course->semester }}° semestre · {{ $course->credits }} CFU
                         </span>
@@ -48,7 +48,7 @@
                         @endif
                     </div>
 
-                    <h1 class="font-display text-3xl font-extrabold tracking-tight text-ink">{{ $course->name }}</h1>
+                    <h1 class="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{{ $course->name }}</h1>
                     @if ($course->professor_name)
                         <p class="mt-1 text-sm font-semibold text-brand-ink">Docente: {{ $course->professor_name }}</p>
                     @endif
@@ -84,7 +84,7 @@
 
         @if ($isArchived)
             <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
-                Questo insegnamento è stato archiviato in sola lettura storica (RNF-2.5): i contenuti restano consultabili ma non sono ammessi nuovi caricamenti, piani, discussioni o iscrizioni.
+                Questo insegnamento è stato archiviato in sola lettura storica: i contenuti restano consultabili ma non sono ammessi nuovi caricamenti, piani, discussioni o iscrizioni.
                 @if ($course->archive?->reason)
                     <span class="block mt-1 font-normal">Motivo: {{ $course->archive->reason }}</span>
                 @endif
@@ -107,7 +107,11 @@
                 @endif
             </x-ui.empty>
         @else
-            <nav aria-label="Sezioni della materia" class="flex flex-wrap gap-1 border-b border-line">
+            <nav
+                aria-label="Sezioni della materia"
+                x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })"
+                class="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+            >
                 @foreach ($tabs as $tabItem)
                     @php
                         $isActive = $activeTab === $tabItem['key'];
@@ -118,7 +122,7 @@
                     <a
                         href="{{ $tabUrl }}"
                         @if ($isActive) aria-current="page" @endif
-                        class="flex min-h-11 items-center border-b-2 px-3 font-bold {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
+                        class="flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
                     >
                         {{ $tabItem['label'] }}
                     </a>
@@ -130,8 +134,9 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-display text-xl font-extrabold">Materiali del corso</h2>
                         @if (! $isArchived)
-                            <x-ui.button variant="primary" :href="route('materials.index', ['course' => $course->id])">
-                                Carica o filtra avanzato
+                            <x-ui.button variant="primary" :href="route('materials.index', ['course' => $course->id]).'#carica'">
+                                <x-ui.icon name="upload" :size="16" />
+                                Carica materiale
                             </x-ui.button>
                         @endif
                     </div>
@@ -145,7 +150,7 @@
                     <x-ui.panel class="p-4">
                         <form method="GET" action="{{ route('materials.subject', ['course' => $course, 'tab' => 'materials']) }}" class="grid gap-3 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end">
                             <x-ui.label title="Titolo">
-                                <x-ui.input name="q" type="search" value="{{ $materialFilters['q'] }}" placeholder="Cerca..." />
+                                <x-ui.input name="q" type="search" value="{{ $materialFilters['q'] }}" placeholder="Cerca…" />
                             </x-ui.label>
                             <x-ui.label title="Tipologia">
                                 <x-ui.select name="type">
@@ -177,13 +182,13 @@
                     @endphp
 
                     @if ($courseMaterials->isNotEmpty())
-                        <div class="grid gap-3 md:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                             @foreach ($courseMaterials as $material)
                                 <x-ui.panel class="flex flex-col justify-between gap-3 p-4">
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="min-w-0">
                                             <p class="text-xs font-bold text-brand">{{ $material->type->label() }} · {{ $material->academic_year }}</p>
-                                            <h3 class="mt-1 truncate font-display text-base font-extrabold text-ink">{{ $material->title }}</h3>
+                                            <h3 class="mt-1 line-clamp-2 font-display text-base leading-snug font-extrabold text-ink">{{ $material->title }}</h3>
                                             <p class="mt-1 text-xs text-muted tabular-nums">
                                                 {{ $material->author->name ?? 'Utente eliminato' }}
                                                 &middot; {{ $material->download_count }} download
@@ -227,7 +232,7 @@
                     </div>
 
                     @if ($studyPlans->isNotEmpty())
-                        <div class="grid gap-3 md:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                             @foreach ($studyPlans as $plan)
                                 <x-ui.panel class="flex flex-col justify-between gap-3 p-4">
                                     <div>
@@ -240,9 +245,12 @@
                                             @endif
                                         </p>
                                     </div>
-                                    <div class="flex gap-3">
-                                        <a href="{{ route('study-plans.show', $plan) }}" class="inline-flex min-h-11 items-center text-xs font-bold text-brand hover:underline">Apri piano →</a>
-                                        <a href="{{ route('gamification.leaderboard.study-plan', $plan) }}" class="inline-flex min-h-11 items-center text-xs font-bold text-muted hover:text-brand">Classifica</a>
+                                    <div class="flex flex-wrap gap-2">
+                                        <x-ui.button variant="secondary" :href="route('study-plans.show', $plan)">Apri piano</x-ui.button>
+                                        <x-ui.button variant="subtle" :href="route('gamification.leaderboard.study-plan', $plan)">
+                                            <x-ui.icon name="trophy" :size="15" />
+                                            Classifica
+                                        </x-ui.button>
                                     </div>
                                 </x-ui.panel>
                             @endforeach
@@ -265,9 +273,9 @@
                     @if ($recentThreads->isNotEmpty())
                         <div class="space-y-3">
                             @foreach ($recentThreads as $thread)
-                                <x-ui.panel class="flex flex-wrap items-center justify-between gap-3 p-4">
+                                <x-ui.panel class="relative flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:border-brand/50">
                                     <div class="min-w-0 flex-1">
-                                        <a href="{{ route('community.show', $thread) }}" class="font-display text-base font-extrabold text-ink hover:text-brand">
+                                        <a href="{{ route('community.show', $thread) }}" class="font-display text-base font-extrabold text-ink after:absolute after:inset-0 after:rounded-2xl hover:text-brand focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">
                                             {{ $thread->title }}
                                         </a>
                                         <p class="mt-1 text-xs text-muted">
@@ -275,7 +283,9 @@
                                             &middot; {{ trans_choice(':count risposta|:count risposte', (int) ($thread->getAttribute('replies_count') ?? 0)) }}
                                         </p>
                                     </div>
-                                    <a href="{{ route('community.show', $thread) }}" class="inline-flex min-h-11 shrink-0 items-center text-xs font-bold text-brand hover:underline">Apri →</a>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <x-recapp.thread-status :$thread />
+                                    </div>
                                 </x-ui.panel>
                             @endforeach
                         </div>
@@ -316,14 +326,14 @@
                     </x-ui.panel>
                 </div>
 
-                <div class="grid gap-4 md:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <x-ui.panel class="p-5">
                         <x-ui.section-title title="Materiali recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'materials'])" link="Vedi tutti" />
                         <ul class="divide-y divide-line">
                             @forelse ($recentMaterials->take(4) as $material)
                                 <li class="py-1">
                                     <a href="{{ route('materials.download', $material) }}" class="flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-ink hover:text-brand">
-                                        <span class="truncate">{{ $material->title }}</span>
+                                        <span class="line-clamp-2">{{ $material->title }}</span>
                                         <x-ui.icon name="download" :size="15" class="shrink-0 text-muted" />
                                     </a>
                                 </li>

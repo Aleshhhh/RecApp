@@ -26,7 +26,7 @@
     <a
         href="{{ route('dashboard') }}"
         x-on:click="$store.recapp.mobileOpen = false"
-        aria-label="RECAPP dashboard"
+        aria-label="RecApp dashboard"
         class="flex min-h-11 items-center lg:compact:[&_span>span:last-child]:hidden"
     >
         <x-ui.brand />
@@ -47,7 +47,7 @@
     aria-label="Menu studente"
     class="flex-1 overflow-y-auto px-4 pt-6 lg:compact:px-2"
 >
-    @foreach (['Workspace' => $mainLinks, 'Account' => $accountLinks] as $groupLabel => $links)
+    @foreach (['Studio' => $mainLinks, 'Account' => $accountLinks] as $groupLabel => $links)
         <div class="mb-6">
             <div class="mb-2 px-3 text-xs font-extrabold tracking-[.12em] text-muted uppercase lg:compact:sr-only">
                 {{ $groupLabel }}
@@ -78,11 +78,11 @@
     <button
         type="button"
         x-on:click="$store.recapp.mobileOpen = false; $store.recapp.helpOpen = true"
-        title="Guida RECAPP"
+        title="Guida RecApp"
         class="mb-3 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-muted hover:bg-surface hover:text-ink lg:compact:justify-center lg:compact:px-0"
     >
         <x-ui.icon name="circle-help" :size="19" />
-        <span class="lg:compact:hidden">Guida RECAPP</span>
+        <span class="lg:compact:hidden">Guida RecApp</span>
     </button>
 
     <div class="flex items-center gap-2 border-t border-line pt-4 lg:compact:flex-col lg:compact:justify-center">

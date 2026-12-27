@@ -9,7 +9,6 @@ use App\Models\Material;
 use App\Models\MaterialReview;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 final class MaterialReviewService
 {
@@ -84,37 +83,15 @@ final class MaterialReviewService
 
         $cleanComment = $comment !== null && trim($comment) !== '' ? trim($comment) : null;
 
-        return DB::transaction(static function () use ($user, $material, $rating, $cleanComment): array {
-            $existing = MaterialReview::query()
-                ->where('material_id', $material->id)
-                ->where('user_id', $user->id)
-                ->lockForUpdate()
-                ->first();
+        $review = MaterialReview::query()->updateOrCreate(
+            ['material_id' => $material->id, 'user_id' => $user->id],
+            ['rating' => $rating, 'comment' => $cleanComment],
+        );
 
-            if ($existing !== null) {
-                $existing->update([
-                    'rating' => $rating,
-                    'comment' => $cleanComment,
-                ]);
-
-                return [
-                    'review' => $existing->fresh(['user']) ?? $existing,
-                    'created' => false,
-                ];
-            }
-
-            $review = MaterialReview::query()->create([
-                'material_id' => $material->id,
-                'user_id' => $user->id,
-                'rating' => $rating,
-                'comment' => $cleanComment,
-            ]);
-
-            return [
-                'review' => $review->load('user'),
-                'created' => true,
-            ];
-        });
+        return [
+            'review' => $review->load('user'),
+            'created' => $review->wasRecentlyCreated,
+        ];
     }
 
     public function delete(MaterialReview $review): void

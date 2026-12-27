@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Enums\GamificationEventType;
 use App\Models\Badge;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\User;
 use App\Models\UserBadge;
+use App\Models\UserEventCounter;
 use App\Services\Gamification\LeaderboardService;
 use Database\Seeders\BadgeSeeder;
+use Database\Seeders\DailyMissionTemplateSeeder;
 use Database\Seeders\SystemParameterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -70,6 +73,17 @@ test('a badge just won is announced with its picture on the next page', function
         ->assertSee('Curioso (+10 pt)')
         ->assertSee('images/badges/curioso.webp', false)
         ->assertSee('href="'.route('gamification.badges').'#curioso"', false);
+});
+
+test('the dashboard points to the badge that is closest to being won', function (): void {
+    $this->seed(DailyMissionTemplateSeeder::class);
+    $student = User::factory()->create();
+    UserEventCounter::factory()->create(['user_id' => $student->id, 'event_type' => GamificationEventType::ReplyPublished, 'count' => 4]);
+
+    $this->actingAs($student)->get(route('dashboard'))->assertOk()
+        ->assertSee('Prossimo badge: Collaboratore')
+        ->assertSee('4 di 5')
+        ->assertSee('href="'.route('gamification.badges').'#collaboratore"', false);
 });
 
 test('the leaderboard shows the hardest badges first', function (): void {

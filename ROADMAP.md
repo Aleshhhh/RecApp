@@ -95,5 +95,5 @@
 - [x] **R3-B1** Track B (`Materials`): ricerca, download, recensioni, conteggi e caricamento dei materiali.
 - [x] **R3-C1** Track C (`StudyPlans`): editor, quiz, ripassi e dashboard dei piani.
 - [x] **R3-D1** Track D (`Community` & `Gamification`): discussioni e allegati, punti una sola volta per contenuto (ADR-010), missioni e classifiche.
-- [ ] **R3-D2** Track D (`Gamification`): badge come spille smaltate in 3D, bacheca, profilo, classifica e avviso di sblocco (ADR-011).
-- [ ] **R3-A2** Track A (Cross-Area): secondo giro di miglioramenti della UI condivisa e bug fixing.
+- [x] **R3-D2** Track D (`Gamification`): badge come spille smaltate in 3D, bacheca, profilo, classifica e avviso di sblocco (ADR-011).
+- [x] **R3-A2** Track A (Cross-Area): secondo giro di miglioramenti della UI condivisa e bug fixing.

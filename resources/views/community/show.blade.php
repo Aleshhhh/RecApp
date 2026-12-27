@@ -73,23 +73,10 @@
                     </p>
                 </div>
 
-                @if ($thread->isClosed())
-                    <span class="inline-flex items-center rounded-full bg-surface px-3 py-1 text-xs font-bold text-muted">
-                        Chiusa
-                    </span>
-                @elseif ($thread->correctReply !== null)
-                    <span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-xs font-bold text-success">
-                        <x-ui.icon name="check" :size="14" />
-                        Risolta
-                    </span>
-                @else
-                    <span class="inline-flex items-center rounded-full bg-info-soft px-3 py-1 text-xs font-bold text-info">
-                        Aperta
-                    </span>
-                @endif
+                <x-recapp.thread-status :$thread />
             </div>
 
-            <div class="leading-relaxed break-words whitespace-pre-wrap text-ink">{{ $thread->body }}</div>
+            <div class="leading-relaxed whitespace-pre-wrap text-ink">{{ $thread->body }}</div>
 
             @if ($thread->storedFile !== null)
                 <div class="mt-4">
@@ -115,7 +102,7 @@
 
         @if ($isArchived)
             <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
-                Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): la discussione resta consultabile ma non sono consentite nuove risposte o modifiche.
+                Questo insegnamento è archiviato in sola lettura storica: la discussione resta consultabile ma non sono consentite nuove risposte o modifiche.
             </div>
         @endif
 
@@ -157,7 +144,7 @@
                         @endif
                     </div>
 
-                    <div class="leading-relaxed break-words whitespace-pre-wrap text-ink">{{ $reply->body }}</div>
+                    <div class="leading-relaxed whitespace-pre-wrap text-ink">{{ $reply->body }}</div>
 
                     @if ($reply->storedFile !== null)
                         <div class="mt-3">
@@ -215,7 +202,7 @@
                 <x-ui.honeypot />
 
                 <x-ui.label title="Scrivi una risposta">
-                    <x-ui.textarea name="body" required rows="5" minlength="3" maxlength="10000" placeholder="Condividi una spiegazione chiara o la soluzione passo passo...">{{ old('body') }}</x-ui.textarea>
+                    <x-ui.textarea name="body" required rows="5" minlength="3" maxlength="10000" placeholder="Condividi una spiegazione chiara o la soluzione passo passo…">{{ old('body') }}</x-ui.textarea>
                     <x-ui.field-error name="body" />
                 </x-ui.label>
 

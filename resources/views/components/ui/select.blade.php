@@ -1,8 +1,8 @@
 @props([
     'searchable' => null,
-    'searchPlaceholder' => 'Cerca opzione...',
+    'searchPlaceholder' => 'Cerca opzione…',
     'emptyMessage' => 'Nessuna opzione trovata',
-    'placeholder' => 'Seleziona...',
+    'placeholder' => 'Seleziona…',
 ])
 
 @php
@@ -170,7 +170,7 @@
                             'font-normal text-ink hover:bg-surface': opt.value !== _rsValue && _rsActiveIndex !== optIdx,
                         }"
                     >
-                        <span class="min-w-0 flex-1 break-words leading-snug" x-text="opt.label"></span>
+                        <span class="min-w-0 flex-1 leading-snug" x-text="opt.label"></span>
                         <span
                             x-show="opt.value === _rsValue"
                             class="inline-flex shrink-0 items-center text-brand"

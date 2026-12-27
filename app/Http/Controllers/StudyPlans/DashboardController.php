@@ -6,6 +6,7 @@ namespace App\Http\Controllers\StudyPlans;
 
 use App\Http\Controllers\Controller;
 use App\Services\Gamification\DailyMissionService;
+use App\Services\Gamification\LeaderboardService;
 use App\Services\StudyPlans\LearningDashboardService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +17,7 @@ final class DashboardController extends Controller
     public function __construct(
         private readonly LearningDashboardService $dashboardService,
         private readonly DailyMissionService $dailyMissionService,
+        private readonly LeaderboardService $leaderboardService,
     ) {}
 
     public function index(Request $request): View|JsonResponse
@@ -49,6 +51,10 @@ final class DashboardController extends Controller
             'recentAttempts' => $dashboard['recent_attempts'],
             'availablePlans' => $dashboard['available_plans'],
             'dailyMissions' => $dailyMissions,
+            'nextBadge' => collect($this->leaderboardService->studentBadgeShowcase($user, markNotified: false)['badges'])
+                ->where('earned', false)
+                ->sortByDesc('progress_percent')
+                ->first(),
         ]);
     }
 }

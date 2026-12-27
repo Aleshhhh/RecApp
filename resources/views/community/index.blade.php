@@ -17,7 +17,7 @@
         <x-ui.panel class="p-4">
             <form method="GET" action="{{ route('community.index') }}" class="grid gap-3 md:grid-cols-[1fr_220px_200px_auto] md:items-end">
                 <x-ui.label title="Cerca nelle discussioni">
-                    <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Titolo o contenuto della domanda..." />
+                    <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Titolo o contenuto della domanda…" />
                 </x-ui.label>
 
                 <x-ui.label title="Insegnamento">
@@ -50,8 +50,8 @@
             </form>
         </x-ui.panel>
 
-        {{-- Sezione Quesiti irrisolti --}}
-        @if ($unresolvedThreads->isNotEmpty() && $activeFilter !== 'closed' && $activeFilter !== 'resolved')
+        {{-- Quesiti irrisolti: solo in apertura, non sopra i risultati di una ricerca o di un filtro --}}
+        @if ($unresolvedThreads->isNotEmpty() && $activeFilter === 'all' && $search === '' && $threads->onFirstPage())
             <section aria-label="Quesiti irrisolti" class="rounded-2xl border border-warning/40 bg-warning-soft/40 p-5">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
@@ -76,17 +76,17 @@
                                 <p class="truncate text-xs font-bold text-warning">
                                     {{ $unresolved->course?->code }} · {{ $unresolved->course?->name }}
                                 </p>
-                                <a href="{{ route('community.show', $unresolved) }}" class="mt-0.5 block truncate font-display text-[15px] leading-snug font-extrabold text-ink hover:text-brand">
+                                <a href="{{ route('community.show', $unresolved) }}" class="mt-0.5 line-clamp-2 min-h-6 font-display text-[15px] leading-snug font-extrabold text-ink hover:text-brand">
                                     {{ $unresolved->title }}
                                 </a>
-                                <p class="mt-1 break-words text-xs text-muted tabular-nums">
+                                <p class="mt-1 text-xs text-muted tabular-nums">
                                     {{ $unresolved->author?->name ?? 'Utente eliminato' }}
                                     &middot; {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) }} {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) === 1 ? 'risposta' : 'risposte' }}
                                     &middot; {{ $unresolved->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                                 </p>
                             </div>
                             <a href="{{ route('community.show', $unresolved) }}" class="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-warning-soft px-3.5 text-xs font-bold text-warning transition-opacity hover:opacity-90">
-                                Rispondi
+                                {{ $unresolved->author_id === auth()->id() ? 'Apri' : 'Rispondi' }}
                             </a>
                         </article>
                     @endforeach
@@ -98,7 +98,6 @@
         <section aria-label="Elenco discussioni" class="space-y-3">
             @forelse ($threads as $thread)
                 @php
-                    $isResolved = $thread->correctReply !== null;
                     $repliesCount = (int) ($thread->getAttribute('replies_count') ?? 0);
                 @endphp
                 <article class="rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-brand/50 sm:p-5">
@@ -107,20 +106,7 @@
                             <div class="mb-2 flex flex-wrap items-center gap-2">
                                 <x-ui.pill>{{ $thread->course?->code }} · {{ $thread->course?->name }}</x-ui.pill>
 
-                                @if ($thread->isClosed())
-                                    <span class="inline-flex items-center rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-muted">
-                                        Chiusa
-                                    </span>
-                                @elseif ($isResolved)
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
-                                        <x-ui.icon name="check" :size="13" />
-                                        Risolta
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center rounded-full bg-info-soft px-2.5 py-1 text-xs font-bold text-info">
-                                        Aperta
-                                    </span>
-                                @endif
+                                <x-recapp.thread-status :$thread />
 
                                 @if ($thread->storedFile !== null)
                                     <span class="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted">

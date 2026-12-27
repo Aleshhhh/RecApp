@@ -16,7 +16,7 @@
     >{{ $initials }}</span>
 @else
     <span
-        aria-label="Studente RECAPP"
+        aria-label="Studente RecApp"
         {{ $attributes->merge(['class' => "{$size} relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-brand-soft text-sm font-bold text-brand-ink"]) }}
     >R</span>
 @endif

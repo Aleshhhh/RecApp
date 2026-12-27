@@ -1,7 +1,7 @@
-<x-ui.modal title="Guida rapida a RECAPP" open-expr="$store.recapp.helpOpen" close-expr="$store.recapp.helpOpen = false">
+<x-ui.modal title="Guida rapida a RecApp" open-expr="$store.recapp.helpOpen" close-expr="$store.recapp.helpOpen = false">
     <div class="grid gap-4 text-sm">
         <p class="text-pretty text-muted">
-            RecApp organizza lo studio universitario al Politecnico di Bari in quattro passaggi verificati dal server.
+            RecApp organizza lo studio universitario al Politecnico di Bari in quattro passaggi.
         </p>
 
         <dl class="grid gap-3 rounded-xl border border-line bg-surface p-4">

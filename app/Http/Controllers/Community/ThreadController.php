@@ -267,6 +267,7 @@ final class ThreadController extends Controller
     public function markCorrect(MarkCorrectReplyRequest $request, Thread $thread, Reply $reply): RedirectResponse|JsonResponse
     {
         $user = $this->authenticatedUser($request);
+        $wasOpen = $thread->isOpen();
         $result = $this->communityService->markReplyCorrect(
             author: $user,
             thread: $thread,
@@ -288,7 +289,7 @@ final class ThreadController extends Controller
             ? 'Risposta segnata come soluzione!'
             : 'Questa risposta era già segnata come soluzione.';
 
-        if ($result['thread']->isClosed()) {
+        if ($wasOpen && $result['thread']->isClosed()) {
             $message .= ' Discussione chiusa.';
         }
 

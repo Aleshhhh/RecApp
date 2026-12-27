@@ -55,8 +55,8 @@
                     x-bind:disabled="i > furthest"
                     :aria-current="i === step ? 'step' : undefined"
                     :class="i === step
-                        ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-hover disabled:opacity-60'
-                        : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-60'"
+                        ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-1.5 py-2 text-xs font-bold sm:px-4 sm:text-sm text-white transition-colors hover:bg-brand-hover disabled:opacity-60'
+                        : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-1.5 py-2 text-xs font-bold sm:px-4 sm:text-sm text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-60'"
                     x-on:click="step = i; error = ''"
                     x-text="`${i + 1}. ${label}`"
                 ></button>
@@ -181,7 +181,7 @@
                                         <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-panel px-3 py-2 text-sm transition hover:border-brand">
                                             <input
                                                 type="checkbox"
-                                                class="mt-0.5 size-4 rounded border-line text-brand focus:ring-brand"
+                                                class="mt-0.5"
                                                 :checked="isPreviousCourseSelected(course.id)"
                                                 x-on:change="togglePreviousCourse(course.id)"
                                             >
@@ -216,7 +216,7 @@
             <div x-show="step === 2" x-cloak>
                 <dl class="grid gap-2 rounded-xl bg-surface p-4">
                     <template x-for="[k, v] in summaryRows" :key="k">
-                        <div class="break-words">
+                        <div>
                             <dt class="inline font-bold" x-text="`${k}: `"></dt>
                             <dd class="inline text-muted" x-text="v"></dd>
                         </div>
@@ -397,6 +397,14 @@ document.addEventListener('alpine:init', () => {
             },
             handleSubmit(e) {
                 this.error = '';
+
+                // The server never sends a password back: after one of its errors it has to be typed again.
+                if (this.step > 0 && this.password === '') {
+                    e.preventDefault();
+                    this.step = 0;
+                    this.error = 'Per sicurezza la password non viene conservata: scrivila di nuovo.';
+                    return;
+                }
 
                 if (this.step === 0) {
                     const email = this.p.email.trim().toLowerCase();

@@ -32,7 +32,7 @@
     <div
         class="space-y-6"
         x-data="{
-            uploadOpen: @js($errors->any()),
+            uploadOpen: @js($errors->any()) || location.hash === '#carica',
             advancedOpen: @js($advancedFilterCount > 0),
             deleteTargetUrl: '',
             deleteTargetTitle: '',
@@ -59,7 +59,7 @@
 
         {{-- Form upload materiale --}}
         @if ($uploadableCourses->isNotEmpty())
-            <x-ui.panel x-show="uploadOpen" x-cloak class="p-5 sm:p-6">
+            <x-ui.panel id="carica" x-show="uploadOpen" x-cloak class="scroll-mt-24 p-5 sm:p-6">
                 <h2 class="mb-4 font-display text-lg font-extrabold text-ink">Carica un nuovo materiale didattico</h2>
 
                 <form method="POST" action="{{ route('materials.store') }}" enctype="multipart/form-data" class="grid gap-4 md:grid-cols-2">
@@ -100,7 +100,7 @@
 
                     <div class="md:col-span-2">
                         <x-ui.label title="Descrizione (facoltativa)">
-                            <x-ui.textarea name="description" rows="2" maxlength="2000" placeholder="Breve sintesi del contenuto o degli argomenti trattati...">{{ old('description') }}</x-ui.textarea>
+                            <x-ui.textarea name="description" rows="2" maxlength="2000" placeholder="Breve sintesi del contenuto o degli argomenti trattati…">{{ old('description') }}</x-ui.textarea>
                             <x-ui.field-error name="description" />
                         </x-ui.label>
                     </div>
@@ -128,7 +128,7 @@
             <form method="GET" action="{{ route('materials.index') }}" class="grid gap-4">
                 <div class="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_auto] md:items-end">
                     <x-ui.label title="Titolo o parola chiave">
-                        <x-ui.input name="q" type="search" value="{{ $filters['q'] }}" placeholder="Es. Fourier, esercizi..." />
+                        <x-ui.input name="q" type="search" value="{{ $filters['q'] }}" placeholder="Es. Fourier, esercizi…" />
                     </x-ui.label>
 
                     <x-ui.label title="Insegnamento">
@@ -219,7 +219,7 @@
 
                     <div class="md:col-span-2 lg:col-span-6">
                         <label class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
-                            <input type="checkbox" name="mine" value="1" @checked($filters['mine']) class="size-5 rounded border-input-border text-brand">
+                            <input type="checkbox" name="mine" value="1" @checked($filters['mine'])>
                             <span>Mostra solo i miei caricamenti</span>
                         </label>
                     </div>
@@ -254,7 +254,7 @@
 
                         <h2 class="font-display text-lg font-extrabold text-ink">{{ $material->title }}</h2>
                         @if ($material->description)
-                            <p class="mt-1 text-sm text-pretty text-muted">{{ $material->description }}</p>
+                            <p class="mt-1 line-clamp-2 text-sm text-pretty text-muted">{{ $material->description }}</p>
                         @endif
 
                         <p class="mt-2 text-xs text-muted tabular-nums">
@@ -278,7 +278,7 @@
                         @if (($user->isAdmin() || $material->author_id === $user->id) && ! ($material->course?->isArchived() ?? false))
                             <x-ui.button
                                 type="button"
-                                variant="secondary"
+                                variant="danger-subtle"
                                 data-url="{{ route('materials.destroy', $material) }}"
                                 data-title="{{ $material->title }}"
                                 x-on:click="askDelete($el.dataset.url, $el.dataset.title)"
@@ -306,7 +306,7 @@
 
         <x-ui.modal title="Conferma eliminazione materiale" open-expr="deleteModalOpen" close-expr="deleteModalOpen = false">
             <p class="mb-4 text-sm text-pretty text-muted">
-                Vuoi eliminare definitivamente il materiale <strong class="text-ink" x-text="deleteTargetTitle"></strong>? Il file verrà rimosso anche dallo storage.
+                Vuoi eliminare definitivamente il materiale <strong class="text-ink" x-text="deleteTargetTitle"></strong>? Nessuno potrà più scaricarlo.
             </p>
             <form method="POST" :action="deleteTargetUrl" class="flex flex-wrap justify-end gap-2">
                 @csrf

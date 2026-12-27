@@ -49,14 +49,14 @@
                                 <div class="grid gap-1 rounded-xl bg-surface px-4 py-2">
                                     <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
                                         <input type="hidden" name="spaced_retrieval_enabled" value="0">
-                                        <input type="checkbox" name="spaced_retrieval_enabled" value="1" class="size-5 shrink-0 accent-brand" @checked(old('spaced_retrieval_enabled', $studyPlan->spaced_retrieval_enabled))>
+                                        <input type="checkbox" name="spaced_retrieval_enabled" value="1" @checked(old('spaced_retrieval_enabled', $studyPlan->spaced_retrieval_enabled))>
                                         <span>Attiva ripasso distribuito (Spaced Retrieval)</span>
                                     </label>
                                     <x-ui.field-error name="spaced_retrieval_enabled" />
 
                                     <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
                                         <input type="hidden" name="is_public" value="0">
-                                        <input type="checkbox" name="is_public" value="1" class="size-5 shrink-0 accent-brand" @checked(old('is_public', $studyPlan->is_public))>
+                                        <input type="checkbox" name="is_public" value="1" @checked(old('is_public', $studyPlan->is_public))>
                                         <span>Rendi pubblico e importabile dagli altri studenti del corso</span>
                                     </label>
                                     <x-ui.field-error name="is_public" />
@@ -73,7 +73,8 @@
 
                 @can('delete', $studyPlan)
                     <div x-data="{ confirmDeletePlan: false }">
-                        <x-ui.button type="button" variant="subtle" x-on:click="confirmDeletePlan = true">
+                        <x-ui.button type="button" variant="danger-subtle" x-on:click="confirmDeletePlan = true">
+                            <x-ui.icon name="trash-2" :size="16" />
                             Elimina piano
                         </x-ui.button>
 
@@ -120,7 +121,7 @@
 
         @if ($isArchived)
             <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
-                Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): puoi consultare liberamente i materiali PDF e le domande, ma non è possibile salvare avanzamenti, inviare quiz o segnalazioni.
+                Questo insegnamento è archiviato in sola lettura storica: puoi consultare liberamente i materiali PDF e le domande, ma non è possibile salvare avanzamenti, inviare quiz o segnalazioni.
             </div>
         @endif
 
@@ -130,7 +131,7 @@
                 <ul class="mt-2 divide-y divide-line">
                     @foreach ($openReports as $report)
                         <li class="flex flex-wrap items-start justify-between gap-3 py-3">
-                            <div class="min-w-0 break-words">
+                            <div class="min-w-0">
                                 <p class="font-bold text-ink">{{ $report->question->prompt }}</p>
                                 <p class="text-sm text-ink">Motivo: {{ $report->reason }}</p>
                                 @if ($report->details)
@@ -174,7 +175,7 @@
                             @if ($isLocked)
                                 <div class="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left text-muted">
                                     <x-ui.icon name="lock-keyhole" :size="17" class="shrink-0" />
-                                    <span class="min-w-0 break-words">
+                                    <span class="min-w-0">
                                         <strong class="block tabular-nums">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
                                         <span class="block text-xs">Bloccato</span>
                                     </span>
@@ -190,7 +191,7 @@
                                     @else
                                         <x-ui.icon name="file-text" :size="17" class="shrink-0" />
                                     @endif
-                                    <span class="min-w-0 break-words">
+                                    <span class="min-w-0">
                                         <strong class="block tabular-nums">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
                                         <span class="block text-xs text-muted tabular-nums">
                                             {{ $isCompleted ? 'Completato' : 'Disponibile' }}
@@ -290,7 +291,7 @@
                                     @csrf
                                     <input type="hidden" name="page" x-bind:value="currentPage">
                                     <x-ui.button type="submit" variant="primary" :disabled="$activeCompleted">
-                                        {{ $activeCompleted ? 'File già completato' : 'Segna file come completato e sblocca successivo' }}
+                                        {{ match (true) { $activeCompleted => 'File già completato', $activeItem->is($studyPlan->items->last()) => 'Segna file come completato', default => 'Segna file come completato e sblocca il prossimo' } }}
                                     </x-ui.button>
                                 </form>
                             </div>
@@ -313,7 +314,7 @@
                                         <ol class="mt-2 divide-y divide-line text-sm">
                                             @foreach ($reviewedAttempt->answers ?? [] as $answer)
                                                 @php($reviewed = $activeItem->quiz->questions->firstWhere('id', $answer['question_id']))
-                                                <li class="grid gap-1 break-words py-3">
+                                                <li class="grid gap-1 py-3">
                                                     <p class="font-bold text-ink">{{ $reviewed?->position }}. {{ $reviewed?->prompt }}</p>
                                                     <p class="flex items-center gap-1.5 font-bold {{ $answer['is_correct'] ? 'text-success' : 'text-danger' }}">
                                                         <x-ui.icon :name="$answer['is_correct'] ? 'check' : 'x'" :size="16" class="shrink-0" />
@@ -342,7 +343,7 @@
                                                         <legend class="mb-1.5 font-bold text-ink tabular-nums">{{ $question->position }}. {{ $question->prompt }}</legend>
                                                         @foreach ($question->questionOptions as $option)
                                                             <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink transition-colors hover:bg-panel">
-                                                                <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" class="size-5 shrink-0 accent-brand" @disabled($isArchived) required>
+                                                                <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" @disabled($isArchived) required>
                                                                 <span>{{ $option->label }}</span>
                                                             </label>
                                                         @endforeach
@@ -358,7 +359,7 @@
                                                             rows="3"
                                                             :disabled="$isArchived"
                                                             required
-                                                            placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione..."
+                                                            placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione…"
                                                         ></x-ui.textarea>
                                                         <input type="hidden" name="answers[{{ $question->id }}][self_verified_correct]" value="0">
                                                         <div class="flex flex-wrap items-center gap-3">
@@ -375,7 +376,7 @@
                                                                     Confronta prima con la soluzione per abilitare l'auto-verifica.
                                                                 </span>
                                                                 <label x-show="hasViewedReference" x-cloak class="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-bold text-ink">
-                                                                    <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1" class="size-5 shrink-0 accent-brand">
+                                                                    <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1">
                                                                     <span>Auto-verifica: la mia risposta è corretta</span>
                                                                 </label>
                                                             @endif

@@ -188,7 +188,7 @@
                                 type="checkbox"
                                 name="enroll_year_courses"
                                 value="1"
-                                class="mt-0.5 size-4 rounded border-line text-brand focus:ring-brand"
+                                class="mt-0.5"
                                 @checked((bool) old('enroll_year_courses', false))
                             >
                             <span class="text-ink">

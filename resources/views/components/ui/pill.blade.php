@@ -14,6 +14,6 @@
     $toneClass = $tones[$tone] ?? $tones['violet'];
 @endphp
 
-<span {{ $attributes->merge(['class' => "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold {$toneClass}"]) }}>
+<span {{ $attributes->merge(['class' => "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold wrap-break-word {$toneClass}"]) }}>
     {{ $slot }}
 </span>

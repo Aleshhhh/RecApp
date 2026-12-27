@@ -139,13 +139,13 @@
                 <div class="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-surface px-4 py-3">
                     <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
                         <input type="hidden" name="spaced_retrieval_enabled" value="0">
-                        <input type="checkbox" name="spaced_retrieval_enabled" value="1" class="size-5 shrink-0 accent-brand" @checked(old('spaced_retrieval_enabled', true))>
+                        <input type="checkbox" name="spaced_retrieval_enabled" value="1" @checked(old('spaced_retrieval_enabled', true))>
                         <span>Attiva ripasso distribuito (Spaced Retrieval)</span>
                     </label>
 
                     <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
                         <input type="hidden" name="is_public" value="0">
-                        <input type="checkbox" name="is_public" value="1" class="size-5 shrink-0 accent-brand" @checked(old('is_public', true))>
+                        <input type="checkbox" name="is_public" value="1" @checked(old('is_public', true))>
                         <span>Rendi pubblico e importabile dagli altri studenti del corso</span>
                     </label>
                 </div>
@@ -233,7 +233,7 @@
                                 </div>
 
                                 <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
-                                    <input type="checkbox" class="size-5 shrink-0 accent-brand" x-model="item.hasQuiz" x-on:change="if (item.hasQuiz && item.questions.length === 0) addQuestion(idx)">
+                                    <input type="checkbox" x-model="item.hasQuiz" x-on:change="if (item.hasQuiz && item.questions.length === 0) addQuestion(idx)">
                                     <span>Associa un quiz di verifica a questo passaggio</span>
                                 </label>
 
@@ -279,7 +279,7 @@
                                                 </x-ui.label>
 
                                                 <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
-                                                    <input type="checkbox" class="size-5 shrink-0 accent-brand" x-model="item.aiIncludeOpenEnded">
+                                                    <input type="checkbox" x-model="item.aiIncludeOpenEnded">
                                                     <span>Includi domande a risposta aperta</span>
                                                 </label>
 
@@ -346,6 +346,7 @@
                                                             x-bind:name="`items[${idx}][quiz][questions][${qIdx}][prompt]`"
                                                             x-model="q.prompt"
                                                             required
+                                                            maxlength="1000"
                                                         />
                                                     </x-ui.label>
                                                     <x-ui.label title="Tipo di domanda">
@@ -363,16 +364,16 @@
                                                         <div class="grid gap-2.5">
                                                             <div class="grid gap-2 sm:grid-cols-2">
                                                                 <x-ui.label title="Opzione A">
-                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionA" x-on:input="if (q.correctKey === 'optionA' && q.optionA.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione A domanda ${qIdx + 1}`" required />
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" maxlength="500" x-model="q.optionA" x-on:input="if (q.correctKey === 'optionA' && q.optionA.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione A domanda ${qIdx + 1}`" required />
                                                                 </x-ui.label>
                                                                 <x-ui.label title="Opzione B">
-                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionB" x-on:input="if (q.correctKey === 'optionB' && q.optionB.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione B domanda ${qIdx + 1}`" required />
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" maxlength="500" x-model="q.optionB" x-on:input="if (q.correctKey === 'optionB' && q.optionB.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione B domanda ${qIdx + 1}`" required />
                                                                 </x-ui.label>
                                                                 <x-ui.label title="Opzione C (facoltativa)">
-                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionC" x-on:input="if (q.correctKey === 'optionC' && q.optionC.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione C (facoltativa) domanda ${qIdx + 1}`" />
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" maxlength="500" x-model="q.optionC" x-on:input="if (q.correctKey === 'optionC' && q.optionC.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione C (facoltativa) domanda ${qIdx + 1}`" />
                                                                 </x-ui.label>
                                                                 <x-ui.label title="Opzione D (facoltativa)">
-                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" x-model="q.optionD" x-on:input="if (q.correctKey === 'optionD' && q.optionD.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione D (facoltativa) domanda ${qIdx + 1}`" />
+                                                                    <x-ui.input type="text" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][options][]`" maxlength="500" x-model="q.optionD" x-on:input="if (q.correctKey === 'optionD' && q.optionD.trim() === '') q.correctKey = ''" x-bind:aria-label="`Opzione D (facoltativa) domanda ${qIdx + 1}`" />
                                                                 </x-ui.label>
                                                             </div>
                                                             <input type="hidden" x-bind:name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`" x-bind:value="answerOf(q)">
@@ -396,6 +397,7 @@
                                                                 type="text"
                                                                 x-bind:name="`items[${idx}][quiz][questions][${qIdx}][correct_answer]`"
                                                                 x-model="q.correct_answer"
+                                                                maxlength="1000"
                                                                 x-bind:aria-label="`Risposta corretta domanda ${qIdx + 1}`"
                                                                 required
                                                                 placeholder="Soluzione di riferimento per l'auto-verifica"

@@ -47,9 +47,9 @@
                     })"
                     x-on:submit.prevent="navigate()"
                 >
-                    <div class="min-w-[220px] flex-1 sm:flex-initial">
+                    <div class="min-w-[220px] flex-1 sm:w-80 sm:flex-initial">
                         <x-ui.select name="plan" aria-label="Seleziona piano di studio" x-model="selectedUrl">
-                            <option value="">Classifica per piano di studio...</option>
+                            <option value="">Classifica per piano di studio…</option>
                             @foreach ($accessiblePlans as $plan)
                                 <option value="{{ route('gamification.leaderboard.study-plan', $plan) }}">
                                     {{ $plan->title }} ({{ $plan->course->name ?? 'Corso' }})
@@ -76,7 +76,7 @@
                 </x-ui.panel>
 
                 {{-- Vista mobile a schede --}}
-                <div class="grid gap-3 md:hidden">
+                <div class="grid grid-cols-1 gap-3 md:hidden">
                     @forelse ($selectedPlanLeaderboard['rows'] as $row)
                         @php
                             $rowCompletion = (int) round($row['completion_percentage']);
@@ -174,7 +174,7 @@
         @else
             <section aria-label="Classifica generale">
                 {{-- Vista mobile a schede --}}
-                <div class="grid gap-3 md:hidden">
+                <div class="grid grid-cols-1 gap-3 md:hidden">
                     @forelse ($generalLeaderboard as $row)
                         <article class="rounded-2xl border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-brand/50 bg-brand-soft' : 'border-line bg-panel' }}">
                             <div class="flex items-center justify-between gap-3">
