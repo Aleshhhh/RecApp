@@ -151,6 +151,16 @@ services:
     networks:
       - recapp-net
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: recapp-mailpit
+    restart: unless-stopped
+    ports:
+      - "${FORWARD_MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${FORWARD_MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - recapp-net
+
 volumes:
   pgdata:
   silodata:

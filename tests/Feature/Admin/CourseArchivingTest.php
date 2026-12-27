@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\FileStorageContract;
 use App\Enums\MaterialType;
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\Course;
 use App\Models\CourseArchive;
 use App\Models\CourseEnrollment;
@@ -21,6 +22,7 @@ use App\Models\Thread;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -295,6 +297,8 @@ test('newly registered student is not auto-enrolled into archived courses of the
     $archivedCourse = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1, 'is_active' => true]);
     CourseArchive::factory()->create(['course_id' => $archivedCourse->id]);
 
+    Mail::fake();
+
     $this->post(route('identity.register.submit'), [
         'first' => 'Giulia',
         'last' => 'Verdi',
@@ -304,7 +308,16 @@ test('newly registered student is not auto-enrolled into archived courses of the
         'password_confirmation' => 'Sicura2026!',
         'degree_program_id' => $program->id,
         'year_of_study' => 1,
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $this->get($verificationUrl)->assertRedirect(route('dashboard'));
 
     $student = User::query()->where('username', 'giulia.verdi.r2')->firstOrFail();
     $enrolledIds = CourseEnrollment::query()->where('user_id', $student->id)->pluck('course_id')->all();

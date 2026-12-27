@@ -62,8 +62,48 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($key);
         });
 
-        RateLimiter::for('identity.register', static function (Request $request): Limit {
-            return Limit::perMinute(10)->by((string) $request->ip());
+        RateLimiter::for('identity.register', static function (Request $request): array {
+            $rawWindow = config('recapp.email_links.rate_limit_window_minutes', 30);
+            $rawMaxPerIp = config('recapp.email_links.max_requests_per_ip', 10);
+            $rawMaxPerEmail = config('recapp.email_links.max_requests_per_email', 1);
+            $windowMinutes = is_numeric($rawWindow) ? max(1, (int) $rawWindow) : 30;
+            $maxPerIp = is_numeric($rawMaxPerIp) ? max(1, (int) $rawMaxPerIp) : 10;
+            $maxPerEmail = is_numeric($rawMaxPerEmail) ? max(1, (int) $rawMaxPerEmail) : 1;
+            $email = strtolower(trim((string) $request->input('email', '')));
+
+            $limits = [
+                Limit::perMinutes($windowMinutes, $maxPerIp)->by('register:ip:'.(string) $request->ip()),
+            ];
+
+            if ($email !== '') {
+                $limits[] = Limit::perMinutes($windowMinutes, $maxPerEmail)->by('register:email:'.$email);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('identity.reset-password', static function (Request $request): array {
+            $rawWindow = config('recapp.email_links.rate_limit_window_minutes', 30);
+            $rawMaxPerIp = config('recapp.email_links.max_requests_per_ip', 10);
+            $rawMaxPerEmail = config('recapp.email_links.max_requests_per_email', 1);
+            $windowMinutes = is_numeric($rawWindow) ? max(1, (int) $rawWindow) : 30;
+            $maxPerIp = is_numeric($rawMaxPerIp) ? max(1, (int) $rawMaxPerIp) : 10;
+            $maxPerEmail = is_numeric($rawMaxPerEmail) ? max(1, (int) $rawMaxPerEmail) : 1;
+            $email = strtolower(trim((string) $request->input('email', '')));
+
+            $limits = [
+                Limit::perMinutes($windowMinutes, $maxPerIp)->by('reset-password:ip:'.(string) $request->ip()),
+            ];
+
+            if ($email !== '') {
+                $limits[] = Limit::perMinutes($windowMinutes, $maxPerEmail)->by('reset-password:email:'.$email);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('identity.email-verify', static function (Request $request): Limit {
+            return Limit::perMinute(15)->by('email-verify:ip:'.(string) $request->ip());
         });
 
         RateLimiter::for('study-plans.report', static function (Request $request): Limit {

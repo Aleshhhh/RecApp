@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\DegreeProgram;
@@ -11,6 +12,7 @@ use App\Services\Materials\CourseCatalogService;
 use App\Services\Materials\EnrollmentService;
 use Database\Seeders\DegreeProgramCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -167,6 +169,8 @@ test('registering as 3rd-year Sistemi student enrolls only in 6 3rd-year courses
     $analisi = Course::query()->where('code', '4000MATBA')->firstOrFail();
     $sistemiOperativi = Course::query()->where('code', '2174')->firstOrFail();
 
+    Mail::fake();
+
     $this->post(route('identity.register.submit'), [
         'first' => 'Marco',
         'last' => 'Rinaldi',
@@ -178,7 +182,16 @@ test('registering as 3rd-year Sistemi student enrolls only in 6 3rd-year courses
         'year_of_study' => 3,
         'previous_course_ids' => [$analisi->id, $sistemiOperativi->id],
         'enrollment_year' => 2024,
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $this->get($verificationUrl)->assertRedirect(route('dashboard'));
 
     $student = User::query()->where('email', 'm.rinaldi3@studenti.poliba.it')->firstOrFail();
     $enrolledCodes = Course::query()

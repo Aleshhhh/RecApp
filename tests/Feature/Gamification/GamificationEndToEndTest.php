@@ -6,6 +6,7 @@ use App\Enums\GamificationEventType;
 use App\Enums\QuestionType;
 use App\Events\MaterialUploaded;
 use App\Events\UserLoggedIn;
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\Badge;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
@@ -25,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\ViewController;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
@@ -153,6 +155,8 @@ test('end-to-end event chain drives points, streak, badges, notifications and le
     $this->actingAs($studentA)->post(route('identity.logout'))
         ->assertRedirect(route('identity.login'));
 
+    Mail::fake();
+
     $this->post(route('identity.register.submit'), [
         'first' => 'Sara',
         'last' => 'Conti',
@@ -164,7 +168,16 @@ test('end-to-end event chain drives points, streak, badges, notifications and le
         'year_of_study' => 1,
         'enrollment_year' => 2025,
         'accept' => '1',
-    ])
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $this->get($verificationUrl)
         ->assertRedirect(route('dashboard'))
         ->assertSessionHas('badge_unlocked');
 

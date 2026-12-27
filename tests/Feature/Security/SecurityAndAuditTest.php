@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\AccessStatus;
 use App\Events\MaterialUploaded;
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\AccessLog;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
@@ -17,6 +18,7 @@ use App\Models\User;
 use Database\Seeders\SystemParameterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -231,7 +233,9 @@ test('full user and admin lifecycle populates the complete Admin audit log chain
     $course = Course::factory()->create(['degree_program_id' => $program->id, 'year_of_study' => 1]);
     $admin = User::factory()->admin()->create(['password' => 'AdminAudit2026!']);
 
-    // 1. Register student (auto-enrolls + logs identity.registered + identity.user_logged_in)
+    // 1. Register student (auto-enrolls + sends email link + verifies -> logs identity.registered + identity.user_logged_in)
+    Mail::fake();
+
     $this->post(route('identity.register.submit'), [
         'first' => 'Chiara',
         'last' => 'Moretti',
@@ -241,7 +245,16 @@ test('full user and admin lifecycle populates the complete Admin audit log chain
         'password_confirmation' => 'ChiaraPass2026!',
         'degree_program_id' => $program->id,
         'year_of_study' => 1,
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $this->get($verificationUrl)->assertRedirect(route('dashboard'));
 
     $student = User::query()->where('email', 'c.moretti@studenti.poliba.it')->firstOrFail();
 

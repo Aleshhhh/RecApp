@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\DegreeProgram;
@@ -10,6 +11,7 @@ use App\Services\Identity\RegistrationService;
 use Database\Seeders\DegreeProgramCatalogSeeder;
 use Database\Seeders\PoliBaEngineering2026CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -78,6 +80,8 @@ test('per-program study years enroll students in the exact right year for shared
         ->and($infCalcolo['year_of_study'] ?? null)->toBe(2);
 
     // HTTP registration as 1st-year LT18-R-ELE student enrolls in 2171 automatically
+    Mail::fake();
+
     $this->post(route('identity.register.submit'), [
         'first' => 'Paolo',
         'last' => 'Greco',
@@ -87,7 +91,16 @@ test('per-program study years enroll students in the exact right year for shared
         'password_confirmation' => 'SuperSicura2026!',
         'degree_program_id' => $elettronica->id,
         'year_of_study' => 1,
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $this->get($verificationUrl)->assertRedirect(route('dashboard'));
 
     $student = User::query()->where('email', 'p.greco.ele@studenti.poliba.it')->firstOrFail();
     $enrolledCodes = Course::query()

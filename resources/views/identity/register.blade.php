@@ -31,6 +31,7 @@
 
     <div x-data="recappRegister({
         allowedDomain: @js($allowedDomain),
+        emailPattern: @js($emailPattern ?? \App\Services\Identity\InstitutionalEmailValidator::studentClientPattern()),
         degreePrograms: @js($programsData),
         coursesByProgram: @js($coursesData),
         currentAcademicYear: @js($resolvedCurrentAcademicYear),
@@ -103,7 +104,15 @@
                     <x-ui.field-error name="username" />
                 </x-ui.label>
                 <x-ui.label :title="'Email universitaria (@' . $allowedDomain . ')'">
-                    <x-ui.input id="register_email" x-bind:required="step === 0" type="email" placeholder="m.rossi{{ '@' . $allowedDomain }}" x-model="p.email" />
+                    <x-ui.input
+                        id="register_email"
+                        x-bind:required="step === 0"
+                        type="email"
+                        :pattern="$emailPattern ?? \App\Services\Identity\InstitutionalEmailValidator::studentClientPattern()"
+                        :title="'Inserisci la tua email istituzionale @' . $allowedDomain"
+                        placeholder="m.rossi{{ '@' . $allowedDomain }}"
+                        x-model="p.email"
+                    />
                     <x-ui.field-error name="email" />
                 </x-ui.label>
                 <div>
@@ -234,15 +243,17 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('recappRegister', ({ allowedDomain, degreePrograms, coursesByProgram = {}, currentAcademicYear = null, initialStep = 0, initial }) => {
+    window.Alpine.data('recappRegister', ({ allowedDomain, emailPattern, degreePrograms, coursesByProgram = {}, currentAcademicYear = null, initialStep = 0, initial }) => {
         const now = new Date();
         const fallbackAcademicYear = now.getFullYear() - Number(now.getMonth() < 8);
         const currYear = Number(currentAcademicYear) || fallbackAcademicYear;
         const minEnrollmentYear = 2010;
         const yearCount = Math.max(1, currYear - minEnrollmentYear + 1);
+        const emailRegex = new RegExp(emailPattern, 'i');
 
         return {
             allowedDomain,
+            emailRegex,
             degreePrograms,
             coursesByProgram,
             currentAcademicYear: currYear,
@@ -380,7 +391,6 @@ document.addEventListener('alpine:init', () => {
 
                 if (this.step === 0) {
                     const email = this.p.email.trim().toLowerCase();
-                    const domain = email.split('@')[1] || '';
 
                     if (!this.p.first.trim() || !this.p.last.trim() || !this.p.username.trim() || this.password.length < 8 || this.password !== this.confirm) {
                         e.preventDefault();
@@ -388,7 +398,7 @@ document.addEventListener('alpine:init', () => {
                         return;
                     }
 
-                    if (domain !== this.allowedDomain) {
+                    if (!this.emailRegex.test(email)) {
                         e.preventDefault();
                         this.error = `È consentita esclusivamente la registrazione con email @${this.allowedDomain}.`;
                         return;
