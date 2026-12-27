@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use ZipArchive;
 
 final class SiloFileStorageService implements FileStorageContract
@@ -86,11 +87,15 @@ final class SiloFileStorageService implements FileStorageContract
         );
     }
 
-    public function temporaryUrl(string $storagePath, int $expirationMinutes = 15): string
+    public function temporaryUrl(string $storagePath, int $expirationMinutes = 15, ?string $downloadName = null): string
     {
         if ($expirationMinutes < 1) {
             throw new InvalidArgumentException('La durata di validità dell\'URL firmato deve essere almeno di 1 minuto.');
         }
+
+        $options = $downloadName === null
+            ? []
+            : ['ResponseContentDisposition' => $this->attachmentDisposition($downloadName, $storagePath)];
 
         $adapter = Storage::disk($this->disk);
         $diskConfig = config("filesystems.disks.{$this->disk}");
@@ -123,6 +128,7 @@ final class SiloFileStorageService implements FileStorageContract
             $command = $publicClient->getCommand('GetObject', [
                 'Bucket' => (string) ($diskConfig['bucket'] ?? ''),
                 'Key' => ltrim($storagePath, '/'),
+                ...$options,
             ]);
 
             return (string) $publicClient
@@ -130,7 +136,20 @@ final class SiloFileStorageService implements FileStorageContract
                 ->getUri();
         }
 
-        return $adapter->temporaryUrl($storagePath, now()->addMinutes($expirationMinutes));
+        return $adapter->temporaryUrl($storagePath, now()->addMinutes($expirationMinutes), $options);
+    }
+
+    private function attachmentDisposition(string $downloadName, string $storagePath): string
+    {
+        $name = str_replace(['/', '\\'], '_', $downloadName);
+
+        if (pathinfo($name, PATHINFO_EXTENSION) === '') {
+            $name .= '.'.pathinfo($storagePath, PATHINFO_EXTENSION);
+        }
+
+        $asciiFallback = preg_replace('/[^\x20-\x7E]|%/', '_', Str::ascii($name)) ?? '';
+
+        return HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, $asciiFallback);
     }
 
     public function delete(string $storagePath): void

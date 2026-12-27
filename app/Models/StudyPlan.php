@@ -114,6 +114,21 @@ class StudyPlan extends Model
     }
 
     /**
+     * Public plans plus the viewer's own private ones; admins can open every plan.
+     *
+     * @param  Builder<StudyPlan>  $query
+     */
+    #[Scope]
+    protected function openableBy(Builder $query, User $viewer): void
+    {
+        if (! $viewer->isAdmin()) {
+            $query->where(static function (Builder $openable) use ($viewer): void {
+                $openable->where('is_public', true)->orWhere('author_id', $viewer->id);
+            });
+        }
+    }
+
+    /**
      * @param  Builder<StudyPlan>  $query
      */
     #[Scope]

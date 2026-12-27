@@ -4,9 +4,9 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
+        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta." class="[&>div:last-child]:max-w-full">
             <x-slot:action>
-                <div class="inline-flex rounded-xl border border-line bg-white p-1">
+                <div class="flex flex-wrap rounded-xl border border-line bg-white p-1">
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'enrolled', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
                         @if ($scope === 'enrolled') aria-current="page" @endif
@@ -36,8 +36,8 @@
             <form method="GET" action="{{ route('materials.subjects') }}" class="grid gap-3 md:grid-cols-[1fr_260px_auto] md:items-end">
                 <input type="hidden" name="scope" value="{{ $scope }}">
 
-                <x-ui.label title="Cerca insegnamento, codice o docente">
-                    <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Es. Algoritmi, INF-101, Rossi..." />
+                <x-ui.label title="Cerca insegnamento o codice">
+                    <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Es. Analisi Matematica, 4000MATBA" />
                 </x-ui.label>
 
                 <x-ui.label title="Corso di Laurea">
@@ -120,9 +120,9 @@
 
                         <div class="mt-4 space-y-3 border-t border-line pt-3">
                             <div class="flex flex-wrap gap-3 text-xs font-semibold text-muted">
-                                <span>{{ $materialsCount }} materiali</span>
-                                <span>{{ $plansCount }} piani</span>
-                                <span>{{ $threadsCount }} discussioni</span>
+                                <span>{{ trans_choice(':count materiale|:count materiali', $materialsCount) }}</span>
+                                <span>{{ trans_choice(':count piano|:count piani', $plansCount) }}</span>
+                                <span>{{ trans_choice(':count discussione|:count discussioni', $threadsCount) }}</span>
                             </div>
 
                             <div class="flex flex-wrap gap-2">
@@ -139,7 +139,7 @@
                                                 Iscriviti
                                             </x-ui.button>
                                         </form>
-                                    @elseif ($isElective)
+                                    @elseif (in_array($course->id, $leavableCourseIds, true))
                                         <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
                                             @csrf
                                             @method('DELETE')
