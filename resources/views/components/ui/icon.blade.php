@@ -47,6 +47,9 @@
         @case('check')
             <path d="M20 6 9 17l-5-5" />
             @break
+        @case('chevron-down')
+            <path d="m6 9 6 6 6-6" />
+            @break
         @case('chevron-right')
             <path d="m9 18 6-6-6-6" />
             @break
