@@ -7,6 +7,7 @@ use App\Events\ThreadCreated;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Reply;
+use App\Models\Tag;
 use App\Models\Thread;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,10 +58,11 @@ test('unenrolled student receives 403 when creating, viewing, replying, or downl
 test('enrolled student creates thread and reply with valid PDF attachments and downloads presigned URLs', function (): void {
     Storage::fake('s3');
     Storage::disk('s3')->buildTemporaryUrlsUsing(
-        fn (string $path, DateTimeInterface $expiration): string => sprintf(
-            'https://silo.local/recapp/%s?expires=%d&X-Amz-Signature=sig',
+        fn (string $path, DateTimeInterface $expiration, array $options): string => sprintf(
+            'https://silo.local/recapp/%s?expires=%d&X-Amz-Signature=sig&saved-as=%s',
             ltrim($path, '/'),
             $expiration->getTimestamp(),
+            $options['ResponseContentDisposition'] ?? '',
         ),
     );
     Event::fake([ThreadCreated::class, ReplyCreated::class]);
@@ -97,7 +99,7 @@ test('enrolled student creates thread and reply with valid PDF attachments and d
     $this->actingAs($peer)
         ->getJson(route('community.threads.attachment', $thread))
         ->assertOk()
-        ->assertJsonStructure(['url']);
+        ->assertJsonPath('url', static fn (string $url): bool => str_contains($url, 'attachment; filename=esercizio.pdf'));
 
     $replyPdf = makeCommunityTempFile('schema.pdf', "%PDF-1.4\n%%EOF", 'application/pdf');
 
@@ -114,7 +116,7 @@ test('enrolled student creates thread and reply with valid PDF attachments and d
     $this->actingAs($author)
         ->getJson(route('community.replies.attachment', ['thread' => $thread, 'reply' => $reply]))
         ->assertOk()
-        ->assertJsonStructure(['url']);
+        ->assertJsonPath('url', static fn (string $url): bool => str_contains($url, 'attachment; filename=schema.pdf'));
 
     $this->actingAs($peer)
         ->get(route('community.show', $thread))
@@ -214,4 +216,42 @@ test('closed thread rejects new replies with 403', function (): void {
             'body' => 'Provo a rispondere a thread chiuso.',
         ])
         ->assertForbidden();
+});
+
+test('C, C++ and C# stay three different tags, also next to a tag saved before the fix', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    // Saved by the old code: "C#" got the slug of "C".
+    $legacy = Tag::query()->create(['slug' => 'c', 'name' => 'C#']);
+
+    foreach (['C, C++, C#', 'c, c++, c#'] as $tags) {
+        $this->actingAs($student)->postJson(route('community.store'), [
+            'course_id' => $course->id,
+            'title' => 'Dubbio sui puntatori',
+            'body' => 'Qualcuno mi spiega la differenza?',
+            'tags' => $tags,
+        ])->assertCreated();
+    }
+
+    expect(Tag::query()->orderBy('name')->pluck('name')->all())->toBe(['C', 'C#', 'C++'])
+        ->and($legacy->refresh()->slug)->toBe('c')
+        ->and(Thread::query()->latest('id')->firstOrFail()->tags()->count())->toBe(3);
+});
+
+test('a thread view counts once per person per session and never for its author', function (): void {
+    $course = Course::factory()->create();
+    $author = User::factory()->create();
+    $reader = User::factory()->create();
+    $other = User::factory()->create();
+    foreach ([$author, $reader, $other] as $user) {
+        CourseEnrollment::factory()->create(['user_id' => $user->id, 'course_id' => $course->id]);
+    }
+    $thread = Thread::factory()->create(['course_id' => $course->id, 'author_id' => $author->id]);
+
+    foreach ([$author, $reader, $reader, $other, $author, $reader] as $user) {
+        $this->actingAs($user)->get(route('community.show', $thread))->assertOk();
+    }
+
+    expect($thread->refresh()->views_count)->toBe(2);
 });

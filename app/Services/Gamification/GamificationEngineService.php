@@ -16,6 +16,9 @@ use App\Events\UserLoggedIn;
 use App\Models\Badge;
 use App\Models\BadgeRule;
 use App\Models\GamificationTransaction;
+use App\Models\Material;
+use App\Models\Reply;
+use App\Models\StudyPlanItem;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Models\UserEventCounter;
@@ -23,6 +26,7 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 final class GamificationEngineService
@@ -74,10 +78,17 @@ final class GamificationEngineService
 
     public function handleMaterialUploaded(MaterialUploaded $event): GamificationResult
     {
+        $hash = Material::query()->with('storedFile')->find($event->materialId)?->storedFile?->sha256_hash;
+        $materialKey = 'material:'.$event->materialId;
+
         return $this->processEvent(
             userId: $event->uploaderId,
             eventType: GamificationEventType::MaterialUploaded,
-            deduplicationKey: 'material:'.$event->materialId,
+            deduplicationKey: $hash === null ? $materialKey : 'sha256:'.$hash,
+            // Awards written before the content hash was the key are stored per material.
+            equivalentKeys: $hash === null ? [] : $this->prefixedIds('material:', Material::query()
+                ->where('author_id', $event->uploaderId)
+                ->whereHas('storedFile', static fn (Builder $file): Builder => $file->where('sha256_hash', $hash))),
             occurredAt: $event->occurredAt,
             metadata: [
                 'material_id' => $event->materialId,
@@ -128,22 +139,31 @@ final class GamificationEngineService
         return $this->processEvent(
             userId: $event->replyAuthorId,
             eventType: GamificationEventType::ReplyMarkedCorrect,
-            deduplicationKey: 'reply:'.$event->replyId,
+            deduplicationKey: 'thread:'.$event->threadId,
             occurredAt: $event->occurredAt,
             metadata: [
                 'reply_id' => $event->replyId,
                 'thread_id' => $event->threadId,
                 'thread_author_id' => $event->threadAuthorId,
             ],
+            // Awards written before the thread was the key are stored per reply.
+            equivalentKeys: $this->prefixedIds('reply:', Reply::query()
+                ->where('thread_id', $event->threadId)
+                ->where('author_id', $event->replyAuthorId)),
         );
     }
 
     public function handleStudyFileCompleted(StudyFileCompleted $event): GamificationResult
     {
+        $materialId = StudyPlanItem::query()->whereKey($event->studyPlanItemId)->value('material_id');
+
         return $this->processEvent(
             userId: $event->userId,
             eventType: GamificationEventType::FileCompleted,
-            deduplicationKey: 'study_plan_item:'.$event->studyPlanItemId,
+            deduplicationKey: $materialId === null ? 'study_plan_item:'.$event->studyPlanItemId : 'material:'.$materialId,
+            // Awards written before the material was the key are stored per plan item.
+            equivalentKeys: $materialId === null ? [] : $this->prefixedIds('study_plan_item:', StudyPlanItem::query()
+                ->where('material_id', $materialId)),
             occurredAt: $event->occurredAt,
             metadata: [
                 'study_plan_id' => $event->studyPlanId,
@@ -181,6 +201,7 @@ final class GamificationEngineService
      * badge rules, and total_points inside a single DB transaction (RNF-5.4).
      *
      * @param  array<string, mixed>  $metadata
+     * @param  list<string>  $equivalentKeys  other keys that mean this has already been paid
      */
     private function processEvent(
         int $userId,
@@ -189,6 +210,7 @@ final class GamificationEngineService
         DateTimeImmutable $occurredAt,
         array $metadata = [],
         ?int $studyPlanId = null,
+        array $equivalentKeys = [],
     ): GamificationResult {
         $romeTime = CarbonImmutable::instance($occurredAt)->setTimezone(self::ROME_TIMEZONE);
         $awardedOn = $romeTime->toDateString();
@@ -202,6 +224,7 @@ final class GamificationEngineService
             $awardedOn,
             $metadata,
             $studyPlanId,
+            $equivalentKeys,
         ): GamificationResult {
             $user = User::query()
                 ->whereKey($userId)
@@ -219,7 +242,7 @@ final class GamificationEngineService
             $alreadyProcessed = GamificationTransaction::query()
                 ->where('user_id', $user->id)
                 ->where('event_type', $eventType->value)
-                ->where('deduplication_key', $deduplicationKey)
+                ->whereIn('deduplication_key', [$deduplicationKey, ...$equivalentKeys])
                 ->exists();
 
             if ($alreadyProcessed) {
@@ -403,6 +426,15 @@ final class GamificationEngineService
                 completedMissions: $missionOutcome['completed_missions'],
             );
         });
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     * @return list<string>
+     */
+    private function prefixedIds(string $prefix, Builder $query): array
+    {
+        return array_values($query->pluck('id')->map(static fn (mixed $id): string => $prefix.(int) $id)->all());
     }
 
     /**

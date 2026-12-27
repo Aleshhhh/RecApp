@@ -18,6 +18,7 @@ use App\Models\StudyPlanProgress;
 use App\Models\Thread;
 use App\Models\User;
 use App\Models\UserBadge;
+use App\Services\Gamification\GamificationEngineService;
 use App\Services\Gamification\LeaderboardService;
 use Database\Seeders\BadgeSeeder;
 use Database\Seeders\SystemParameterSeeder;
@@ -242,13 +243,13 @@ test('study plan leaderboard prefers cloned copy when a student has tied 0% prog
         'study_plan_id' => $originalPlan->id,
         'user_id' => $cloner->id,
         'completion_percentage' => 0.0,
-        'average_quiz_score' => null,
+        'average_quiz_score' => 40.0, // attempted a quiz: still a participant
     ]);
     StudyPlanProgress::factory()->create([
         'study_plan_id' => $clonedPlan->id,
         'user_id' => $cloner->id,
         'completion_percentage' => 0.0,
-        'average_quiz_score' => null,
+        'average_quiz_score' => 40.0, // attempted a quiz: still a participant
     ]);
 
     $this->actingAs($owner)
@@ -257,4 +258,41 @@ test('study plan leaderboard prefers cloned copy when a student has tied 0% prog
         ->assertJsonPath('participants_count', 2)
         ->assertJsonPath('rows.1.user_id', $cloner->id)
         ->assertJsonPath('rows.1.is_cloned_copy', true);
+});
+
+test('study plan leaderboard lists only who completed a step or attempted a quiz', function (): void {
+    $plan = StudyPlan::factory()->create();
+    $active = User::factory()->create();
+    $quizOnly = User::factory()->create();
+    $visitor = User::factory()->create();
+    foreach ([[$active, 50.0, null], [$quizOnly, 0.0, 30.0], [$visitor, 0.0, null]] as [$user, $completion, $score]) {
+        StudyPlanProgress::factory()->create([
+            'study_plan_id' => $plan->id,
+            'user_id' => $user->id,
+            'completion_percentage' => $completion,
+            'average_quiz_score' => $score,
+        ]);
+    }
+
+    $board = app(LeaderboardService::class)->studyPlanLeaderboard($plan);
+
+    expect($board['participants_count'])->toBe(2)
+        ->and(array_column($board['rows'], 'user_id'))->toBe([$active->id, $quizOnly->id])
+        ->and(array_column($board['rows'], 'rank'))->toBe([1, 2]);
+});
+
+test('badges page shows the goal for badges still to unlock and the story for earned ones', function (): void {
+    $student = User::factory()->create(['longest_streak' => 1]);
+    app(GamificationEngineService::class)->handleUserLoggedIn(new UserLoggedIn($student->id, now()->toDateTimeImmutable()));
+
+    $this->actingAs($student->refresh())->get(route('gamification.badges'))
+        ->assertOk()
+        ->assertSee('Catalogo badge')
+        ->assertSee('Hai effettuato il tuo primo accesso su RecApp.')
+        ->assertSee('Mantieni una streak di 100 giorni consecutivi di accesso')
+        ->assertDontSee('Hai mantenuto una streak di 100 giorni')
+        ->assertSee('Condividi il tuo primo materiale didattico')
+        ->assertSee('Da sbloccare')
+        ->assertSee('Record personale: 1 giorno')
+        ->assertDontSee('1 giorni');
 });

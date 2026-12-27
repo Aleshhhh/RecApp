@@ -32,8 +32,8 @@
 
             <x-ui.panel class="p-4">
                 <p class="text-xs font-bold uppercase tracking-wide text-muted">Streak accessi</p>
-                <p class="mt-1 font-display text-3xl font-extrabold text-ink tabular-nums">{{ $user->current_streak }}g</p>
-                <p class="mt-1 text-xs text-muted tabular-nums">Record personale: {{ $user->longest_streak }} giorni</p>
+                <p class="mt-1 font-display text-3xl font-extrabold text-ink tabular-nums">{{ $user->activeStreak() }}g</p>
+                <p class="mt-1 text-xs text-muted tabular-nums">Record personale: {{ $user->longest_streak }} {{ $user->longest_streak === 1 ? 'giorno' : 'giorni' }}</p>
             </x-ui.panel>
 
             <x-ui.panel class="p-4">
@@ -55,7 +55,7 @@
                     <div>
                         <h2 class="font-display text-xl font-extrabold text-ink">Missioni giornaliere di oggi</h2>
                         <p class="text-xs text-muted tabular-nums">
-                            Completa tutte e {{ $dailyMissions['total_count'] }} le missioni per ricevere un bonus extra di +{{ $dailyMissions['all_completed_bonus'] }} pt.
+                            {{ $dailyMissions['total_count'] === 1 ? 'Completa la missione' : 'Completa tutte e '.$dailyMissions['total_count'].' le missioni' }} per ricevere un bonus extra di +{{ $dailyMissions['all_completed_bonus'] }} pt.
                         </p>
                     </div>
                     @if ($dailyMissions['all_completed'])
@@ -103,50 +103,53 @@
         @endif
 
         {{-- Griglia catalogo badge --}}
-        <section aria-label="Catalogo badge" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @forelse ($showcase['badges'] as $badge)
-                <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $badge['earned'] ? 'border-[#9ad8c6] bg-white' : 'border-line bg-surface/60' }}">
-                    <div>
-                        <div class="flex items-start justify-between gap-3">
-                            <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-[#dff6ef] text-[#146b56]' : 'border border-line bg-white text-muted' }}">
-                                <x-ui.icon :name="$badge['icon_key']" :size="20" />
-                            </span>
+        <section aria-label="Catalogo badge">
+            <x-ui.section-title title="Catalogo badge" />
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @forelse ($showcase['badges'] as $badge)
+                    <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $badge['earned'] ? 'border-[#9ad8c6] bg-white' : 'border-line bg-surface/60' }}">
+                        <div>
+                            <div class="flex items-start justify-between gap-3">
+                                <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-[#dff6ef] text-[#146b56]' : 'border border-line bg-white text-muted' }}">
+                                    <x-ui.icon :name="$badge['icon_key']" :size="20" />
+                                </span>
 
-                            @if ($badge['earned'])
-                                <span class="inline-flex items-center rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56] tabular-nums">
-                                    Sbloccato · +{{ $badge['points_awarded'] }} pt
+                                @if ($badge['earned'])
+                                    <span class="inline-flex items-center rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-extrabold text-[#146b56] tabular-nums">
+                                        Sbloccato · +{{ $badge['points_awarded'] }} pt
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-bold text-muted tabular-nums">
+                                        Da sbloccare · +{{ $badge['points'] }} pt
+                                    </span>
+                                @endif
+                            </div>
+
+                            <h3 class="mt-3 font-display text-lg leading-snug font-extrabold text-ink">{{ $badge['name'] }}</h3>
+                            <p class="mt-1 text-sm leading-relaxed text-muted text-pretty">{{ $badge['description'] }}</p>
+                        </div>
+
+                        <div class="mt-4 space-y-1.5">
+                            <div class="flex items-center justify-between text-xs font-bold tabular-nums">
+                                <span class="{{ $badge['earned'] ? 'text-[#146b56]' : 'text-muted' }}">
+                                    {{ $badge['progress_current'] }} / {{ $badge['progress_target'] }}
                                 </span>
-                            @else
-                                <span class="inline-flex items-center rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-bold text-muted tabular-nums">
-                                    +{{ $badge['points'] }} pt
+                                <span class="{{ $badge['earned'] ? 'text-[#146b56]' : 'text-brand' }}">
+                                    {{ $badge['progress_percent'] }}%
                                 </span>
+                            </div>
+                            <x-ui.progress-bar :value="$badge['progress_percent']" :label="'Avanzamento badge ' . $badge['name']" />
+                            @if ($badge['earned'] && $badge['awarded_at'] !== null)
+                                <p class="pt-1 text-xs text-muted tabular-nums">
+                                    Ottenuto il {{ $badge['awarded_at']->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
+                                </p>
                             @endif
                         </div>
-
-                        <h2 class="mt-3 font-display text-lg leading-snug font-extrabold text-ink">{{ $badge['name'] }}</h2>
-                        <p class="mt-1 text-sm leading-relaxed text-muted text-pretty">{{ $badge['description'] }}</p>
-                    </div>
-
-                    <div class="mt-4 space-y-1.5">
-                        <div class="flex items-center justify-between text-xs font-bold tabular-nums">
-                            <span class="{{ $badge['earned'] ? 'text-[#146b56]' : 'text-muted' }}">
-                                {{ $badge['progress_current'] }} / {{ $badge['progress_target'] }}
-                            </span>
-                            <span class="{{ $badge['earned'] ? 'text-[#146b56]' : 'text-brand' }}">
-                                {{ $badge['progress_percent'] }}%
-                            </span>
-                        </div>
-                        <x-ui.progress-bar :value="$badge['progress_percent']" :label="'Avanzamento badge ' . $badge['name']" />
-                        @if ($badge['earned'] && $badge['awarded_at'] !== null)
-                            <p class="pt-1 text-xs text-muted tabular-nums">
-                                Ottenuto il {{ $badge['awarded_at']->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
-                            </p>
-                        @endif
-                    </div>
-                </article>
-            @empty
-                <x-ui.empty title="Nessun badge disponibile" description="Il catalogo badge non è ancora stato configurato." />
-            @endforelse
+                    </article>
+                @empty
+                    <x-ui.empty title="Nessun badge disponibile" description="Il catalogo badge non è ancora stato configurato." />
+                @endforelse
+            </div>
         </section>
     </div>
 @endsection

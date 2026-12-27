@@ -106,7 +106,7 @@ test('admin can close a thread but cannot mark a solution on a peer thread', fun
         ->assertOk()
         ->assertJsonPath('status', ThreadStatus::Closed->value);
 
-    // Closed thread rejects replies, re-closing, and marking solutions
+    // Closed thread rejects replies, and re-closing, but the author can still choose a solution
     $this->actingAs($author)
         ->postJson(route('community.reply', $thread), ['body' => 'Nuova risposta negata'])
         ->assertForbidden();
@@ -118,7 +118,7 @@ test('admin can close a thread but cannot mark a solution on a peer thread', fun
 
     $this->actingAs($author)
         ->patchJson(route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $reply]))
-        ->assertForbidden();
+        ->assertOk(); // no solution yet: the author may still choose one
 });
 
 test('marking solution with close_thread true atomically pins reply and closes thread', function (): void {
@@ -144,6 +144,44 @@ test('marking solution with close_thread true atomically pins reply and closes t
 
     expect($thread->refresh()->isClosed())->toBeTrue()
         ->and($reply->refresh()->isCorrect())->toBeTrue();
+
+    Event::assertDispatchedTimes(ReplyMarkedCorrect::class, 1);
+});
+
+test('a closed thread without a solution accepts one from its author, which is then final', function (): void {
+    Event::fake([ReplyMarkedCorrect::class]);
+
+    $course = Course::factory()->create();
+    $author = User::factory()->create();
+    $peer = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $author->id, 'course_id' => $course->id]);
+    $thread = Thread::factory()->create([
+        'course_id' => $course->id,
+        'author_id' => $author->id,
+        'status' => ThreadStatus::Closed,
+        'closed_at' => now()->subDay(),
+    ]);
+    $first = Reply::factory()->create(['thread_id' => $thread->id, 'author_id' => $peer->id]);
+    $second = Reply::factory()->create(['thread_id' => $thread->id, 'author_id' => $peer->id]);
+    $closedAt = $thread->refresh()->closed_at;
+
+    $this->actingAs($author)->get(route('community.show', $thread))
+        ->assertOk()
+        ->assertSee('Segna come soluzione')
+        ->assertDontSee('Segna soluzione e chiudi');
+
+    $this->actingAs($author)
+        ->patchJson(route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $first]), ['close_thread' => true])
+        ->assertOk()
+        ->assertJsonPath('newly_marked', true);
+
+    expect($thread->refresh()->closed_at?->toIso8601String())->toBe($closedAt?->toIso8601String());
+
+    $this->actingAs($author)
+        ->patchJson(route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $second]))
+        ->assertForbidden();
+    $this->actingAs($author)->get(route('community.show', $thread))
+        ->assertDontSee('Segna come soluzione');
 
     Event::assertDispatchedTimes(ReplyMarkedCorrect::class, 1);
 });

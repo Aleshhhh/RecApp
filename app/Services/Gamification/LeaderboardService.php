@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Gamification;
 
 use App\Contracts\EnrollmentCheckerContract;
+use App\Enums\GamificationEventType;
 use App\Models\Badge;
+use App\Models\BadgeRule;
 use App\Models\Course;
 use App\Models\StudyPlan;
 use App\Models\User;
@@ -13,6 +15,7 @@ use App\Models\UserBadge;
 use App\Models\UserEventCounter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -138,6 +141,9 @@ final class LeaderboardService
                     ->get()
                     ->groupBy('user_id');
 
+                // The view has no last access date, so the streak comes from the model.
+                $users = User::query()->whereIn('id', $userIds)->get()->keyBy('id');
+
                 $result = [];
 
                 foreach ($viewRows as $row) {
@@ -164,7 +170,7 @@ final class LeaderboardService
                         'name' => (string) $row->name,
                         'username' => (string) $row->username,
                         'total_points' => (int) $row->total_points,
-                        'current_streak' => (int) $row->current_streak,
+                        'current_streak' => $users->get($userId)?->activeStreak() ?? 0,
                         'badges_count' => (int) $row->badges_count,
                         'badges' => $badges,
                         'completed_files' => (int) $row->completed_files,
@@ -217,6 +223,11 @@ final class LeaderboardService
                 /** @var \Illuminate\Support\Collection<int, stdClass> $viewRows */
                 $viewRows = DB::table('v_study_plan_family_leaderboard')
                     ->where('root_plan_id', $rootPlanId)
+                    // Opening a plan is not taking part (GDD §5): a completed step or a quiz attempt is.
+                    // Everyone left out sorts last in the view, so the ranks stay contiguous.
+                    ->where(static fn (Builder $taken): Builder => $taken
+                        ->where('completion_percentage', '>', 0)
+                        ->orWhereNotNull('average_quiz_score'))
                     ->orderBy('rank')
                     ->get();
 
@@ -322,7 +333,7 @@ final class LeaderboardService
 
             foreach ($badge->rules as $rule) {
                 $rawCurrent = $rule->isStreakRule()
-                    ? $user->current_streak
+                    ? $user->activeStreak()
                     : ($counters[$rule->event_type->value] ?? 0);
 
                 $targetSum += $rule->threshold;
@@ -337,7 +348,9 @@ final class LeaderboardService
                 'id' => $badge->id,
                 'slug' => $badge->slug,
                 'name' => $badge->name,
-                'description' => $badge->description,
+                'description' => $earned || $badge->rules->isEmpty()
+                    ? $badge->description
+                    : $badge->rules->map($this->goal(...))->implode(' e '),
                 'icon_key' => $badge->icon_key,
                 'points' => $badge->points,
                 'earned' => $earned,
@@ -361,6 +374,32 @@ final class LeaderboardService
             'unnotified_badges' => $unnotifiedBadges,
             'badges' => $badges,
         ];
+    }
+
+    /**
+     * What is still to do: seeded descriptions tell what was done, so they only fit earned badges.
+     */
+    private function goal(BadgeRule $rule): string
+    {
+        $n = $rule->threshold;
+
+        if ($rule->isStreakRule()) {
+            return $n === 1
+                ? 'Accedi per 1 giorno'
+                : "Mantieni una streak di {$n} giorni consecutivi di accesso";
+        }
+
+        [$one, $many] = match ($rule->event_type) {
+            GamificationEventType::Login => ['Effettua il tuo primo accesso', "Accedi in {$n} giorni diversi"],
+            GamificationEventType::MaterialUploaded => ['Condividi il tuo primo materiale didattico', "Carica {$n} materiali didattici"],
+            GamificationEventType::ThreadPublished => ['Pubblica la tua prima discussione', "Pubblica {$n} discussioni"],
+            GamificationEventType::ReplyPublished => ['Rispondi a una discussione di un collega', "Pubblica {$n} risposte nelle discussioni dei colleghi"],
+            GamificationEventType::ReplyMarkedCorrect => ['Fai scegliere una tua risposta come soluzione', "Fai scegliere {$n} tue risposte come soluzione"],
+            GamificationEventType::FileCompleted => ['Completa un file in un piano di studio', "Completa {$n} file nei piani di studio"],
+            GamificationEventType::QuizCompleted => ['Supera un quiz in un piano di studio', "Supera {$n} quiz nei piani di studio"],
+        };
+
+        return $n === 1 ? $one : $many;
     }
 
     /**

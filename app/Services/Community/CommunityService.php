@@ -319,11 +319,14 @@ final class CommunityService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedThread->isClosed()) {
+            if (! $lockedThread->acceptsSolution()) {
                 throw ValidationException::withMessages([
                     'thread' => 'Non puoi modificare la soluzione di una discussione chiusa.',
                 ]);
             }
+
+            // An already closed thread keeps its closing date.
+            $closeThread = $closeThread && $lockedThread->isOpen();
 
             $lockedReply = Reply::query()
                 ->whereKey($reply->id)
@@ -386,9 +389,15 @@ final class CommunityService
         return $result;
     }
 
-    public function recordViewAndLoad(Thread $thread): Thread
+    public function recordViewAndLoad(Thread $thread, User $viewer): Thread
     {
-        $thread->increment('views_count');
+        $seenKey = "community.viewed_threads.{$viewer->id}.{$thread->id}";
+
+        if ($thread->author_id !== $viewer->id && ! session()->has($seenKey)) {
+            $thread->increment('views_count');
+            session()->put($seenKey, true);
+        }
+
         $thread->refresh();
         $thread->load([
             'course.archive',
@@ -404,7 +413,7 @@ final class CommunityService
 
     public function attachmentUrl(StoredFile $storedFile, int $expirationMinutes = 15): string
     {
-        return $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes);
+        return $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes, $storedFile->original_name);
     }
 
     /**
@@ -508,14 +517,33 @@ final class CommunityService
 
         $tagIds = [];
         foreach ($tagNames as $name) {
-            $slug = Str::slug($name);
-            $tag = Tag::query()->firstOrCreate(
-                ['slug' => $slug !== '' ? $slug : mb_strtolower($name)],
-                ['name' => $name],
-            );
-            $tagIds[] = $tag->id;
+            $tagIds[] = $this->resolveTag($name)->id;
         }
 
         $thread->tags()->sync($tagIds);
+    }
+
+    private function resolveTag(string $name): Tag
+    {
+        $slug = $this->tagSlug($name);
+        $tag = Tag::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first()
+            ?? Tag::query()->firstWhere('slug', $slug);
+
+        if ($tag !== null && $this->tagSlug($tag->name) === $slug) {
+            return $tag;
+        }
+
+        // A tag saved before '+' and '#' counted keeps its slug, even if another name now maps to it.
+        return Tag::query()->firstOrCreate(
+            ['slug' => $tag === null ? $slug : $slug.'-tag'],
+            ['name' => $name],
+        );
+    }
+
+    private function tagSlug(string $name): string
+    {
+        $slug = Str::slug($name, dictionary: ['+' => 'plus', '#' => 'sharp', '@' => 'at']);
+
+        return $slug !== '' ? $slug : mb_strtolower($name);
     }
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\RecordDailyAccess;
 use App\Http\Middleware\SanitizeHtmlInput;
 use App\Http\Middleware\VerifyHoneypot;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             SanitizeHtmlInput::class,
+            RecordDailyAccess::class,
         ]);
 
         $middleware->alias([

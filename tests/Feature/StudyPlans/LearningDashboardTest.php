@@ -51,6 +51,7 @@ test('dashboard renders real learning indicators, spaced retrieval due reviews, 
         'total_points' => 320,
         'current_streak' => 5,
         'longest_streak' => 9,
+        'last_login_date' => now('Europe/Rome')->toDateString(),
     ]);
     StudentProfile::factory()->create([
         'user_id' => $student->id,
