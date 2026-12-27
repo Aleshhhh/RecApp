@@ -183,3 +183,40 @@ test('course materials tab filters and renders real materials with download acti
         ->assertSee($notes->title)
         ->assertDontSee($maps->title);
 });
+
+test('delete button exposes the destroy URL and title through data attributes', function (): void {
+    $course = Course::factory()->create();
+    $author = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $author->id, 'course_id' => $course->id]);
+    $material = Material::factory()->create([
+        'course_id' => $course->id,
+        'author_id' => $author->id,
+        'title' => 'Appunti "di" Rossi\'s <b>',
+    ]);
+
+    $this->actingAs($author)
+        ->get(route('materials.index'))
+        ->assertOk()
+        ->assertDontSee('@js(', false)
+        ->assertSee('data-url="'.route('materials.destroy', $material).'"', false)
+        ->assertSee('data-title="'.e($material->title).'"', false);
+});
+
+test('material download asks the storage for an attachment named like the original file', function (): void {
+    Storage::fake('s3');
+    Storage::disk('s3')->buildTemporaryUrlsUsing(
+        fn (string $path, DateTimeInterface $expiration, array $options): string => 'https://silo.local/f?'.http_build_query($options),
+    );
+
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    $material = Material::factory()->create(['course_id' => $course->id]);
+    $material->storedFile->update(['original_name' => 'Perché "no".pdf']);
+
+    $url = $this->actingAs($student)->getJson(route('materials.download', $material))->assertOk()->json('url');
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    expect($query['ResponseContentDisposition'])
+        ->toBe('attachment; filename="Perche \\"no\\".pdf"; filename*=utf-8\'\'Perch%C3%A9%20%22no%22.pdf');
+});

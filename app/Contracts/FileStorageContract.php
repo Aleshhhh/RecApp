@@ -11,7 +11,10 @@ interface FileStorageContract
 {
     public function store(UploadedFile $file, int $uploaderId, string $directory = 'materials'): StoredFileData;
 
-    public function temporaryUrl(string $storagePath, int $expirationMinutes = 15): string;
+    /**
+     * With a download name the link saves the file under that name instead of opening it inline.
+     */
+    public function temporaryUrl(string $storagePath, int $expirationMinutes = 15, ?string $downloadName = null): string;
 
     public function delete(string $storagePath): void;
 

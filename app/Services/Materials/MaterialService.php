@@ -272,7 +272,7 @@ final class MaterialService
         $material->increment('download_count');
 
         return [
-            'url' => $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes),
+            'url' => $this->fileStorage->temporaryUrl($storedFile->storage_path, $expirationMinutes, $storedFile->original_name),
             'original_name' => $storedFile->original_name,
             'download_count' => $material->download_count,
         ];

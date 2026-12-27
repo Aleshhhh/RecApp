@@ -163,5 +163,12 @@ test('signs temporaryUrl against public_endpoint when configured on S3 disk', fu
 
     expect($url)
         ->toStartWith('http://localhost:9000/recapp-files/materials/sample.pdf?')
-        ->toContain('X-Amz-Signature=');
+        ->toContain('X-Amz-Signature=')
+        ->not->toContain('response-content-disposition');
+
+    $download = $service->temporaryUrl('materials/sample.pdf', 15, 'Relazione finale');
+    parse_str((string) parse_url($download, PHP_URL_QUERY), $query);
+
+    expect($query['response-content-disposition'])
+        ->toBe('attachment; filename="Relazione finale.pdf"');
 });

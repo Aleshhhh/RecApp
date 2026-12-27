@@ -238,7 +238,7 @@
                     $reviewsAvg = $material->getAttribute('reviews_avg_rating');
                 @endphp
                 <article class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-white p-5 transition hover:border-brand/50">
-                    <div class="min-w-0 flex-1">
+                    <div class="min-w-0 flex-[1_1_16rem]">
                         <div class="mb-2 flex flex-wrap items-center gap-2">
                             <x-ui.pill>{{ $material->course->code ?? 'Corso' }} · {{ $material->course->name ?? 'Insegnamento' }}</x-ui.pill>
                             <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
@@ -264,7 +264,7 @@
                         </p>
                     </div>
 
-                    <div class="flex shrink-0 flex-wrap gap-2">
+                    <div class="flex flex-wrap gap-2">
                         <x-ui.button variant="primary" :href="route('materials.download', $material)">
                             <x-ui.icon name="download" :size="15" />
                             Scarica
@@ -279,7 +279,9 @@
                             <x-ui.button
                                 type="button"
                                 variant="secondary"
-                                x-on:click="askDelete(@js(route('materials.destroy', $material)), @js($material->title))"
+                                data-url="{{ route('materials.destroy', $material) }}"
+                                data-title="{{ $material->title }}"
+                                x-on:click="askDelete($el.dataset.url, $el.dataset.title)"
                             >
                                 <x-ui.icon name="trash-2" :size="15" />
                                 Elimina
