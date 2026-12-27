@@ -38,7 +38,6 @@ final class ProfileController extends Controller
                 : null);
 
         $enrolledCourseCount = CourseEnrollment::query()->where('user_id', $user->id)->count();
-        $lastName = explode(' ', trim($user->name), 2)[1] ?? '';
         $badgeShowcase = $this->leaderboardService->studentBadgeShowcase($user, markNotified: true);
 
         return view('identity.profile', [
@@ -49,8 +48,6 @@ final class ProfileController extends Controller
             'durationYears' => $durationYears,
             'currentAcademicYear' => $currentAcademicYear,
             'enrolledCourseCount' => $enrolledCourseCount,
-            'firstName' => $user->firstName(),
-            'lastName' => $lastName,
             'badgeShowcase' => $badgeShowcase,
         ]);
     }
@@ -60,8 +57,7 @@ final class ProfileController extends Controller
         $user = $this->authenticatedUser($request);
 
         /** @var array{
-         *     first: string,
-         *     last: string,
+         *     name: string,
          *     username: string,
          *     enrollment_year?: int|string|null,
          *     year_of_study?: int|string|null,

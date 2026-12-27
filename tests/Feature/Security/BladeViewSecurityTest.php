@@ -197,3 +197,24 @@ test('SanitizeHtmlInput strips XSS payloads while preserving passwords and admin
     expect($capturedAdmin->request->get('value'))->toBe('{"5":25,"10":50}');
     expect($capturedAdmin->request->get('description'))->toBe('Parametro');
 });
+
+test('SanitizeHtmlInput keeps formulas, code and titles that only look like markup', function (string $text): void {
+    $captured = null;
+    (new SanitizeHtmlInput)->handle(
+        Request::create('/threads/create', 'POST', ['body' => $text]),
+        static function (Request $request) use (&$captured): Response {
+            $captured = $request->request->get('body');
+
+            return new Response('ok');
+        },
+    );
+
+    expect($captured)->toBe($text);
+})->with([
+    'c include' => ["#include <stdio.h>\n#include <math.h>"],
+    'comparison without spaces' => ['a<b'],
+    'two comparisons' => ['Se a<b e b>c allora a>c'],
+    'generics' => ['if (x<3 && y>5) { List<String> l; Map<String, List<Object>> m; }'],
+    'question title' => ['JavaScript: cosa sono le closure?'],
+    'formula' => ['onda = A sin(wt)'],
+]);

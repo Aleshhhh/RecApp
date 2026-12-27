@@ -25,6 +25,17 @@ final class SanitizeHtmlInput
     ];
 
     /**
+     * Complete HTML tags only. Blade escapes every output, so this second layer must never eat
+     * text that merely looks like markup: "a<b", "#include <stdio.h>", "List<String>".
+     */
+    private const string HTML_TAG = '~</?(?:a|abbr|address|article|aside|audio|b|base|blockquote|body|br|button|canvas'
+        .'|caption|center|code|dd|details|dialog|div|dl|dt|em|embed|fieldset|figure|font|footer|form|frame|frameset'
+        .'|h[1-6]|head|header|hr|html|i|iframe|img|input|label|legend|li|link|main|mark|marquee|math|meta|nav|noscript'
+        .'|object|ol|option|p|param|picture|pre|q|s|script|section|select|small|source|span|strike|strong|style|sub'
+        .'|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|title|tr|u|ul|video)'
+        .'(?:[\s/]+[a-z][\w:-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'<>]+))*[\s/]*>~';
+
+    /**
      * Handle an incoming request by sanitizing string inputs against XSS payloads.
      *
      * @param  Closure(Request): Response  $next
@@ -99,11 +110,11 @@ final class SanitizeHtmlInput
         // Remove full <script> and <style> blocks including their contents.
         $clean = preg_replace('#<\s*(script|style)\b[^>]*>.*?<\s*/\s*\1\s*>#is', '', $clean) ?? '';
 
-        // Strip any remaining HTML/PHP tags.
-        $clean = strip_tags($clean);
+        // Strip any remaining HTML tags.
+        $clean = preg_replace(self::HTML_TAG, '', $clean) ?? '';
 
-        // Strip dangerous URI schemes.
-        $clean = preg_replace('/\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*text\/html/i', '', $clean) ?? '';
+        // Strip dangerous URI schemes ("JavaScript: a title" is text, "javascript:alert(1)" is not).
+        $clean = preg_replace('/\b(?:javascript|vbscript)\s*:(?=\S)|\bdata\s*:\s*text\/html/i', '', $clean) ?? '';
 
         return $clean;
     }

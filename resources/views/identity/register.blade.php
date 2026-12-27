@@ -41,7 +41,7 @@
             last: @js(old('last', '')),
             username: @js(old('username', '')),
             email: @js(old('email', '')),
-            degree_program_id: @js((string) old('degree_program_id', (string) ($programsData[0]['id'] ?? ''))),
+            degree_program_id: @js((string) old('degree_program_id')),
             year_of_study: @js($initialStudyYear),
             previous_course_ids: @js($oldPreviousCourseIds),
             enrollment_year: @js((int) old('enrollment_year', $defaultEnrollmentYear)),
@@ -125,13 +125,16 @@
             <div x-show="step === 1" x-cloak class="grid gap-3">
                 <x-ui.label title="Corso di Laurea (Politecnico di Bari)">
                     <x-ui.select id="register_degree_program" x-model="p.degree_program_id" x-on:change="syncYearAndPreviousCourses()">
-                        @forelse ($degreePrograms as $program)
+                        @if ($degreePrograms->isEmpty())
+                            <option value="">Nessun Corso di Laurea disponibile</option>
+                        @else
+                            <option value="">Scegli il tuo corso di laurea</option>
+                        @endif
+                        @foreach ($degreePrograms as $program)
                             <option value="{{ $program->id }}">
                                 {{ $program->name }} ({{ $program->code }})
                             </option>
-                        @empty
-                            <option value="">Nessun Corso di Laurea disponibile</option>
-                        @endforelse
+                        @endforeach
                     </x-ui.select>
                     <x-ui.field-error name="degree_program_id" />
                 </x-ui.label>
@@ -269,7 +272,7 @@ document.addEventListener('alpine:init', () => {
                 last: initial.last || '',
                 username: initial.username || '',
                 email: initial.email || '',
-                degree_program_id: initial.degree_program_id || (degreePrograms[0] ? String(degreePrograms[0].id) : ''),
+                degree_program_id: initial.degree_program_id || '',
                 year_of_study: Number(initial.year_of_study) || 1,
                 previous_course_ids: Array.isArray(initial.previous_course_ids)
                     ? initial.previous_course_ids.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
@@ -330,6 +333,10 @@ document.addEventListener('alpine:init', () => {
                 this.syncYearAndPreviousCourses();
             },
             syncYearAndPreviousCourses() {
+                // Without a program the later steps cannot be reached through the step tabs either.
+                if (!this.p.degree_program_id) {
+                    this.furthest = Math.min(this.furthest, 1);
+                }
                 const maxYear = Math.max(1, Number(this.selectedProgram?.duration_years || 3));
                 if (Number(this.p.year_of_study) > maxYear || Number(this.p.year_of_study) < 1) {
                     this.p.year_of_study = 1;

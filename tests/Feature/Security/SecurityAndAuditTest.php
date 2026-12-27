@@ -95,8 +95,7 @@ test('honeypot middleware blocks automated submissions across all mutating Ident
 
     $this->actingAs($student)->patch(route('identity.profile.update'), [
         'website_url' => 'https://bot.example',
-        'first' => 'Bot',
-        'last' => 'User',
+        'name' => 'Bot User',
         'username' => 'bot.user',
     ])->assertUnprocessable();
 
@@ -108,13 +107,26 @@ test('honeypot middleware blocks automated submissions across all mutating Ident
     expect(User::query()->whereKey($student->id)->exists())->toBeTrue();
 });
 
-test('User serialization never exposes password or remember_token', function (): void {
+test('User serialization exposes only what other students may see', function (): void {
     $user = User::factory()->create();
-    $serialized = $user->toArray();
 
-    expect($serialized)
-        ->not->toHaveKey('password')
-        ->not->toHaveKey('remember_token');
+    expect(array_keys($user->fresh()->load('studentProfile')->toArray()))->toBe(['id', 'name', 'username']);
+});
+
+test('materials JSON does not leak the email or activity of their authors', function (): void {
+    $course = Course::factory()->create();
+    $author = User::factory()->create(['email' => 'autore@studenti.poliba.it']);
+    $reader = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $reader->id, 'course_id' => $course->id]);
+    Material::factory()->create(['course_id' => $course->id, 'author_id' => $author->id]);
+
+    $response = $this->actingAs($reader)->getJson(route('materials.index'))->assertOk();
+
+    expect($response->getContent())
+        ->toContain($author->username)
+        ->not->toContain('autore@studenti.poliba.it')
+        ->not->toContain('last_login_date')
+        ->not->toContain('total_points');
 });
 
 test('GDPR deletion cascades across Identity and Materials without breaking shared educational materials or leaking PII', function (): void {
@@ -260,8 +272,7 @@ test('full user and admin lifecycle populates the complete Admin audit log chain
 
     // 2. Update profile (logs identity.profile_updated)
     $this->actingAs($student)->patch(route('identity.profile.update'), [
-        'first' => 'Chiara',
-        'last' => 'Moretti',
+        'name' => 'Chiara Moretti',
         'username' => 'chiara.moretti',
     ])->assertRedirect(route('identity.profile'));
 
@@ -286,7 +297,7 @@ test('full user and admin lifecycle populates the complete Admin audit log chain
     // 6. Admin updates a SystemParameter (logs system_parameter.updated)
     $param = SystemParameter::query()->where('key', 'upload.max_file_size_mb')->firstOrFail();
     $this->actingAs($admin)
-        ->patch(route('admin.parameters.update', $param), ['value' => '120'])
+        ->patch(route('admin.parameters.update', $param), ['value' => '105'])
         ->assertRedirect(route('admin.dashboard'));
 
     $recordedEventTypes = SystemEventLog::query()->pluck('event_type')->unique()->all();

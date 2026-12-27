@@ -17,6 +17,7 @@ use App\Services\Admin\CourseArchiveService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 final class AdminController extends Controller
 {
@@ -35,11 +36,14 @@ final class AdminController extends Controller
         $eventType = is_string($rawEventType) ? $rawEventType : null;
         $level = is_string($rawLevel) ? $rawLevel : null;
         $search = is_string($rawSearch) ? $rawSearch : null;
+        $rawCourseSearch = $request->validated('course_q');
+        $courseSearch = is_string($rawCourseSearch) ? $rawCourseSearch : null;
 
         return view('admin.index', [
             'stats' => $this->dashboardService->stats(),
             'parameters' => $this->dashboardService->parameters(),
-            'courses' => $this->dashboardService->courses(),
+            'courses' => $this->dashboardService->courses($courseSearch),
+            'courseSearch' => $courseSearch ?? '',
             'eventLogs' => $this->dashboardService->eventLogs($eventType, $level, $search),
             'accessLogs' => $this->dashboardService->recentAccessLogs(),
             'eventTypes' => $this->dashboardService->distinctEventTypes(),
@@ -81,8 +85,7 @@ final class AdminController extends Controller
             ], 201);
         }
 
-        return redirect()
-            ->route('admin.dashboard')
+        return redirect($this->courseListUrl($request))
             ->with('success', sprintf('Insegnamento "%s" archiviato in sola lettura storica.', $course->name));
     }
 
@@ -99,8 +102,13 @@ final class AdminController extends Controller
             ]);
         }
 
-        return redirect()
-            ->route('admin.dashboard')
+        return redirect($this->courseListUrl($request))
             ->with('success', sprintf('Insegnamento "%s" ripristinato e nuovamente attivo.', $course->name));
+    }
+
+    /** Same page and search of the course list the admin acted from. */
+    private function courseListUrl(Request $request): string
+    {
+        return route('admin.dashboard', $request->only(['course_q', 'courses_page'])).'#insegnamenti';
     }
 }

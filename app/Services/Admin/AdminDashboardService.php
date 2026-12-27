@@ -47,15 +47,26 @@ final class AdminDashboardService
     }
 
     /**
-     * @return Collection<int, Course>
+     * @return LengthAwarePaginator<int, Course>
      */
-    public function courses(): Collection
+    public function courses(?string $search = null, int $perPage = 20): LengthAwarePaginator
     {
-        return Course::query()
+        $query = Course::query()
             ->with(['degreeProgram', 'archive.archivedBy'])
             ->withCount(['materials', 'studyPlans', 'threads', 'enrollments'])
-            ->orderBy('code')
-            ->get();
+            ->orderBy('code');
+
+        if ($search !== null && trim($search) !== '') {
+            $term = '%'.trim($search).'%';
+            $query->where(static function ($q) use ($term): void {
+                $q->where('name', 'ilike', $term)
+                    ->orWhere('code', 'ilike', $term);
+            });
+        }
+
+        return $query->paginate($perPage, ['*'], 'courses_page')
+            ->withQueryString()
+            ->fragment('insegnamenti');
     }
 
     /**

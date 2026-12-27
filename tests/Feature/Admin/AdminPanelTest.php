@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Contracts\SystemParameterContract;
 use App\Events\MaterialUploaded;
 use App\Events\UserLoggedIn;
+use App\Models\Course;
+use App\Models\DegreeProgram;
 use App\Models\SystemEventLog;
 use App\Models\SystemParameter;
 use App\Models\User;
@@ -73,7 +75,7 @@ test('admin can update SystemParameter with typed validation, cache refresh and 
     $jsonParam = SystemParameter::query()->where('key', 'gamification.streak_bonuses')->firstOrFail();
 
     $this->actingAs($admin)
-        ->patch(route('admin.parameters.update', $intParam), ['value' => '150'])
+        ->patch(route('admin.parameters.update', $intParam), ['value' => '105'])
         ->assertRedirect(route('admin.dashboard'))
         ->assertSessionHas('success');
 
@@ -87,7 +89,7 @@ test('admin can update SystemParameter with typed validation, cache refresh and 
 
     $service = app()->make(SystemParameterContract::class);
 
-    expect($service->getInt('upload.max_file_size_mb', 0))->toBe(150)
+    expect($service->getInt('upload.max_file_size_mb', 0))->toBe(105)
         ->and($service->getFloat('study_plans.quiz_pass_threshold_percent', 0.0))->toBe(80.5)
         ->and($service->get('gamification.streak_bonuses'))->toBe(['5' => 30, '10' => 60]);
 
@@ -140,4 +142,75 @@ test('Admin domain event listeners record UserLoggedIn and MaterialUploaded in s
         'material_id' => 99,
         'course_id' => 12,
     ]);
+});
+
+test('admin parameter update enforces the allowed range of each key', function (string $key, string $value, bool $valid): void {
+    $this->seed(SystemParameterSeeder::class);
+    $parameter = SystemParameter::query()->where('key', $key)->firstOrFail();
+
+    $response = $this->actingAs(User::factory()->admin()->create())
+        ->patch(route('admin.parameters.update', $parameter), ['value' => $value]);
+
+    $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('value');
+})->with([
+    ['study_plans.quiz_pass_threshold_percent', '0', false],
+    ['study_plans.quiz_pass_threshold_percent', '1', true],
+    ['study_plans.quiz_pass_threshold_percent', '100', true],
+    ['study_plans.quiz_pass_threshold_percent', '150', false],
+    ['upload.max_file_size_mb', '-5', false],
+    ['upload.max_file_size_mb', '105', true],
+    ['upload.max_file_size_mb', '106', false],
+    ['upload.max_file_size_mb', '1e2', false],
+    ['upload.daily_quota_per_student', '0', false],
+    ['upload.daily_quota_per_student', '1001', false],
+    ['gamification.points.login', '-100', false],
+    ['gamification.points.login', '0', true],
+    ['gamification.points.quiz_completed', '1001', false],
+    ['gamification.daily_cap.material_uploaded', '-1', false],
+    ['gamification.daily_missions.all_completed_bonus', '1001', false],
+    ['gamification.daily_missions.count', '0', false],
+    ['gamification.daily_missions.count', '10', true],
+    ['gamification.daily_missions.count', '11', false],
+    ['gamification.streak_bonuses', '[]', false],
+    ['gamification.streak_bonuses', '{}', false],
+    ['gamification.streak_bonuses', '[25,50]', false],
+    ['gamification.streak_bonuses', '{"0":25}', false],
+    ['gamification.streak_bonuses', '{"1.5":25}', false],
+    ['gamification.streak_bonuses', '{"5":-1}', false],
+    ['gamification.streak_bonuses', '{"5":10001}', false],
+    ['gamification.streak_bonuses', '{"5":2.5}', false],
+    ['gamification.streak_bonuses', '{"5":"25"}', false],
+    ['gamification.streak_bonuses', '{"1":0,"5":10000}', true],
+]);
+
+test('admin course list is searchable, paginated and keeps its position after archiving', function (): void {
+    $admin = User::factory()->admin()->create();
+    $program = DegreeProgram::factory()->create();
+    foreach (range(1, 25) as $i) {
+        Course::factory()->create([
+            'degree_program_id' => $program->id,
+            'code' => sprintf('ZZ%03d', $i),
+            'name' => sprintf('Materia numero %03d', $i),
+        ]);
+    }
+
+    $this->actingAs($admin)->get(route('admin.dashboard'))
+        ->assertOk()->assertSee('ZZ020')->assertDontSee('ZZ021');
+    $this->actingAs($admin)->get(route('admin.dashboard', ['courses_page' => 2]))
+        ->assertOk()->assertSee('ZZ021')->assertDontSee('ZZ020');
+    $this->actingAs($admin)->get(route('admin.dashboard', ['course_q' => 'zz00']))
+        ->assertOk()->assertSee('ZZ009')->assertDontSee('ZZ010');
+    $this->actingAs($admin)->get(route('admin.dashboard', ['course_q' => 'MATERIA NUMERO 025']))
+        ->assertOk()->assertSee('ZZ025')->assertDontSee('ZZ001');
+
+    $course = Course::query()->where('code', 'ZZ021')->firstOrFail();
+    $position = ['course_q' => 'materia', 'courses_page' => 2];
+    $back = route('admin.dashboard', $position).'#insegnamenti';
+
+    $this->actingAs($admin)
+        ->post(route('admin.courses.archive', ['course' => $course] + $position))
+        ->assertRedirect($back);
+    $this->actingAs($admin)
+        ->delete(route('admin.courses.restore', ['course' => $course] + $position))
+        ->assertRedirect($back);
 });

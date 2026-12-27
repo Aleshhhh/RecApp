@@ -502,3 +502,23 @@ test('registration rolls back database changes atomically if sending the verific
         ->and(StudentProfile::query()->count())->toBe(0)
         ->and(CourseEnrollment::query()->count())->toBe(0);
 });
+
+test('registration preselects no degree program and keeps the choice after a validation error', function (): void {
+    $program = DegreeProgram::factory()->create();
+
+    $this->get(route('identity.register'))
+        ->assertOk()
+        ->assertSee('<option value="">Scegli il tuo corso di laurea</option>', false)
+        ->assertSee("degree_program_id: ''", false);
+
+    $this->withSession(['_old_input' => ['degree_program_id' => (string) $program->id]])
+        ->get(route('identity.register'))
+        ->assertSee("degree_program_id: '{$program->id}'", false);
+});
+
+test('registration rejects a username that differs from an existing one only in case', function (): void {
+    User::factory()->create(['username' => 'dario.finto']);
+
+    $this->post(route('identity.register.submit'), ['username' => 'Dario.Finto'])
+        ->assertSessionHasErrors(['username' => 'Questo username è già in uso.']);
+});

@@ -7,6 +7,7 @@ namespace App\Http\Requests\Identity;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\Identity\AcademicYearResolver;
+use App\Services\Identity\UniqueUsername;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,8 +27,7 @@ final class UpdateProfileRequest extends FormRequest
         $rawYearOfStudy = $this->input('year_of_study');
 
         $this->merge([
-            'first' => is_string($this->input('first')) ? trim($this->input('first')) : $this->input('first'),
-            'last' => is_string($this->input('last')) ? trim($this->input('last')) : $this->input('last'),
+            'name' => is_string($this->input('name')) ? trim($this->input('name')) : $this->input('name'),
             'username' => is_string($this->input('username')) ? trim($this->input('username')) : $this->input('username'),
             'enrollment_year' => $rawEnrollmentYear === '' ? null : $rawEnrollmentYear,
             'year_of_study' => $rawYearOfStudy === '' ? null : $rawYearOfStudy,
@@ -50,13 +50,13 @@ final class UpdateProfileRequest extends FormRequest
         $maxYear = max(AcademicYearResolver::currentAcademicYear(), (int) date('Y')) + 1;
 
         return [
-            'first' => ['required', 'string', 'max:40'],
-            'last' => ['required', 'string', 'max:50'],
+            // 91 = registration limits (40 first + space + 50 last).
+            'name' => ['required', 'string', 'max:91'],
             'username' => [
                 'required',
                 'string',
                 'regex:/^[a-zA-Z0-9._]{3,30}$/',
-                Rule::unique('users', 'username')->ignore($user->id),
+                new UniqueUsername('Questo username è già utilizzato da un altro utente.', $user),
             ],
             'enrollment_year' => ['nullable', 'integer', 'min:'.AcademicYearResolver::MIN_ENROLLMENT_YEAR, 'max:'.$maxYear],
             'year_of_study' => [
@@ -97,11 +97,10 @@ final class UpdateProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'first.required' => 'Il nome è obbligatorio.',
-            'last.required' => 'Il cognome è obbligatorio.',
+            'name.required' => 'Il nome e cognome è obbligatorio.',
+            'name.max' => 'Il nome e cognome non può superare i 91 caratteri.',
             'username.required' => 'Lo username è obbligatorio.',
             'username.regex' => 'Lo username deve contenere da 3 a 30 caratteri (lettere, numeri, punti o trattini bassi).',
-            'username.unique' => 'Questo username è già utilizzato da un altro utente.',
             'enrollment_year.integer' => 'L\'anno di immatricolazione deve essere un numero intero.',
             'year_of_study.integer' => 'L\'anno di corso deve essere un numero intero.',
             'year_of_study.min' => 'L\'anno di corso deve essere almeno il 1° anno.',

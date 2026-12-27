@@ -1,10 +1,10 @@
+// Only real markup is refused: "onda = A sin(wt)", "JavaScript: closure?" and "List<Object>" are legitimate text.
 const MALICIOUS_PATTERNS = [
     /<\s*script\b[^>]*>[\s\S]*?<\s*\/\s*script\s*>/gi,
     /<\s*\/?\s*script\b[^>]*>/gi,
-    /<\s*\/?\s*(iframe|object|embed|svg|math|style|link|meta|base|form)\b[^>]*>/gi,
-    /\bon[a-z]+\s*=\s*(['"]).*?\1/gi,
-    /\bon[a-z]+\s*=\s*[^\s>]+/gi,
-    /\b(javascript|vbscript)\s*:/gi,
+    /<\s*\/?\s*(iframe|object|embed|svg|math|style|link|meta|base|form)(?=[\s/>])[^>]*>/g,
+    /<[a-z][^<>]*[\s/]on[a-z]+\s*=/gi,
+    /\b(javascript|vbscript)\s*:(?=\S)/gi,
     /\bdata\s*:\s*text\/html/gi,
 ];
 

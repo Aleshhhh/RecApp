@@ -1,4 +1,4 @@
-# ADR-007 — Reinserimento del tutorial guidato post-registrazione adattato all'app Laravel 13
+# ADR-009 — Reinserimento del tutorial guidato post-registrazione adattato all'app Laravel 13
 
 - **Stato:** Approvato
 - **Data:** 2026-12-27
