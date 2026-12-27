@@ -53,4 +53,4 @@
 | R3-C1 | Release 3 — Bug Fixing & UI | Track C (Bug fixing StudyPlans) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 20:01:31 |
 | R3-D1 | Release 3 — Bug Fixing & UI | Track D (Bug fixing Community e Gamification) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 20:01:35 |
 | R3-D2 | Release 3 — Bug Fixing & UI | Track D (Badge 3D) | In lavorazione | alessandrofusaro | track/community-gamification | 2026-12-27 20:21:48 |
-| R3-A2 | Release 3 — Bug Fixing & UI | Track A (UI condivisa e bug fixing, secondo giro) | In lavorazione | alessandrofusaro | track/identity-admin | 2026-12-27 20:21:58 |
+| R3-A2 | Release 3 — Bug Fixing & UI | Track A (UI condivisa e bug fixing, secondo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 21:12:26 |
