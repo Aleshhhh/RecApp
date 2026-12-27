@@ -96,7 +96,7 @@ test('session flash triggers for current user unlock while peer-triggered unlock
     $this->actingAs($helper)
         ->get(route('identity.profile'))
         ->assertOk()
-        ->assertSee('Nuovi badge sbloccati!')
+        ->assertSee('Nuovo badge sbloccato!')
         ->assertSee('Tutor');
 
     expect($tutorBadge?->refresh()->notified_at)->not->toBeNull();
@@ -105,7 +105,7 @@ test('session flash triggers for current user unlock while peer-triggered unlock
     $this->actingAs($helper)
         ->get(route('gamification.badges'))
         ->assertOk()
-        ->assertDontSee('Nuovi badge sbloccati!')
+        ->assertDontSee('Nuovo badge sbloccato!')
         ->assertSee('Tutor')
         ->assertSee('Sbloccato');
 });

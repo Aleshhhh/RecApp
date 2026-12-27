@@ -9,6 +9,7 @@
         'pink' => 'bg-accent-soft text-accent',
         'neutral' => 'bg-surface text-muted',
         'danger' => 'bg-danger-soft text-danger',
+        'solid' => 'bg-brand text-white',
     ];
     $toneClass = $tones[$tone] ?? $tones['violet'];
 @endphp
