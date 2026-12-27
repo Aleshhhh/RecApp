@@ -69,7 +69,7 @@
                     <p class="font-bold text-ink">{{ $thread->author?->name ?? 'Utente eliminato' }}</p>
                     <p class="text-xs text-muted tabular-nums">
                         {{ $thread->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
-                        &middot; {{ $thread->views_count }} visualizzazioni
+                        &middot; {{ $thread->views_count }} {{ $thread->views_count === 1 ? 'visualizzazione' : 'visualizzazioni' }}
                     </p>
                 </div>
 
@@ -126,6 +126,9 @@
                     il {{ $thread->closed_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                 @endif
                 e non accetta nuove risposte.
+                @if ($canMarkCorrect && $thread->replies->isNotEmpty())
+                    Puoi ancora scegliere la soluzione: dopo non potrai cambiarla.
+                @endif
             </div>
         @endif
 
@@ -180,16 +183,18 @@
                                     Segna come soluzione
                                 </x-ui.button>
                             </form>
-                            <form method="POST" action="{{ route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $reply]) }}">
-                                @csrf
-                                @method('PATCH')
-                                <x-ui.honeypot />
-                                <input type="hidden" name="close_thread" value="1">
-                                <x-ui.button type="submit" variant="primary">
-                                    <x-ui.icon name="check" :size="15" />
-                                    Segna soluzione e chiudi
-                                </x-ui.button>
-                            </form>
+                            @if ($thread->isOpen())
+                                <form method="POST" action="{{ route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $reply]) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <x-ui.honeypot />
+                                    <input type="hidden" name="close_thread" value="1">
+                                    <x-ui.button type="submit" variant="primary">
+                                        <x-ui.icon name="check" :size="15" />
+                                        Segna soluzione e chiudi
+                                    </x-ui.button>
+                                </form>
+                            @endif
                         </div>
                     @endif
                 </x-ui.panel>

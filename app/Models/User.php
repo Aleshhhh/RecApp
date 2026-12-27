@@ -244,6 +244,17 @@ class User extends Authenticatable
         return $this->hasMany(DailyMission::class);
     }
 
+    /**
+     * The streak to display: 0 once a whole Europe/Rome day has passed without access.
+     * The stored value stays, because the engine compares the last access with yesterday itself.
+     */
+    public function activeStreak(): int
+    {
+        $yesterday = CarbonImmutable::now('Europe/Rome')->subDay()->toDateString();
+
+        return $this->last_login_date?->toDateString() >= $yesterday ? $this->current_streak : 0;
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

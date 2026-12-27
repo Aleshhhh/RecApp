@@ -12,6 +12,11 @@ use App\Events\ThreadCreated;
 use App\Events\UserLoggedIn;
 use App\Models\Badge;
 use App\Models\BadgeRule;
+use App\Models\Material;
+use App\Models\Reply;
+use App\Models\StoredFile;
+use App\Models\StudyPlanItem;
+use App\Models\Thread;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Models\UserEventCounter;
@@ -330,4 +335,72 @@ test('admin and inactive students are skipped without awarding points or creatin
         ->and($inactive->refresh()->total_points)->toBe(0)
         ->and(UserEventCounter::query()->count())->toBe(0)
         ->and(UserBadge::query()->count())->toBe(0);
+});
+
+test('file_completed pays once per student and material, across plan items and recreated plans', function (): void {
+    $student = User::factory()->create();
+    $engine = app(GamificationEngineService::class);
+    $at = new DateTimeImmutable('2026-12-17T10:00:00+01:00');
+    $material = Material::factory()->create();
+    $first = StudyPlanItem::factory()->create(['material_id' => $material->id]);
+    $repeated = StudyPlanItem::factory()->create(['material_id' => $material->id]);
+    $other = StudyPlanItem::factory()->create();
+
+    $complete = static fn (StudyPlanItem $item) => $engine->handleStudyFileCompleted(
+        new StudyFileCompleted($student->id, $item->study_plan_id, $item->id, $at),
+    );
+
+    expect($complete($first)->basePoints)->toBe(15)
+        ->and($complete($repeated)->reason)->toBe('already_awarded');
+
+    $first->studyPlan->delete();
+    $recreated = StudyPlanItem::factory()->create(['material_id' => $material->id]);
+
+    expect($complete($recreated)->reason)->toBe('already_awarded')
+        ->and($complete($other)->basePoints)->toBe(15)
+        ->and(UserEventCounter::countsForUser($student->id)['file_completed'])->toBe(2);
+});
+
+test('material_uploaded pays once per student and file content', function (): void {
+    $student = User::factory()->create();
+    $classmate = User::factory()->create();
+    $engine = app(GamificationEngineService::class);
+    $at = new DateTimeImmutable('2026-12-17T10:00:00+01:00');
+
+    $upload = static function (User $user, ?string $hash) use ($engine, $at) {
+        $material = Material::factory()->create([
+            'author_id' => $user->id,
+            'stored_file_id' => StoredFile::factory()->create(['sha256_hash' => $hash])->id,
+        ]);
+
+        return $engine->handleMaterialUploaded(new MaterialUploaded($material->id, $material->course_id, $user->id, $at));
+    };
+
+    expect($upload($student, str_repeat('a', 64))->basePoints)->toBe(20)
+        ->and($upload($student, str_repeat('a', 64))->reason)->toBe('already_awarded')
+        ->and($upload($classmate, str_repeat('a', 64))->basePoints)->toBe(20)
+        ->and($upload($student, str_repeat('b', 64))->basePoints)->toBe(20)
+        ->and($upload($student, null)->basePoints)->toBe(20)
+        ->and($upload($student, null)->basePoints)->toBe(20);
+});
+
+test('reply_marked_correct pays once per thread and reply author', function (): void {
+    $asker = User::factory()->create();
+    $helper = User::factory()->create();
+    $other = User::factory()->create();
+    $engine = app(GamificationEngineService::class);
+    $at = new DateTimeImmutable('2026-12-17T10:00:00+01:00');
+    $thread = Thread::factory()->create(['author_id' => $asker->id]);
+    $first = Reply::factory()->create(['thread_id' => $thread->id, 'author_id' => $helper->id]);
+    $second = Reply::factory()->create(['thread_id' => $thread->id, 'author_id' => $helper->id]);
+    $third = Reply::factory()->create(['thread_id' => $thread->id, 'author_id' => $other->id]);
+
+    $mark = static fn (Reply $reply) => $engine->handleReplyMarkedCorrect(
+        new ReplyMarkedCorrect($reply->id, $thread->id, $asker->id, (int) $reply->author_id, $at),
+    );
+
+    expect($mark($first)->basePoints)->toBe(30)
+        ->and($mark($second)->reason)->toBe('already_awarded')
+        ->and($mark($third)->basePoints)->toBe(30)
+        ->and($mark($first)->reason)->toBe('already_awarded');
 });

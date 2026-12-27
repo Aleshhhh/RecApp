@@ -94,7 +94,7 @@ final class LeaderboardController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'total_points' => $user->total_points,
-                'current_streak' => $user->current_streak,
+                'current_streak' => $user->activeStreak(),
                 'longest_streak' => $user->longest_streak,
                 'daily_missions' => $dailyMissions,
                 ...$showcase,

@@ -7,6 +7,7 @@ use App\Events\ThreadCreated;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Reply;
+use App\Models\Tag;
 use App\Models\Thread;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -214,4 +215,42 @@ test('closed thread rejects new replies with 403', function (): void {
             'body' => 'Provo a rispondere a thread chiuso.',
         ])
         ->assertForbidden();
+});
+
+test('C, C++ and C# stay three different tags, also next to a tag saved before the fix', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    // Saved by the old code: "C#" got the slug of "C".
+    $legacy = Tag::query()->create(['slug' => 'c', 'name' => 'C#']);
+
+    foreach (['C, C++, C#', 'c, c++, c#'] as $tags) {
+        $this->actingAs($student)->postJson(route('community.store'), [
+            'course_id' => $course->id,
+            'title' => 'Dubbio sui puntatori',
+            'body' => 'Qualcuno mi spiega la differenza?',
+            'tags' => $tags,
+        ])->assertCreated();
+    }
+
+    expect(Tag::query()->orderBy('name')->pluck('name')->all())->toBe(['C', 'C#', 'C++'])
+        ->and($legacy->refresh()->slug)->toBe('c')
+        ->and(Thread::query()->latest('id')->firstOrFail()->tags()->count())->toBe(3);
+});
+
+test('a thread view counts once per person per session and never for its author', function (): void {
+    $course = Course::factory()->create();
+    $author = User::factory()->create();
+    $reader = User::factory()->create();
+    $other = User::factory()->create();
+    foreach ([$author, $reader, $other] as $user) {
+        CourseEnrollment::factory()->create(['user_id' => $user->id, 'course_id' => $course->id]);
+    }
+    $thread = Thread::factory()->create(['course_id' => $course->id, 'author_id' => $author->id]);
+
+    foreach ([$author, $reader, $reader, $other, $author, $reader] as $user) {
+        $this->actingAs($user)->get(route('community.show', $thread))->assertOk();
+    }
+
+    expect($thread->refresh()->views_count)->toBe(2);
 });

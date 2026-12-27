@@ -130,6 +130,14 @@ class Thread extends Model
         return $this->status === ThreadStatus::Open;
     }
 
+    /**
+     * Closed without a solution the author may still choose one; once chosen on a closed thread it is final.
+     */
+    public function acceptsSolution(): bool
+    {
+        return $this->isOpen() || ! $this->replies()->where('is_correct', true)->exists();
+    }
+
     public function isClosed(): bool
     {
         return $this->status === ThreadStatus::Closed;

@@ -85,7 +85,7 @@ final class ThreadPolicy
         }
 
         return $user->is_active
-            && $thread->isOpen()
-            && $thread->author_id === $user->id;
+            && $thread->author_id === $user->id
+            && $thread->acceptsSolution();
     }
 }

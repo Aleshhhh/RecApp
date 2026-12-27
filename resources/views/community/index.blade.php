@@ -81,7 +81,7 @@
                                 </a>
                                 <p class="mt-1 break-words text-xs text-muted tabular-nums">
                                     {{ $unresolved->author?->name ?? 'Utente eliminato' }}
-                                    &middot; {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) }} risposte
+                                    &middot; {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) }} {{ (int) ($unresolved->getAttribute('replies_count') ?? 0) === 1 ? 'risposta' : 'risposte' }}
                                     &middot; {{ $unresolved->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                                 </p>
                             </div>
@@ -150,7 +150,7 @@
 
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums sm:shrink-0 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
                             <span class="font-bold text-ink">{{ $repliesCount }} {{ $repliesCount === 1 ? 'risposta' : 'risposte' }}</span>
-                            <span>{{ $thread->views_count }} visualizzazioni</span>
+                            <span>{{ $thread->views_count }} {{ $thread->views_count === 1 ? 'visualizzazione' : 'visualizzazioni' }}</span>
                             <span>{{ $thread->author?->name ?? 'Utente eliminato' }}</span>
                             <span>{{ $thread->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span>
                         </div>

@@ -144,7 +144,8 @@ final class ThreadController extends Controller
     {
         Gate::authorize('view', $thread);
 
-        $thread = $this->communityService->recordViewAndLoad($thread);
+        $user = $this->authenticatedUser($request);
+        $thread = $this->communityService->recordViewAndLoad($thread, $user);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -152,8 +153,6 @@ final class ThreadController extends Controller
                 'replies' => $thread->replies,
             ]);
         }
-
-        $user = $this->authenticatedUser($request);
 
         return view('community.show', [
             'thread' => $thread,

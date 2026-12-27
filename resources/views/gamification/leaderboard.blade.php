@@ -72,7 +72,7 @@
                             Include sia gli studenti iscritti al piano originale sia chi lo ha importato/clonato.
                         </p>
                     </div>
-                    <x-ui.pill class="tabular-nums">{{ $selectedPlanLeaderboard['participants_count'] }} partecipanti</x-ui.pill>
+                    <x-ui.pill class="tabular-nums">{{ $selectedPlanLeaderboard['participants_count'] }} {{ $selectedPlanLeaderboard['participants_count'] === 1 ? 'partecipante' : 'partecipanti' }}</x-ui.pill>
                 </x-ui.panel>
 
                 {{-- Vista mobile a schede --}}
@@ -110,7 +110,7 @@
                         </article>
                     @empty
                         <x-ui.panel class="p-6 text-center text-sm text-muted">
-                            Nessuno studente ha ancora avviato questo piano di studio.
+                            Nessuno ha ancora completato un passo o tentato un quiz di questo piano.
                         </x-ui.panel>
                     @endforelse
                 </div>
@@ -163,7 +163,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="px-4 py-8 text-center text-sm text-muted">
-                                        Nessuno studente ha ancora avviato questo piano di studio.
+                                        Nessuno ha ancora completato un passo o tentato un quiz di questo piano.
                                     </td>
                                 </tr>
                             @endforelse
