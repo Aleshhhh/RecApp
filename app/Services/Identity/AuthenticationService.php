@@ -36,7 +36,7 @@ final class AuthenticationService
         $normalizedEmail = strtolower(trim($email));
         $user = User::query()->where('email', $normalizedEmail)->first();
 
-        if ($user !== null && $user->email_verified_at === null && $user->role === UserRole::Student) {
+        if ($user !== null && $user->email_verified_at === null && ! $user->is_active && $user->role === UserRole::Student) {
             $cutoff = CarbonImmutable::now()->subMinutes($this->tokenService->ttlMinutes());
             if ($user->created_at !== null && $user->created_at->lessThanOrEqualTo($cutoff)) {
                 $this->registrationService->hardDeleteUser($user);

@@ -277,7 +277,8 @@ final class RegistrationService
     }
 
     /**
-     * Hard-deletes all unverified student accounts older than the configured TTL (default 30 minutes).
+     * Hard-deletes all pending student registrations older than the configured TTL (default 30 minutes).
+     * Pending means unverified AND inactive: an active account is never deleted here.
      */
     public function purgeExpiredUnverifiedUsers(): int
     {
@@ -285,6 +286,7 @@ final class RegistrationService
 
         $expiredUsers = User::query()
             ->whereNull('email_verified_at')
+            ->where('is_active', false)
             ->where('role', UserRole::Student->value)
             ->where('created_at', '<=', $cutoff)
             ->get();
@@ -307,6 +309,7 @@ final class RegistrationService
         $user = User::query()
             ->where('email', $normalizedEmail)
             ->whereNull('email_verified_at')
+            ->where('is_active', false)
             ->where('role', UserRole::Student->value)
             ->where('created_at', '<=', $cutoff)
             ->first();
