@@ -87,6 +87,7 @@
         x-data="studyPlanEditor({
             courses: @js($coursesPayload),
             initialCourseId: @js((string) old('course_id', (string) ($selectedCourseId ?? ''))),
+            initialTitle: @js((string) old('title', '')),
             initialItems: @js($initialItems),
             aiQuizEnabled: @js((bool) ($aiQuizEnabled ?? false)),
             aiQuizEndpoint: @js(route('study-plans.quiz.generate-ai')),
@@ -105,6 +106,8 @@
                 </x-slot:action>
             </x-ui.empty>
         @else
+            <x-recapp.plan-guide />
+
             <form method="POST" action="{{ route('study-plans.store') }}" class="grid gap-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
                 @csrf
                 <x-ui.honeypot />
@@ -120,7 +123,7 @@
                     </x-ui.label>
 
                     <x-ui.label title="Titolo del piano">
-                        <x-ui.input name="title" required maxlength="180" value="{{ old('title') }}" placeholder="Es. Ripasso completo Analisi I" />
+                        <x-ui.input name="title" required maxlength="180" x-model="planTitle" value="{{ old('title') }}" placeholder="Es. Ripasso completo Analisi I" />
                         <x-ui.field-error name="title" />
                     </x-ui.label>
                 </div>
@@ -425,9 +428,33 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('studyPlanEditor', ({ courses, initialCourseId, initialItems, aiQuizEnabled, aiQuizEndpoint }) => ({
+    const planGuideStages = [
+        {
+            emoji: '✍️',
+            title: 'Scegli l’insegnamento e dai un nome al percorso',
+            text: 'Seleziona il corso di riferimento e inserisci un titolo chiaro per il piano di studio. Puoi aggiungere una descrizione e attivare lo Spaced Retrieval.',
+        },
+        {
+            emoji: '📎',
+            title: 'Seleziona i materiali nell’ordine di studio',
+            text: 'Associa almeno un materiale didattico al primo passaggio. Puoi aggiungere altri passaggi e riordinarli con le frecce ↑ e ↓: lo sblocco seguirà questa sequenza.',
+        },
+        {
+            emoji: '🧠',
+            title: 'Arricchisci il percorso con un quiz (facoltativo)',
+            text: 'Puoi associare un quiz di verifica manuale o generare una bozza assistita da AI per ciascun passaggio, oppure passare direttamente al salvataggio.',
+        },
+        {
+            emoji: '🚀',
+            title: 'Controlla i dettagli e salva il piano',
+            text: 'Tutto è pronto: verifica visibilità pubblica, Spaced Retrieval e ordine dei passaggi, poi premi Salva piano di studio.',
+        },
+    ];
+
+    window.Alpine.data('studyPlanEditor', ({ courses, initialCourseId, initialTitle = '', initialItems, aiQuizEnabled, aiQuizEndpoint }) => ({
         courses,
         courseId: initialCourseId,
+        planTitle: String(initialTitle ?? ''),
         aiQuizEnabled: Boolean(aiQuizEnabled),
         aiQuizEndpoint,
         items: Array.isArray(initialItems) && initialItems.length > 0
@@ -450,6 +477,71 @@ document.addEventListener('alpine:init', () => {
         get currentMaterials() {
             const match = this.courses.find((c) => String(c.id) === String(this.courseId));
             return match ? match.materials : [];
+        },
+        get guideHasMeta() {
+            return String(this.courseId ?? '').trim() !== '' && String(this.planTitle ?? '').trim().length >= 3;
+        },
+        get guideHasMaterials() {
+            return this.items.length > 0 && this.items.every((item) => String(item.material_id ?? '').trim() !== '');
+        },
+        get guideHasQuiz() {
+            return this.items.some((item) => item.hasQuiz && String(item.quizTitle ?? '').trim() !== '' && Array.isArray(item.questions) && item.questions.some((q) => String(q.prompt ?? '').trim() !== '' && String(q.correct_answer ?? '').trim() !== ''));
+        },
+        get guideQuizzesValid() {
+            return this.items.every((item) => {
+                if (!item.hasQuiz) {
+                    return true;
+                }
+                return String(item.quizTitle ?? '').trim() !== ''
+                    && Array.isArray(item.questions)
+                    && item.questions.length > 0
+                    && item.questions.every((q) => String(q.prompt ?? '').trim() !== '' && String(q.correct_answer ?? '').trim() !== '');
+            });
+        },
+        get guideReadyToSave() {
+            return this.guideHasMeta && this.guideHasMaterials && this.guideQuizzesValid;
+        },
+        get guideStageIndex() {
+            if (!this.guideHasMeta) {
+                return 0;
+            }
+            if (!this.guideHasMaterials) {
+                return 1;
+            }
+            if (!this.guideQuizzesValid) {
+                return 2;
+            }
+            return 3;
+        },
+        get guideProgressPercent() {
+            if (!this.guideHasMeta) {
+                return 25;
+            }
+            if (!this.guideHasMaterials) {
+                return 50;
+            }
+            if (!this.guideQuizzesValid) {
+                return 75;
+            }
+            return 100;
+        },
+        get guideEntry() {
+            return planGuideStages[this.guideStageIndex] ?? planGuideStages[0];
+        },
+        get guideStatus() {
+            if (!this.guideHasMeta) {
+                return 'Compila insegnamento e titolo (almeno 3 caratteri).';
+            }
+            if (this.currentMaterials.length === 0) {
+                return 'Carica prima un materiale per questo insegnamento.';
+            }
+            if (!this.guideHasMaterials) {
+                return 'Seleziona un materiale didattico in ogni passaggio.';
+            }
+            if (!this.guideQuizzesValid) {
+                return 'Completa titolo, domande e risposte corrette dei quiz attivi.';
+            }
+            return 'Pronto per il salvataggio: premi Salva piano di studio.';
         },
         optionChoices(question) {
             return [question.optionA, question.optionB, question.optionC, question.optionD]

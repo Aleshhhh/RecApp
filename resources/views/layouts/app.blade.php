@@ -53,6 +53,9 @@
     </div>
 
     <x-recapp.global-modals />
+    @auth
+        <x-recapp.onboarding-dialog />
+    @endauth
 
     @stack('scripts')
 </body>
