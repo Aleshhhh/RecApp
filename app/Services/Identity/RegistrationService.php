@@ -194,17 +194,17 @@ final class RegistrationService
                 'ip_address' => $ipAddress,
             ]);
 
+            $token = $this->tokenService->issueRegistrationToken($user);
+            $verificationUrl = route('identity.register.verify', ['token' => $token]);
+
+            Mail::to($user->email)->send(new VerifyRegistrationMail(
+                recipientName: $user->firstName(),
+                verificationUrl: $verificationUrl,
+                expiresInMinutes: $this->tokenService->ttlMinutes(),
+            ));
+
             return $user;
         });
-
-        $token = $this->tokenService->issueRegistrationToken($user);
-        $verificationUrl = route('identity.register.verify', ['token' => $token]);
-
-        Mail::to($user->email)->send(new VerifyRegistrationMail(
-            recipientName: $user->firstName(),
-            verificationUrl: $verificationUrl,
-            expiresInMinutes: $this->tokenService->ttlMinutes(),
-        ));
 
         return $user;
     }
@@ -302,11 +302,13 @@ final class RegistrationService
     public function hardDeleteUnverifiedByEmail(string $email): bool
     {
         $normalizedEmail = strtolower(trim($email));
+        $cutoff = CarbonImmutable::now()->subMinutes($this->tokenService->ttlMinutes());
 
         $user = User::query()
             ->where('email', $normalizedEmail)
             ->whereNull('email_verified_at')
             ->where('role', UserRole::Student->value)
+            ->where('created_at', '<=', $cutoff)
             ->first();
 
         if ($user === null) {

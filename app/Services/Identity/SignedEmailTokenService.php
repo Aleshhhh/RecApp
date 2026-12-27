@@ -115,6 +115,10 @@ final class SignedEmailTokenService
         }
 
         $now = CarbonImmutable::now()->getTimestamp();
+        if ($iat > $now + 60) {
+            throw new InvalidEmailTokenException('Timestamp di emissione del token non valido.');
+        }
+
         if ($now >= $exp) {
             throw new InvalidEmailTokenException(
                 message: 'Il link è scaduto.',

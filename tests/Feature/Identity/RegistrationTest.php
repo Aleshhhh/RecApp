@@ -13,6 +13,7 @@ use App\Models\DegreeProgram;
 use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
+use App\Services\Identity\RegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -393,4 +394,89 @@ test('registration endpoint enforces rate limiting both per email (across IPs) a
             'year_of_study' => 1,
         ])
         ->assertTooManyRequests();
+});
+
+test('clicking an old expired verification link does not delete a newly re-registered pending account', function (): void {
+    Mail::fake();
+    $program = DegreeProgram::factory()->create(['duration_years' => 3]);
+
+    // First registration at t=0
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Luca',
+        'last' => 'Ferretti',
+        'username' => 'l.ferretti',
+        'email' => 'l.ferretti@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+    ])->assertRedirect(route('identity.login'));
+
+    $oldVerificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$oldVerificationUrl): bool {
+        $oldVerificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    // Advance 31 minutes so first attempt expires and rate-limit window resets
+    $this->travel(31)->minutes();
+    Mail::fake();
+
+    // Re-register with the same email (on-demand purge deletes old account, new one is fresh)
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Luca',
+        'last' => 'Ferretti',
+        'username' => 'l.ferretti',
+        'email' => 'l.ferretti@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+    ])->assertRedirect(route('identity.login'));
+
+    $newVerificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$newVerificationUrl): bool {
+        $newVerificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $newPendingUser = User::query()->where('email', 'l.ferretti@studenti.poliba.it')->firstOrFail();
+
+    // Clicking the OLD expired link must fail WITHOUT deleting the new pending registration
+    $this->get($oldVerificationUrl)
+        ->assertRedirect(route('identity.register'))
+        ->assertSessionHasErrors('email');
+
+    expect(User::query()->whereKey($newPendingUser->id)->exists())->toBeTrue();
+
+    // Clicking the NEW valid link still succeeds
+    $this->get($newVerificationUrl)->assertRedirect(route('dashboard'));
+    expect($newPendingUser->fresh()->email_verified_at)->not->toBeNull();
+});
+
+test('registration rolls back database changes atomically if sending the verification email fails', function (): void {
+    $program = DegreeProgram::factory()->create(['duration_years' => 3]);
+
+    Mail::shouldReceive('to')
+        ->once()
+        ->with('smtp.fail@studenti.poliba.it')
+        ->andThrow(new RuntimeException('SMTP connection refused'));
+
+    $registrationService = app(RegistrationService::class);
+
+    expect(fn () => $registrationService->register([
+        'first' => 'Marco',
+        'last' => 'Fail',
+        'username' => 'm.fail',
+        'email' => 'smtp.fail@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+    ]))->toThrow(RuntimeException::class, 'SMTP connection refused');
+
+    expect(User::query()->where('email', 'smtp.fail@studenti.poliba.it')->exists())->toBeFalse()
+        ->and(StudentProfile::query()->count())->toBe(0)
+        ->and(CourseEnrollment::query()->count())->toBe(0);
 });
