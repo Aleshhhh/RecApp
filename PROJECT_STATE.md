@@ -50,5 +50,5 @@
 | R2-C1 | Release 2 — Backlog | Track C (AiQuizGenerator) | Completato | aleh | track/study-plans | 2026-12-25 11:21:48 |
 | R3-A1 | Release 3 — Bug Fixing & UI | Track A (Bug fixing Identity, Admin, UI condivisa) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 20:01:25 |
 | R3-B1 | Release 3 — Bug Fixing & UI | Track B (Bug fixing Materials) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 20:01:28 |
-| R3-C1 | Release 3 — Bug Fixing & UI | Track C (Bug fixing StudyPlans) | In lavorazione | alessandrofusaro | track/study-plans | 2026-12-27 19:09:30 |
+| R3-C1 | Release 3 — Bug Fixing & UI | Track C (Bug fixing StudyPlans) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 20:01:31 |
 | R3-D1 | Release 3 — Bug Fixing & UI | Track D (Bug fixing Community e Gamification) | In lavorazione | alessandrofusaro | track/community-gamification | 2026-12-27 19:09:40 |
