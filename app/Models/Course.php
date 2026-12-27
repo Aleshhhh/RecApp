@@ -272,7 +272,7 @@ class Course extends Model
         EnrollmentCheckerContract $enrollmentChecker,
         bool $includeArchived = true,
     ): Collection {
-        $query = self::query()
+        $query = Course::query()
             ->active()
             ->with('archive')
             ->orderBy('name');
