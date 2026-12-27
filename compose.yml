@@ -1,12 +1,8 @@
+# Immagine PHP condivisa. La costruisce solo `app-init`: più build parallele dello stesso tag
+# fanno fallire il primo `docker compose up -d`.
 x-php-app: &php-app
   image: recapp-app:latest
-  build:
-    context: .
-    dockerfile: docker/php/Dockerfile
-    target: dev
-    args:
-      WWWUSER: ${WWWUSER:-1000}
-      WWWGROUP: ${WWWGROUP:-1000}
+  pull_policy: never
   working_dir: /var/www/html
   volumes:
     - .:/var/www/html
@@ -18,6 +14,14 @@ x-php-app: &php-app
 services:
   app-init:
     <<: *php-app
+    pull_policy: missing
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: dev
+      args:
+        WWWUSER: ${WWWUSER:-1000}
+        WWWGROUP: ${WWWGROUP:-1000}
     container_name: recapp-init
     command: ["node", "scripts/container-init.mjs"]
     restart: "no"
@@ -69,6 +73,22 @@ services:
     container_name: recapp-queue
     restart: unless-stopped
     command: ["php", "artisan", "queue:work", "--tries=1", "--timeout=90"]
+    depends_on:
+      app-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      silo:
+        condition: service_healthy
+
+  # Esegue i lavori pianificati di routes/console.php (missioni, pulizia file orfani, registrazioni scadute)
+  scheduler:
+    <<: *php-app
+    container_name: recapp-scheduler
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
     depends_on:
       app-init:
         condition: service_completed_successfully
