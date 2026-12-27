@@ -5,9 +5,11 @@
 @section('content')
     @php
         $hasLogFilters = ($filters['event_type'] ?? '') !== '' || ($filters['level'] ?? '') !== '' || ($filters['q'] ?? '') !== '';
+        // On phones every row becomes a stacked block, so no column ends up off screen.
+        $stackedTable = 'w-full border-collapse text-left text-sm max-md:block max-md:wrap-anywhere max-md:[&_tbody]:block max-md:[&_td]:block max-md:[&_td]:py-1 max-md:[&_td]:pr-0 max-md:[&_thead]:sr-only max-md:[&_tr]:block max-md:[&_tr]:py-2';
     @endphp
 
-    <div class="grid gap-6">
+    <div class="grid grid-cols-1 gap-6">
         <x-ui.title
             title="Pannello Amministrazione"
             description="Gestione dei parametri dinamici di sistema, registro eventi e monitoraggio degli accessi."
@@ -40,14 +42,30 @@
             </x-ui.panel>
         </div>
 
-        <x-ui.panel class="p-5">
+        <x-ui.panel id="insegnamenti" class="p-5">
             <h2 class="mb-4 font-display text-lg font-extrabold">Gestione archiviazione insegnamenti (RNF-2.5)</h2>
             <p class="mb-4 text-sm text-muted">
                 Un insegnamento archiviato resta consultabile in sola lettura storica (materiali, piani di studio e discussioni) senza consentire nuove iscrizioni, caricamenti o modifiche.
             </p>
 
+            <form method="GET" action="{{ route('admin.dashboard') }}#insegnamenti" class="mb-4 flex flex-wrap items-center gap-2">
+                <x-ui.input
+                    type="search"
+                    name="course_q"
+                    aria-label="Cerca insegnamento per nome o codice"
+                    value="{{ $courseSearch }}"
+                    maxlength="200"
+                    placeholder="Cerca nome o codice..."
+                    class="w-full rounded-lg py-2 sm:w-72"
+                />
+                <x-ui.button type="submit" variant="secondary">Cerca</x-ui.button>
+                @if ($courseSearch !== '')
+                    <x-ui.button variant="subtle" :href="route('admin.dashboard').'#insegnamenti'">Azzera ricerca</x-ui.button>
+                @endif
+            </form>
+
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[720px] border-collapse text-left text-sm">
+                <table class="{{ $stackedTable }} md:min-w-[720px]">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase text-muted">
                             <th scope="col" class="py-2 pr-4">Codice</th>
@@ -61,6 +79,7 @@
                         @forelse ($courses as $course)
                             @php
                                 $archive = $course->archive;
+                                $courseParams = ['course' => $course] + request()->only(['course_q', 'courses_page']);
                             @endphp
                             <tr>
                                 <td class="py-3 pr-4 font-mono text-xs font-bold text-ink">{{ $course->code }}</td>
@@ -87,13 +106,13 @@
                                 </td>
                                 <td class="py-3">
                                     @if ($archive !== null)
-                                        <form method="POST" action="{{ route('admin.courses.restore', $course) }}">
+                                        <form method="POST" action="{{ route('admin.courses.restore', $courseParams) }}">
                                             @csrf
                                             @method('DELETE')
                                             <x-ui.button type="submit" variant="secondary">Ripristina</x-ui.button>
                                         </form>
                                     @else
-                                        <form method="POST" action="{{ route('admin.courses.archive', $course) }}" class="flex flex-wrap items-center gap-2">
+                                        <form method="POST" action="{{ route('admin.courses.archive', $courseParams) }}" class="flex flex-wrap items-center gap-2">
                                             @csrf
                                             <x-ui.input
                                                 type="text"
@@ -110,11 +129,15 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-4 text-center text-muted">Nessun insegnamento presente.</td>
+                                <td colspan="5" class="py-4 text-center text-muted">{{ $courseSearch === '' ? 'Nessun insegnamento presente.' : 'Nessun insegnamento corrisponde alla ricerca.' }}</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            <div class="mt-4">
+                {{ $courses->links() }}
             </div>
         </x-ui.panel>
 
@@ -122,7 +145,7 @@
             <h2 class="mb-4 font-display text-lg font-extrabold">Parametri di sistema configurabili</h2>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[680px] border-collapse text-left text-sm">
+                <table class="{{ $stackedTable }} md:min-w-[680px]">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase text-muted">
                             <th scope="col" class="py-2 pr-4">Chiave</th>
@@ -203,7 +226,7 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] border-collapse text-left text-sm">
+                <table class="{{ $stackedTable }} md:min-w-[640px]">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase text-muted">
                             <th scope="col" class="py-2 pr-4">Data</th>
@@ -246,7 +269,7 @@
         <x-ui.panel class="p-5">
             <h2 class="mb-4 font-display text-lg font-extrabold">Ultimi tentativi di accesso</h2>
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] border-collapse text-left text-sm">
+                <table class="{{ $stackedTable }} md:min-w-[640px]">
                     <thead>
                         <tr class="border-b border-line text-xs uppercase text-muted">
                             <th scope="col" class="py-2 pr-4">Data</th>

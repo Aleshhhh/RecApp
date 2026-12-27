@@ -144,16 +144,10 @@
                 @method('PATCH')
                 <x-ui.honeypot />
 
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <x-ui.label title="Nome">
-                        <x-ui.input name="first" required maxlength="40" value="{{ old('first', $firstName) }}" />
-                        <x-ui.field-error name="first" />
-                    </x-ui.label>
-                    <x-ui.label title="Cognome">
-                        <x-ui.input name="last" required maxlength="50" value="{{ old('last', $lastName) }}" />
-                        <x-ui.field-error name="last" />
-                    </x-ui.label>
-                </div>
+                <x-ui.label title="Nome e cognome">
+                    <x-ui.input name="name" required maxlength="91" autocomplete="name" value="{{ old('name', $user->name) }}" />
+                    <x-ui.field-error name="name" />
+                </x-ui.label>
 
                 <x-ui.label title="Username">
                     <x-ui.input name="username" required maxlength="30" value="{{ old('username', $user->username) }}" />

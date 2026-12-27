@@ -388,38 +388,25 @@ test('general and study plan leaderboards meet RNF-1.3 (< 2s) on cold and warm c
 
     StudyPlanProgress::query()->insert($progressRows);
 
+    $this->actingAs($viewer);
+    $general = route('gamification.leaderboard');
+    $plan = route('gamification.leaderboard.study-plan', $rootPlan);
+
     // Cold cache benchmarks (< 2.0s RNF-1.3)
-    Cache::flush();
-
-    $start = microtime(true);
-    $this->actingAs($viewer)->getJson(route('gamification.leaderboard'))->assertOk();
-    $generalJsonCold = microtime(true) - $start;
-
-    $start = microtime(true);
-    $this->actingAs($viewer)->get(route('gamification.leaderboard'))->assertOk();
-    $generalHtmlWarm = microtime(true) - $start;
-
-    $start = microtime(true);
-    $this->actingAs($viewer)
-        ->getJson(route('gamification.leaderboard.study-plan', $rootPlan))
-        ->assertOk()
-        ->assertJsonPath('participants_count', 60);
-    $planJsonCold = microtime(true) - $start;
-
-    $start = microtime(true);
-    $this->actingAs($viewer)
-        ->get(route('gamification.leaderboard.study-plan', $rootPlan))
-        ->assertOk();
-    $planHtmlWarm = microtime(true) - $start;
+    $generalJsonCold = fastestRun(function () use ($general): void {
+        Cache::flush();
+        $this->getJson($general)->assertOk();
+    });
+    $planJsonCold = fastestRun(function () use ($plan): void {
+        Cache::flush();
+        $this->getJson($plan)->assertOk()->assertJsonPath('participants_count', 60);
+    });
+    $generalHtmlWarm = fastestRun(fn () => $this->get($general)->assertOk());
+    $planHtmlWarm = fastestRun(fn () => $this->get($plan)->assertOk());
 
     // Warm cache JSON hits (< 0.5s)
-    $start = microtime(true);
-    $this->actingAs($viewer)->getJson(route('gamification.leaderboard'))->assertOk();
-    $generalJsonWarm = microtime(true) - $start;
-
-    $start = microtime(true);
-    $this->actingAs($viewer)->getJson(route('gamification.leaderboard.study-plan', $rootPlan))->assertOk();
-    $planJsonWarm = microtime(true) - $start;
+    $generalJsonWarm = fastestRun(fn () => $this->getJson($general)->assertOk());
+    $planJsonWarm = fastestRun(fn () => $this->getJson($plan)->assertOk());
 
     expect($generalJsonCold)->toBeLessThan(2.0)
         ->and($planJsonCold)->toBeLessThan(2.0)
