@@ -28,32 +28,32 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5 font-extrabold text-ink">
                         <x-ui.icon name="sparkles" :size="15" class="text-brand" />
-                        Guida interattiva per sezione
+                        Tutorial guidato dell’app
                     </span>
                     <span
                         class="text-xs font-bold text-brand tabular-nums"
-                        x-text="`${$store.recapp.guideCompletedCount()}/${$store.recapp.guideTotalCount()} sezioni esplorate`"
+                        x-text="`${$store.recapp.guideCompletedCount()}/${$store.recapp.guideTotalCount()} tappe completate`"
                     ></span>
                 </div>
                 <p class="text-xs text-pretty text-muted">
-                    Al primo ingresso in ogni sezione RecApp mostra un riepilogo guidato non bloccante. Puoi riaprire la guida della pagina corrente o riavviare l’intero percorso in qualsiasi momento.
+                    Il tutorial si avvia automaticamente al termine della registrazione e ti accompagna passo dopo passo tra materie, piani di studio, editor, materiali, community, classifiche, badge, profilo e impostazioni.
                 </p>
                 <div class="flex flex-wrap gap-2">
                     <x-ui.button
                         type="button"
                         variant="primary"
-                        x-show="$store.recapp.hasCurrentPageGuide()"
-                        x-on:click="$store.recapp.openCurrentPageGuide()"
+                        x-on:click="$store.recapp.startFullTutorial()"
                     >
-                        <x-ui.icon name="sparkles" :size="15" />
-                        Guida di questa pagina
+                        <x-ui.icon name="play" :size="15" />
+                        <span x-text="$store.recapp.tutorialActive || $store.recapp.tutorialCompleted ? 'Riavvia tutorial guidato' : 'Avvia tutorial guidato'"></span>
                     </x-ui.button>
                     <x-ui.button
                         type="button"
                         variant="secondary"
-                        x-on:click="$store.recapp.resetSiteGuide()"
+                        x-show="$store.recapp.hasCurrentPageGuide()"
+                        x-on:click="$store.recapp.openCurrentPageGuide()"
                     >
-                        Riavvia la guida
+                        Guida di questa pagina
                     </x-ui.button>
                 </div>
             </div>

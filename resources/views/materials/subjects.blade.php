@@ -71,7 +71,12 @@
                         $plansCount = (int) ($course->getAttribute('study_plans_count') ?? 0);
                         $threadsCount = (int) ($course->getAttribute('threads_count') ?? 0);
                     @endphp
-                    <article class="flex flex-col justify-between rounded-2xl border border-line bg-white p-5 transition hover:border-[#afa6fa]">
+                    <article
+                        data-tutorial-course-id="{{ $course->id }}"
+                        data-tutorial-course-name="{{ $course->name }} ({{ $course->code }})"
+                        data-tutorial-course-enrolled="{{ $isEnrolled ? '1' : '0' }}"
+                        class="flex flex-col justify-between rounded-2xl border border-line bg-white p-5 transition hover:border-[#afa6fa]"
+                    >
                         <div>
                             <div class="mb-2 flex flex-wrap items-center gap-1.5">
                                 <x-ui.pill>{{ $course->code }}</x-ui.pill>
