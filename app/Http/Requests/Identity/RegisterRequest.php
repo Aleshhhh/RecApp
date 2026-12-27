@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\DegreeProgram;
 use App\Services\Identity\InstitutionalEmailValidator;
 use App\Services\Identity\RegistrationService;
+use App\Services\Identity\UniqueUsername;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -59,7 +60,7 @@ final class RegisterRequest extends FormRequest
         return [
             'first' => ['required', 'string', 'max:40'],
             'last' => ['required', 'string', 'max:50'],
-            'username' => ['required', 'string', 'regex:/^[a-zA-Z0-9._]{3,30}$/', 'unique:users,username'],
+            'username' => ['required', 'string', 'regex:/^[a-zA-Z0-9._]{3,30}$/', new UniqueUsername('Questo username è già in uso.')],
             'email' => [
                 'required',
                 'string',
@@ -150,7 +151,6 @@ final class RegisterRequest extends FormRequest
             'last.max' => 'Il cognome non può superare i 50 caratteri.',
             'username.required' => 'Lo username è obbligatorio.',
             'username.regex' => 'Lo username deve contenere da 3 a 30 caratteri (lettere, numeri, punti o trattini bassi).',
-            'username.unique' => 'Questo username è già in uso.',
             'email.required' => 'L\'email universitaria è obbligatoria.',
             'email.email' => 'Inserisci un indirizzo email valido.',
             'email.regex' => sprintf('È consentita esclusivamente la registrazione con email @%s.', InstitutionalEmailValidator::allowedStudentDomain()),

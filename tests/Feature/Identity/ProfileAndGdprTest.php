@@ -9,6 +9,8 @@ use App\Models\CourseEnrollment;
 use App\Models\DegreeProgram;
 use App\Models\StudentAcademicYear;
 use App\Models\StudentProfile;
+use App\Models\StudyPlan;
+use App\Models\StudyPlanItem;
 use App\Models\SystemEventLog;
 use App\Models\User;
 use App\Services\Identity\AcademicYearResolver;
@@ -52,8 +54,7 @@ test('authenticated student can view and update profile atomically', function ()
 
     $this->actingAs($student)
         ->patch(route('identity.profile.update'), [
-            'first' => 'Anna Maria',
-            'last' => 'Verdi',
+            'name' => 'Anna Maria Verdi',
             'username' => 'am.verdi',
             'enrollment_year' => 2025,
             'matriculation_number' => '801122',
@@ -80,8 +81,7 @@ test('profile update rejects duplicate username owned by another user', function
     $this->actingAs($student)
         ->from(route('identity.profile'))
         ->patch(route('identity.profile.update'), [
-            'first' => 'Marco',
-            'last' => 'Neri',
+            'name' => 'Marco Neri',
             'username' => $other->username,
         ])
         ->assertRedirect(route('identity.profile'))
@@ -197,8 +197,7 @@ test('updating study year in profile automatically updates enrollment year and v
     // 1. Change study year 1 -> 3 (with old enrollment_year unchanged) => enrollment_year auto-syncs to currentAcademicYear - 2
     $this->actingAs($student)
         ->patch(route('identity.profile.update'), [
-            'first' => 'Luca',
-            'last' => 'Neri',
+            'name' => 'Luca Neri',
             'username' => 'l.neri',
             'year_of_study' => 3,
             'enrollment_year' => $currentAcademicYear,
@@ -217,8 +216,7 @@ test('updating study year in profile automatically updates enrollment year and v
     // 2. Change enrollment_year -> currentAcademicYear - 1 (with old year_of_study unchanged) => year_of_study auto-syncs to 2
     $this->actingAs($student)
         ->patch(route('identity.profile.update'), [
-            'first' => 'Luca',
-            'last' => 'Neri',
+            'name' => 'Luca Neri',
             'username' => 'l.neri',
             'year_of_study' => 3,
             'enrollment_year' => $currentAcademicYear - 1,
@@ -233,8 +231,7 @@ test('updating study year in profile automatically updates enrollment year and v
     $this->actingAs($student)
         ->from(route('identity.profile'))
         ->patch(route('identity.profile.update'), [
-            'first' => 'Luca',
-            'last' => 'Neri',
+            'name' => 'Luca Neri',
             'username' => 'l.neri',
             'year_of_study' => 4,
         ])
@@ -255,4 +252,53 @@ test('academic year resolver handles Italian September academic calendar boundar
         ->and(AcademicYearResolver::studyYearForEnrollmentYear(2025, 3, $september))->toBe(2)
         ->and(AcademicYearResolver::studyYearForEnrollmentYear(2024, 3, $september))->toBe(3)
         ->and(AcademicYearResolver::studyYearForEnrollmentYear(2020, 3, $september))->toBe(3);
+});
+
+test('account deletion erases the IP from event logs and removes private study plans only', function (): void {
+    $student = User::factory()->create(['password' => 'ConfermaGdpr2026!']);
+    $private = StudyPlan::factory()->create(['author_id' => $student->id, 'is_public' => false]);
+    $public = StudyPlan::factory()->create(['author_id' => $student->id, 'is_public' => true]);
+    $clone = StudyPlan::factory()->create(['source_study_plan_id' => $private->id]);
+    $item = StudyPlanItem::factory()->create(['study_plan_id' => $private->id]);
+    $log = SystemEventLog::factory()->create(['actor_user_id' => $student->id, 'ip_address' => '192.168.1.50']);
+
+    $this->actingAs($student)
+        ->delete(route('identity.profile.destroy'), ['current_password' => 'ConfermaGdpr2026!'])
+        ->assertRedirect(route('home'));
+
+    expect(SystemEventLog::query()->findOrFail($log->id)->ip_address)->toBeNull()
+        ->and(SystemEventLog::query()->whereNotNull('ip_address')->exists())->toBeFalse()
+        ->and(StudyPlan::query()->whereKey($private->id)->exists())->toBeFalse()
+        ->and(StudyPlanItem::query()->whereKey($item->id)->exists())->toBeFalse()
+        ->and(StudyPlan::query()->findOrFail($public->id)->author_id)->toBeNull()
+        ->and(StudyPlan::query()->findOrFail($clone->id)->source_study_plan_id)->toBeNull();
+});
+
+test('profile update rejects a username differing only in case, but not the own one', function (): void {
+    User::factory()->create(['username' => 'dario.finto']);
+    $student = User::factory()->create(['username' => 'mio_user']);
+
+    $this->actingAs($student)
+        ->patch(route('identity.profile.update'), ['name' => 'Mio Nome', 'username' => 'Dario.Finto'])
+        ->assertSessionHasErrors(['username' => 'Questo username è già utilizzato da un altro utente.']);
+
+    $this->actingAs($student)
+        ->patch(route('identity.profile.update'), ['name' => 'Mio Nome', 'username' => 'Mio_User'])
+        ->assertSessionHasNoErrors();
+});
+
+test('profile edits the full name as a single field', function (): void {
+    $student = User::factory()->create(['name' => 'Maria Grazia De Test']);
+
+    $this->actingAs($student)->get(route('identity.profile'))
+        ->assertOk()
+        ->assertSee('Nome e cognome')
+        ->assertSee('value="Maria Grazia De Test"', false)
+        ->assertDontSee('name="last"', false);
+
+    $this->actingAs($student)
+        ->patch(route('identity.profile.update'), ['name' => '  Maria Grazia De Prova  ', 'username' => $student->username])
+        ->assertSessionHasNoErrors();
+
+    expect($student->fresh()->name)->toBe('Maria Grazia De Prova');
 });

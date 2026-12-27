@@ -25,6 +25,7 @@ final class IndexAdminLogsRequest extends FormRequest
             'event_type' => ['nullable', 'string', 'max:100'],
             'level' => ['nullable', 'string', 'in:info,warning,error,critical'],
             'q' => ['nullable', 'string', 'max:200'],
+            'course_q' => ['nullable', 'string', 'max:200'],
         ];
     }
 }

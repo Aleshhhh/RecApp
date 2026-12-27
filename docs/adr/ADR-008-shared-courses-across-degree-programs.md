@@ -1,4 +1,4 @@
-# ADR-006 — Relazione N:M tra `Course` e `DegreeProgram` per insegnamenti condivisi tra indirizzi
+# ADR-008 — Relazione N:M tra `Course` e `DegreeProgram` per insegnamenti condivisi tra indirizzi
 
 - **Stato:** Approvato
 - **Data:** 2026-12-25

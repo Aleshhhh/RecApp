@@ -64,10 +64,10 @@
                                 @csrf
                                 <x-ui.honeypot />
                                 <x-ui.button type="submit" variant="primary">
-                                    Iscriviti (Esame a scelta)
+                                    {{ $userDegreeProgramId !== null && ! $course->belongsToDegreeProgram($userDegreeProgramId) ? 'Iscriviti (Esame a scelta)' : 'Iscriviti' }}
                                 </x-ui.button>
                             </form>
-                        @elseif ($isElective)
+                        @elseif ($canLeave)
                             <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
                                 @csrf
                                 @method('DELETE')
@@ -218,7 +218,7 @@
             @elseif ($activeTab === 'plans')
                 <section class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="font-display text-xl font-extrabold">Piani di studio pubblici</h2>
+                        <h2 class="font-display text-xl font-extrabold">Piani di studio</h2>
                         @if (! $isArchived)
                             <x-ui.button variant="primary" :href="route('study-plans.create', ['course' => $course->id])">
                                 Nuovo piano di studio
@@ -226,15 +226,18 @@
                         @endif
                     </div>
 
-                    @if ($publicPlans->isNotEmpty())
+                    @if ($studyPlans->isNotEmpty())
                         <div class="grid gap-3 md:grid-cols-2">
-                            @foreach ($publicPlans as $plan)
+                            @foreach ($studyPlans as $plan)
                                 <x-ui.panel class="flex flex-col justify-between gap-3 p-4">
                                     <div>
                                         <h3 class="font-display text-base font-extrabold text-ink">{{ $plan->title }}</h3>
                                         <p class="mt-1 text-xs text-muted">
                                             Di {{ $plan->author->name ?? 'Studente RecApp' }}
-                                            &middot; {{ (int) ($plan->getAttribute('items_count') ?? 0) }} passaggi
+                                            &middot; {{ trans_choice(':count passaggio|:count passaggi', (int) ($plan->getAttribute('items_count') ?? 0)) }}
+                                            @if (! $plan->is_public)
+                                                &middot; Privato, lo vedi solo tu
+                                            @endif
                                         </p>
                                     </div>
                                     <div class="flex gap-3">
@@ -245,7 +248,7 @@
                             @endforeach
                         </div>
                     @else
-                        <x-ui.empty title="Nessun piano pubblico" description="Crea il primo percorso di studio per questo insegnamento." />
+                        <x-ui.empty title="Nessun piano di studio" description="Crea il primo percorso di studio per questo insegnamento." />
                     @endif
                 </section>
             @elseif ($activeTab === 'community')
@@ -269,7 +272,7 @@
                                         </a>
                                         <p class="mt-1 text-xs text-muted">
                                             {{ $thread->author->name ?? 'Utente eliminato' }}
-                                            &middot; {{ (int) ($thread->getAttribute('replies_count') ?? 0) }} risposte
+                                            &middot; {{ trans_choice(':count risposta|:count risposte', (int) ($thread->getAttribute('replies_count') ?? 0)) }}
                                         </p>
                                     </div>
                                     <a href="{{ route('community.show', $thread) }}" class="text-xs font-bold text-brand hover:underline">Apri →</a>
@@ -286,7 +289,7 @@
                     <p class="text-sm text-muted">Consulta la Classifica Generale oppure apri la classifica dedicata a uno dei piani di studio di questo insegnamento.</p>
                     <div class="flex flex-wrap gap-2">
                         <x-ui.button variant="primary" :href="route('gamification.leaderboard')">Classifica generale</x-ui.button>
-                        @foreach ($publicPlans->take(4) as $plan)
+                        @foreach ($studyPlans->take(4) as $plan)
                             <x-ui.button variant="secondary" :href="route('gamification.leaderboard.study-plan', $plan)">
                                 {{ \Illuminate\Support\Str::limit($plan->title, 28) }}
                             </x-ui.button>

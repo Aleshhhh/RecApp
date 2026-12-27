@@ -29,6 +29,7 @@ final class CourseCatalogService
      *     courses: Collection<int, Course>,
      *     enrolled_course_ids: list<int>,
      *     elective_course_ids: list<int>,
+     *     leavable_course_ids: list<int>,
      *     user_degree_program_id: int|null
      * }
      */
@@ -75,6 +76,7 @@ final class CourseCatalogService
                 'courses' => new Collection,
                 'enrolled_course_ids' => [],
                 'elective_course_ids' => [],
+                'leavable_course_ids' => [],
                 'user_degree_program_id' => $userDegreeProgramId,
             ];
         }
@@ -82,7 +84,7 @@ final class CourseCatalogService
         $query = Course::query()
             ->active()
             ->with(['degreeProgram', 'degreePrograms', 'archive'])
-            ->withCount(['materials', 'studyPlans', 'threads', 'enrollments']);
+            ->withCount($this->courseCounters($user));
 
         if ($effectiveScope === 'enrolled') {
             $query->whereIn('id', $enrolledCourseIds);
@@ -120,6 +122,7 @@ final class CourseCatalogService
             'courses' => $courses,
             'enrolled_course_ids' => $enrolledCourseIds,
             'elective_course_ids' => $electiveCourseIds,
+            'leavable_course_ids' => array_values(array_diff($enrolledCourseIds, $this->compulsoryCourseIds($user))),
             'user_degree_program_id' => $userDegreeProgramId,
         ];
     }
@@ -147,7 +150,7 @@ final class CourseCatalogService
     /**
      * @throws ValidationException
      */
-    public function unenrollFromElective(User $user, Course $course): void
+    public function leaveCourse(User $user, Course $course): void
     {
         if ($course->isArchived()) {
             throw ValidationException::withMessages([
@@ -166,9 +169,9 @@ final class CourseCatalogService
             ]);
         }
 
-        if (! $enrollment->is_elective) {
+        if (in_array($course->id, $this->compulsoryCourseIds($user), true)) {
             throw ValidationException::withMessages([
-                'course' => 'Non puoi disiscriverti da un insegnamento obbligatorio del tuo Corso di Laurea.',
+                'course' => 'Non puoi disiscriverti da un insegnamento obbligatorio del tuo anno di corso.',
             ]);
         }
 
@@ -180,18 +183,19 @@ final class CourseCatalogService
      *     course: Course,
      *     is_enrolled: bool,
      *     is_elective: bool,
+     *     can_leave: bool,
      *     is_archived: bool,
      *     can_access_content: bool,
      *     user_degree_program_id: int|null,
      *     recent_materials: Collection<int, Material>,
-     *     public_plans: Collection<int, StudyPlan>,
+     *     study_plans: Collection<int, StudyPlan>,
      *     recent_threads: Collection<int, Thread>
      * }
      */
     public function courseDetails(User $user, Course $course): array
     {
         $course->load(['degreeProgram', 'degreePrograms', 'archive.archivedBy']);
-        $course->loadCount(['materials', 'studyPlans', 'threads', 'enrollments']);
+        $course->loadCount($this->courseCounters($user));
 
         $isArchived = $course->isArchived();
         $rawProgramId = StudentProfile::query()
@@ -213,11 +217,12 @@ final class CourseCatalogService
                 'course' => $course,
                 'is_enrolled' => false,
                 'is_elective' => false,
+                'can_leave' => false,
                 'is_archived' => $isArchived,
                 'can_access_content' => false,
                 'user_degree_program_id' => $userDegreeProgramId,
                 'recent_materials' => new Collection,
-                'public_plans' => new Collection,
+                'study_plans' => new Collection,
                 'recent_threads' => new Collection,
             ];
         }
@@ -233,10 +238,10 @@ final class CourseCatalogService
             ->limit(12)
             ->get();
 
-        /** @var Collection<int, StudyPlan> $publicPlans */
-        $publicPlans = StudyPlan::query()
+        /** @var Collection<int, StudyPlan> $studyPlans */
+        $studyPlans = StudyPlan::query()
             ->forCourse($course->id)
-            ->visible()
+            ->openableBy($user)
             ->with('author')
             ->withCount('items')
             ->orderByDesc('created_at')
@@ -258,12 +263,52 @@ final class CourseCatalogService
             'course' => $course,
             'is_enrolled' => $isEnrolled,
             'is_elective' => $isElective,
+            'can_leave' => $isEnrolled && ! $isArchived && ! in_array($course->id, $this->compulsoryCourseIds($user), true),
             'is_archived' => $isArchived,
             'can_access_content' => true,
             'user_degree_program_id' => $userDegreeProgramId,
             'recent_materials' => $recentMaterials,
-            'public_plans' => $publicPlans,
+            'study_plans' => $studyPlans,
             'recent_threads' => $recentThreads,
+        ];
+    }
+
+    /**
+     * Courses of the student's degree program in their current year of study: the only ones they cannot leave.
+     *
+     * @return list<int>
+     */
+    private function compulsoryCourseIds(User $user): array
+    {
+        $profile = StudentProfile::query()->with('academicYear')->where('user_id', $user->id)->first();
+        $programId = $profile?->degree_program_id;
+        $yearOfStudy = $profile?->academicYear?->year_of_study;
+
+        if ($programId === null || $yearOfStudy === null) {
+            return [];
+        }
+
+        return array_values(array_map(
+            static fn (mixed $id): int => (int) $id,
+            Course::query()->forDegreeProgramYear($programId, $yearOfStudy)->pluck('id')->all(),
+        ));
+    }
+
+    /**
+     * Plans are counted only when the viewer can open them: other students' private plans stay invisible.
+     *
+     * @return array<int|string, mixed>
+     */
+    private function courseCounters(User $user): array
+    {
+        return [
+            'materials',
+            'threads',
+            'enrollments',
+            'studyPlans' => static function (Builder $plans) use ($user): void {
+                /** @var Builder<StudyPlan> $plans */
+                $plans->openableBy($user);
+            },
         ];
     }
 }

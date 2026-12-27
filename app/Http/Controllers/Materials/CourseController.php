@@ -61,6 +61,7 @@ final class CourseController extends Controller
             'courses' => $catalog['courses'],
             'enrolledCourseIds' => $catalog['enrolled_course_ids'],
             'electiveCourseIds' => $catalog['elective_course_ids'],
+            'leavableCourseIds' => $catalog['leavable_course_ids'],
             'userDegreeProgramId' => $catalog['user_degree_program_id'],
             'selectedDegreeProgramId' => $degreeProgramId,
             'search' => $search,
@@ -114,7 +115,7 @@ final class CourseController extends Controller
                 'is_archived' => $details['is_archived'],
                 'can_access_content' => $details['can_access_content'],
                 'recent_materials' => $filteredMaterials !== null ? $filteredMaterials->items() : $details['recent_materials'],
-                'public_plans' => $details['public_plans'],
+                'study_plans' => $details['study_plans'],
                 'recent_threads' => $details['recent_threads'],
             ]);
         }
@@ -124,6 +125,7 @@ final class CourseController extends Controller
             'course' => $details['course'],
             'isEnrolled' => $details['is_enrolled'],
             'isElective' => $details['is_elective'],
+            'canLeave' => $details['can_leave'],
             'isArchived' => $details['is_archived'],
             'canAccessContent' => $details['can_access_content'],
             'userDegreeProgramId' => $details['user_degree_program_id'],
@@ -132,7 +134,7 @@ final class CourseController extends Controller
             'materialTypes' => MaterialType::cases(),
             'academicYears' => $academicYears,
             'materialFilters' => $materialFilters,
-            'publicPlans' => $details['public_plans'],
+            'studyPlans' => $details['study_plans'],
             'recentThreads' => $details['recent_threads'],
             'activeTab' => $activeTab,
         ]);
@@ -165,7 +167,7 @@ final class CourseController extends Controller
     public function unenroll(UnenrollCourseRequest $request, Course $course): RedirectResponse|JsonResponse
     {
         $user = $this->authenticatedUser($request);
-        $this->catalogService->unenrollFromElective($user, $course);
+        $this->catalogService->leaveCourse($user, $course);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -176,6 +178,6 @@ final class CourseController extends Controller
 
         return redirect()
             ->route('materials.subjects', ['scope' => 'enrolled'])
-            ->with('success', 'Disiscrizione dall\'esame a scelta completata.');
+            ->with('success', 'Disiscrizione completata.');
     }
 }

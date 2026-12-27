@@ -8,8 +8,8 @@ use App\Enums\UserRole;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\Visible;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -47,7 +47,8 @@ use Illuminate\Notifications\Notifiable;
     'longest_streak',
     'last_login_date',
 ])]
-#[Hidden(['password', 'remember_token'])]
+// Allow-list: users are nested in JSON answers that every student can read.
+#[Visible(['id', 'name', 'username'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
