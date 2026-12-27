@@ -6,6 +6,8 @@ namespace App\Http\Requests\Identity;
 
 use App\Models\Course;
 use App\Models\DegreeProgram;
+use App\Services\Identity\InstitutionalEmailValidator;
+use App\Services\Identity\RegistrationService;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,6 +21,8 @@ final class RegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        app(RegistrationService::class)->purgeExpiredUnverifiedUsers();
+
         $rawPreviousIds = $this->input('previous_course_ids');
         $normalizedPreviousIds = is_array($rawPreviousIds)
             ? array_values(array_filter(
@@ -44,7 +48,8 @@ final class RegisterRequest extends FormRequest
      */
     public function rules(): array
     {
-        $allowedDomain = strtolower((string) config('recapp.allowed_student_email_domain', 'studenti.poliba.it'));
+        $allowedDomain = InstitutionalEmailValidator::allowedStudentDomain();
+        $studentEmailRegex = InstitutionalEmailValidator::studentServerRegex();
         $maxYear = (int) date('Y') + 1;
         $rawDegreeProgramId = $this->input('degree_program_id');
         $degreeProgramId = is_numeric($rawDegreeProgramId) ? (int) $rawDegreeProgramId : null;
@@ -60,21 +65,8 @@ final class RegisterRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
+                'regex:'.$studentEmailRegex,
                 'unique:users,email',
-                static function (string $attribute, mixed $value, Closure $fail) use ($allowedDomain): void {
-                    if (! is_string($value)) {
-                        $fail('Inserisci un indirizzo email valido.');
-
-                        return;
-                    }
-
-                    $parts = explode('@', strtolower(trim($value)));
-                    $domain = count($parts) === 2 ? $parts[1] : '';
-
-                    if ($domain !== $allowedDomain) {
-                        $fail(sprintf('È consentita esclusivamente la registrazione con email @%s.', $allowedDomain));
-                    }
-                },
             ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'degree_program_id' => [
@@ -161,6 +153,7 @@ final class RegisterRequest extends FormRequest
             'username.unique' => 'Questo username è già in uso.',
             'email.required' => 'L\'email universitaria è obbligatoria.',
             'email.email' => 'Inserisci un indirizzo email valido.',
+            'email.regex' => sprintf('È consentita esclusivamente la registrazione con email @%s.', InstitutionalEmailValidator::allowedStudentDomain()),
             'email.unique' => 'Questo indirizzo email è già registrato.',
             'password.required' => 'La password è obbligatoria.',
             'password.min' => 'La password deve contenere almeno 8 caratteri.',

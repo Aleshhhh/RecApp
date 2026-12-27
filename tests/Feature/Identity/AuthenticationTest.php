@@ -96,6 +96,41 @@ test('inactive account cannot log in and records denied AccessLog', function ():
     Event::assertNotDispatched(UserLoggedIn::class);
 });
 
+test('unverified student cannot log in and expired unverified account is hard-deleted on login attempt', function (): void {
+    Event::fake([UserLoggedIn::class]);
+
+    $pending = User::factory()->unverified()->inactive()->create([
+        'email' => 'in.attesa@studenti.poliba.it',
+        'password' => 'Password2026!',
+        'created_at' => now()->subMinutes(5),
+    ]);
+
+    $this->from(route('identity.login'))
+        ->post(route('identity.login.submit'), [
+            'email' => $pending->email,
+            'password' => 'Password2026!',
+        ])
+        ->assertRedirect(route('identity.login'))
+        ->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+    expect(User::query()->whereKey($pending->id)->exists())->toBeTrue();
+
+    // After 31 minutes, attempting login triggers hard delete
+    $this->travel(31)->minutes();
+
+    $this->from(route('identity.login'))
+        ->post(route('identity.login.submit'), [
+            'email' => $pending->email,
+            'password' => 'Password2026!',
+        ])
+        ->assertRedirect(route('identity.login'))
+        ->assertSessionHasErrors('email');
+
+    expect(User::query()->whereKey($pending->id)->exists())->toBeFalse();
+    Event::assertNotDispatched(UserLoggedIn::class);
+});
+
 test('login endpoint enforces rate limiting per email and IP', function (): void {
     $email = 'bruteforce@studenti.poliba.it';
 

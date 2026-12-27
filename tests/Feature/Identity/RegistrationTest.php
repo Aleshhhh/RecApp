@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\AccessStatus;
 use App\Enums\UserRole;
 use App\Events\UserLoggedIn;
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\AccessLog;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
@@ -12,12 +13,14 @@ use App\Models\DegreeProgram;
 use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
+use App\Services\Identity\RegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
-test('guest can view registration page with active degree programs', function (): void {
+test('guest can view registration page with active degree programs and institutional email regex pattern', function (): void {
     $activeProgram = DegreeProgram::factory()->create(['name' => 'Ingegneria Informatica', 'is_active' => true]);
     $inactiveProgram = DegreeProgram::factory()->inactive()->create(['name' => 'Corso Archiviato']);
 
@@ -28,11 +31,13 @@ test('guest can view registration page with active degree programs', function ()
         ->assertSee($activeProgram->name)
         ->assertDontSee($inactiveProgram->name)
         ->assertSee('Email universitaria (@studenti.poliba.it)')
+        ->assertSee('pattern="^[a-zA-Z0-9._%+-]+@studenti\.poliba\.it$"', false)
         ->assertDontSee('<?php', false);
 });
 
-test('student can register with @studenti.poliba.it email and is automatically enrolled only in active courses of their current year', function (): void {
+test('student registration sends a 30-minute signed JWT email and activates account with auto-enrollment only after clicking link', function (): void {
     Event::fake([UserLoggedIn::class]);
+    Mail::fake();
 
     $ownProgram = DegreeProgram::factory()->create(['name' => 'Ingegneria Informatica', 'duration_years' => 3]);
     $otherProgram = DegreeProgram::factory()->create(['name' => 'Ingegneria Meccanica', 'duration_years' => 3]);
@@ -56,17 +61,47 @@ test('student can register with @studenti.poliba.it email and is automatically e
         'matriculation_number' => '751234',
     ]);
 
-    $response->assertRedirect(route('dashboard'))
+    $response->assertRedirect(route('identity.login'))
         ->assertSessionHas('success');
 
-    $user = User::query()->where('email', 'm.rossi@studenti.poliba.it')->firstOrFail();
+    $this->assertGuest();
 
+    $pendingUser = User::query()->where('email', 'm.rossi@studenti.poliba.it')->firstOrFail();
+    expect($pendingUser->email_verified_at)->toBeNull()
+        ->and($pendingUser->is_active)->toBeFalse();
+
+    Event::assertNotDispatched(UserLoggedIn::class);
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return $mail->hasTo('m.rossi@studenti.poliba.it')
+            && $mail->expiresInMinutes === 30
+            && ! str_contains($mail->verificationUrl, 'm.rossi@studenti.poliba.it');
+    });
+
+    expect($verificationUrl)->not->toBe('');
+    $jwtToken = basename((string) parse_url($verificationUrl, PHP_URL_PATH));
+    $jwtPayload = base64_decode(strtr(explode('.', $jwtToken)[1] ?? '', '-_', '+/'), true);
+    expect($jwtPayload)->toBeString()
+        ->not->toContain('user_id')
+        ->not->toContain('"id"')
+        ->not->toContain('m.rossi@studenti.poliba.it');
+
+    $this->get($verificationUrl)
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success');
+
+    $user = $pendingUser->fresh();
+    expect($user)->not->toBeNull();
     $this->assertAuthenticatedAs($user);
 
     expect($user->name)->toBe('Mario Rossi')
         ->and($user->username)->toBe('m.rossi99')
         ->and($user->role)->toBe(UserRole::Student)
-        ->and($user->is_active)->toBeTrue();
+        ->and($user->is_active)->toBeTrue()
+        ->and($user->email_verified_at)->not->toBeNull();
 
     $profile = StudentProfile::query()->with('academicYear')->where('user_id', $user->id)->firstOrFail();
     expect($profile->degree_program_id)->toBe($ownProgram->id)
@@ -89,8 +124,62 @@ test('student can register with @studenti.poliba.it email and is automatically e
     Event::assertDispatched(UserLoggedIn::class, static fn (UserLoggedIn $event): bool => $event->userId === $user->id);
 });
 
-test('3rd-year student is auto-enrolled in 3rd-year courses plus only selected previous-year courses', function (): void {
+test('unverified registration is hard-deleted after 30 minutes when link expires or purge runs', function (): void {
+    Mail::fake();
+
+    $program = DegreeProgram::factory()->create(['duration_years' => 3]);
+
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Elena',
+        'last' => 'Conti',
+        'username' => 'e.conti',
+        'email' => 'e.conti@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $pendingUser = User::query()->where('email', 'e.conti@studenti.poliba.it')->firstOrFail();
+    $pendingUserId = $pendingUser->id;
+
+    // Advance clock past 30 minutes
+    $this->travel(31)->minutes();
+
+    $this->get($verificationUrl)
+        ->assertRedirect(route('identity.register'))
+        ->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+    expect(User::query()->whereKey($pendingUserId)->exists())->toBeFalse()
+        ->and(StudentProfile::query()->where('user_id', $pendingUserId)->exists())->toBeFalse()
+        ->and(CourseEnrollment::query()->where('user_id', $pendingUserId)->exists())->toBeFalse()
+        ->and(SystemEventLog::query()->where('actor_user_id', $pendingUserId)->exists())->toBeFalse();
+});
+
+test('scheduled purge command hard-deletes expired unverified accounts while keeping verified ones', function (): void {
+    $verified = User::factory()->create(['email_verified_at' => now()->subHour()]);
+    $recentUnverified = User::factory()->unverified()->inactive()->create(['created_at' => now()->subMinutes(10)]);
+    $expiredUnverified = User::factory()->unverified()->inactive()->create(['created_at' => now()->subMinutes(31)]);
+
+    $this->artisan('identity:purge-unverified')
+        ->assertSuccessful();
+
+    expect(User::query()->whereKey($verified->id)->exists())->toBeTrue()
+        ->and(User::query()->whereKey($recentUnverified->id)->exists())->toBeTrue()
+        ->and(User::query()->whereKey($expiredUnverified->id)->exists())->toBeFalse();
+});
+
+test('3rd-year student is auto-enrolled in 3rd-year courses plus only selected previous-year courses after email verification', function (): void {
     Event::fake([UserLoggedIn::class]);
+    Mail::fake();
 
     $program = DegreeProgram::factory()->create(['name' => 'Ingegneria Informatica: Automazione', 'duration_years' => 3]);
 
@@ -112,7 +201,16 @@ test('3rd-year student is auto-enrolled in 3rd-year courses plus only selected p
         'year_of_study' => 3,
         'previous_course_ids' => [$y1Selected->id, $y2Selected->id],
         'enrollment_year' => 2024,
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $this->get($verificationUrl)->assertRedirect(route('dashboard'));
 
     $user = User::query()->where('email', 'l.esposito@studenti.poliba.it')->firstOrFail();
     $profile = StudentProfile::query()->with('academicYear')->where('user_id', $user->id)->firstOrFail();
@@ -193,6 +291,7 @@ test('registration validates year_of_study bounds and rejects invalid previous_c
 
 test('registration rejects emails outside @studenti.poliba.it domain', function (string $invalidEmail): void {
     Event::fake([UserLoggedIn::class]);
+    Mail::fake();
     $program = DegreeProgram::factory()->create();
 
     $response = $this->from(route('identity.register'))->post(route('identity.register.submit'), [
@@ -211,6 +310,7 @@ test('registration rejects emails outside @studenti.poliba.it domain', function 
 
     $this->assertGuest();
     expect(User::query()->count())->toBe(0);
+    Mail::assertNothingSent();
     Event::assertNotDispatched(UserLoggedIn::class);
 })->with([
     'gmail' => 'giulia.bianchi@gmail.com',
@@ -257,20 +357,126 @@ test('authenticated user is redirected away from registration routes', function 
         ->assertRedirect(route('dashboard'));
 });
 
-test('registration endpoint enforces rate limiting', function (): void {
+test('registration endpoint enforces rate limiting both per email (across IPs) and per IP', function (): void {
+    Mail::fake();
     $program = DegreeProgram::factory()->create();
 
-    for ($i = 0; $i < 10; $i++) {
-        $this->post(route('identity.register.submit'), [
-            'email' => 'invalid@gmail.com',
+    // Per-email limit: max 1 request per 30 minutes even from a different IP
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+        ->post(route('identity.register.submit'), [
+            'email' => 'rate.same@studenti.poliba.it',
             'degree_program_id' => $program->id,
             'year_of_study' => 1,
         ]);
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+        ->post(route('identity.register.submit'), [
+            'email' => 'rate.same@studenti.poliba.it',
+            'degree_program_id' => $program->id,
+            'year_of_study' => 1,
+        ])
+        ->assertTooManyRequests();
+
+    // Per-IP limit: max 10 requests per 30 minutes across distinct emails
+    for ($i = 0; $i < 10; $i++) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
+            ->post(route('identity.register.submit'), [
+                'email' => sprintf('rate.ip.%d@studenti.poliba.it', $i),
+                'degree_program_id' => $program->id,
+                'year_of_study' => 1,
+            ]);
     }
 
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
+        ->post(route('identity.register.submit'), [
+            'email' => 'rate.ip.overflow@studenti.poliba.it',
+            'degree_program_id' => $program->id,
+            'year_of_study' => 1,
+        ])
+        ->assertTooManyRequests();
+});
+
+test('clicking an old expired verification link does not delete a newly re-registered pending account', function (): void {
+    Mail::fake();
+    $program = DegreeProgram::factory()->create(['duration_years' => 3]);
+
+    // First registration at t=0
     $this->post(route('identity.register.submit'), [
-        'email' => 'invalid@gmail.com',
+        'first' => 'Luca',
+        'last' => 'Ferretti',
+        'username' => 'l.ferretti',
+        'email' => 'l.ferretti@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
         'degree_program_id' => $program->id,
         'year_of_study' => 1,
-    ])->assertTooManyRequests();
+    ])->assertRedirect(route('identity.login'));
+
+    $oldVerificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$oldVerificationUrl): bool {
+        $oldVerificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    // Advance 31 minutes so first attempt expires and rate-limit window resets
+    $this->travel(31)->minutes();
+    Mail::fake();
+
+    // Re-register with the same email (on-demand purge deletes old account, new one is fresh)
+    $this->post(route('identity.register.submit'), [
+        'first' => 'Luca',
+        'last' => 'Ferretti',
+        'username' => 'l.ferretti',
+        'email' => 'l.ferretti@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+    ])->assertRedirect(route('identity.login'));
+
+    $newVerificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$newVerificationUrl): bool {
+        $newVerificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $newPendingUser = User::query()->where('email', 'l.ferretti@studenti.poliba.it')->firstOrFail();
+
+    // Clicking the OLD expired link must fail WITHOUT deleting the new pending registration
+    $this->get($oldVerificationUrl)
+        ->assertRedirect(route('identity.register'))
+        ->assertSessionHasErrors('email');
+
+    expect(User::query()->whereKey($newPendingUser->id)->exists())->toBeTrue();
+
+    // Clicking the NEW valid link still succeeds
+    $this->get($newVerificationUrl)->assertRedirect(route('dashboard'));
+    expect($newPendingUser->fresh()->email_verified_at)->not->toBeNull();
+});
+
+test('registration rolls back database changes atomically if sending the verification email fails', function (): void {
+    $program = DegreeProgram::factory()->create(['duration_years' => 3]);
+
+    Mail::shouldReceive('to')
+        ->once()
+        ->with('smtp.fail@studenti.poliba.it')
+        ->andThrow(new RuntimeException('SMTP connection refused'));
+
+    $registrationService = app(RegistrationService::class);
+
+    expect(fn () => $registrationService->register([
+        'first' => 'Marco',
+        'last' => 'Fail',
+        'username' => 'm.fail',
+        'email' => 'smtp.fail@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+    ]))->toThrow(RuntimeException::class, 'SMTP connection refused');
+
+    expect(User::query()->where('email', 'smtp.fail@studenti.poliba.it')->exists())->toBeFalse()
+        ->and(StudentProfile::query()->count())->toBe(0)
+        ->and(CourseEnrollment::query()->count())->toBe(0);
 });

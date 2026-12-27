@@ -34,13 +34,24 @@ Route::get('/register', [RegisterController::class, 'create'])
 Route::post('/register', [RegisterController::class, 'store'])
     ->middleware(['guest', 'honeypot', 'throttle:identity.register'])
     ->name('identity.register.submit');
+Route::get('/register/verify/{token}', [RegisterController::class, 'verify'])
+    ->where('token', '[A-Za-z0-9._-]+')
+    ->middleware(['guest', 'throttle:identity.email-verify'])
+    ->name('identity.register.verify');
 
 Route::get('/reset-password', [PasswordResetController::class, 'create'])
     ->middleware('guest')
     ->name('identity.reset-password');
 Route::post('/reset-password', [PasswordResetController::class, 'store'])
-    ->middleware(['guest', 'honeypot', 'throttle:identity.login'])
+    ->middleware(['guest', 'honeypot', 'throttle:identity.reset-password'])
     ->name('identity.reset-password.submit');
+Route::get('/reset-password/confirm/{token}', [PasswordResetController::class, 'showResetForm'])
+    ->where('token', '[A-Za-z0-9._-]+')
+    ->middleware(['guest', 'throttle:identity.email-verify'])
+    ->name('identity.password.reset.form');
+Route::post('/reset-password/confirm', [PasswordResetController::class, 'update'])
+    ->middleware(['guest', 'honeypot', 'throttle:identity.email-verify'])
+    ->name('identity.password.reset.update');
 
 Route::middleware('auth')->group(static function (): void {
     Route::get('/profile', [ProfileController::class, 'show'])->name('identity.profile');

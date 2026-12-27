@@ -3,15 +3,19 @@
 declare(strict_types=1);
 
 use App\Enums\UserRole;
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\DegreeProgram;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
 test('completing registration flashes start_site_tutorial and activates tutorial autostart on dashboard', function (): void {
+    Mail::fake();
+
     $program = DegreeProgram::factory()->create([
         'name' => 'Ingegneria Informatica',
         'code' => 'L-8-TUT',
@@ -25,7 +29,7 @@ test('completing registration flashes start_site_tutorial and activates tutorial
         'year_of_study' => 1,
     ]);
 
-    $response = $this->post(route('identity.register.submit'), [
+    $this->post(route('identity.register.submit'), [
         'first' => 'Elena',
         'last' => 'Rinaldi',
         'username' => 'elena_rinaldi_tut',
@@ -35,7 +39,16 @@ test('completing registration flashes start_site_tutorial and activates tutorial
         'degree_program_id' => $program->id,
         'year_of_study' => 1,
         'website' => '',
-    ]);
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $response = $this->get($verificationUrl);
 
     $response
         ->assertRedirect(route('dashboard'))

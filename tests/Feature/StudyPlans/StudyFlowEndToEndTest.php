@@ -8,6 +8,7 @@ use App\Enums\QuestionType;
 use App\Enums\StudyItemStatus;
 use App\Events\QuizCompleted;
 use App\Events\StudyFileCompleted;
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\Course;
 use App\Models\DegreeProgram;
 use App\Models\Material;
@@ -24,6 +25,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -58,6 +60,8 @@ test('end-to-end study flow from registration and Silo upload through study plan
         'is_active' => true,
     ]);
 
+    Mail::fake();
+
     $this->post(route('identity.register.submit'), [
         'first' => 'Elena',
         'last' => 'Verdi',
@@ -69,7 +73,16 @@ test('end-to-end study flow from registration and Silo upload through study plan
         'year_of_study' => 1,
         'enrollment_year' => 2025,
         'accept' => '1',
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('identity.login'));
+
+    $verificationUrl = '';
+    Mail::assertSent(VerifyRegistrationMail::class, static function (VerifyRegistrationMail $mail) use (&$verificationUrl): bool {
+        $verificationUrl = $mail->verificationUrl;
+
+        return true;
+    });
+
+    $this->get($verificationUrl)->assertRedirect(route('dashboard'));
 
     /** @var User $student */
     $student = User::query()->where('email', 'e.verdi@studenti.poliba.it')->firstOrFail();

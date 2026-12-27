@@ -5,6 +5,14 @@ declare(strict_types=1);
 return [
     'allowed_student_email_domain' => env('RECAPP_ALLOWED_STUDENT_EMAIL_DOMAIN', 'studenti.poliba.it'),
 
+    'email_links' => [
+        'secret' => env('RECAPP_MAIL_TOKEN_SECRET'),
+        'ttl_minutes' => (int) env('RECAPP_MAIL_TOKEN_TTL_MINUTES', 30),
+        'rate_limit_window_minutes' => 30,
+        'max_requests_per_email' => 1,
+        'max_requests_per_ip' => 10,
+    ],
+
     'admin' => [
         'name' => env('RECAPP_ADMIN_NAME', 'Amministratore RecApp'),
         'username' => env('RECAPP_ADMIN_USERNAME', 'admin_recapp'),

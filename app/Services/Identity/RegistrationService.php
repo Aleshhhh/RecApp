@@ -7,6 +7,8 @@ namespace App\Services\Identity;
 use App\Enums\AccessStatus;
 use App\Enums\UserRole;
 use App\Events\UserLoggedIn;
+use App\Exceptions\InvalidEmailTokenException;
+use App\Mail\Identity\VerifyRegistrationMail;
 use App\Models\AccessLog;
 use App\Models\Course;
 use App\Models\DegreeProgram;
@@ -15,15 +17,18 @@ use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
 use App\Services\Materials\EnrollmentService;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 final class RegistrationService
 {
     public function __construct(
         private readonly EnrollmentService $enrollmentService,
+        private readonly SignedEmailTokenService $tokenService,
     ) {}
 
     /**
@@ -132,7 +137,9 @@ final class RegistrationService
      */
     public function register(array $data, ?string $ipAddress = null, ?string $userAgent = null): User
     {
-        $user = DB::transaction(function () use ($data, $ipAddress, $userAgent): User {
+        $this->purgeExpiredUnverifiedUsers();
+
+        $user = DB::transaction(function () use ($data, $ipAddress): User {
             $degreeProgram = DegreeProgram::query()
                 ->active()
                 ->findOrFail((int) $data['degree_program_id']);
@@ -149,7 +156,7 @@ final class RegistrationService
                 'email' => strtolower(trim($data['email'])),
                 'password' => $data['password'],
                 'role' => UserRole::Student,
-                'is_active' => true,
+                'is_active' => false,
             ]);
 
             $studentProfile = StudentProfile::query()->create([
@@ -173,6 +180,82 @@ final class RegistrationService
                 $previousCourseIds,
             );
 
+            SystemEventLog::query()->create([
+                'actor_user_id' => $user->id,
+                'event_type' => 'identity.registration_pending',
+                'level' => 'info',
+                'description' => sprintf('Registrazione avviata in attesa di conferma email nel CdL [%s] (%d° anno).', $degreeProgram->name, $yearOfStudy),
+                'context' => [
+                    'degree_program_id' => $degreeProgram->id,
+                    'year_of_study' => $yearOfStudy,
+                    'previous_course_ids_count' => count($previousCourseIds),
+                    'auto_enrolled_courses_count' => $enrolledCoursesCount,
+                ],
+                'ip_address' => $ipAddress,
+            ]);
+
+            $token = $this->tokenService->issueRegistrationToken($user);
+            $verificationUrl = route('identity.register.verify', ['token' => $token]);
+
+            Mail::to($user->email)->send(new VerifyRegistrationMail(
+                recipientName: $user->firstName(),
+                verificationUrl: $verificationUrl,
+                expiresInMinutes: $this->tokenService->ttlMinutes(),
+            ));
+
+            return $user;
+        });
+
+        return $user;
+    }
+
+    /**
+     * Verifies a signed JWT registration link and activates the user.
+     * If the token or pending account has expired (> 30 minutes), performs hard delete immediately.
+     *
+     * @throws InvalidEmailTokenException
+     */
+    public function verifyRegistration(string $token, ?string $ipAddress = null, ?string $userAgent = null): User
+    {
+        try {
+            $payload = $this->tokenService->verifyToken(
+                $token,
+                SignedEmailTokenService::PURPOSE_EMAIL_VERIFICATION,
+            );
+        } catch (InvalidEmailTokenException $exception) {
+            if ($exception->expired && $exception->email !== null) {
+                $this->hardDeleteUnverifiedByEmail($exception->email);
+            }
+
+            throw $exception;
+        }
+
+        $user = User::query()->where('email', $payload->email)->first();
+
+        if ($user === null) {
+            throw new InvalidEmailTokenException('Account non trovato o già rimosso per scadenza del link.');
+        }
+
+        if ($user->email_verified_at !== null) {
+            throw new InvalidEmailTokenException('Questo account è già stato verificato. Puoi effettuare il login.');
+        }
+
+        $cutoff = CarbonImmutable::now()->subMinutes($this->tokenService->ttlMinutes());
+        if ($user->created_at !== null && $user->created_at->lessThanOrEqualTo($cutoff)) {
+            $this->hardDeleteUser($user);
+
+            throw new InvalidEmailTokenException(
+                message: 'Il link di conferma è scaduto e la registrazione è stata rimossa. Registrati nuovamente.',
+                expired: true,
+                email: $payload->email,
+            );
+        }
+
+        return DB::transaction(function () use ($user, $ipAddress, $userAgent): User {
+            $user->email_verified_at = CarbonImmutable::now();
+            $user->is_active = true;
+            $user->save();
+
             AccessLog::query()->create([
                 'user_id' => $user->id,
                 'email' => $user->email,
@@ -185,20 +268,65 @@ final class RegistrationService
                 'actor_user_id' => $user->id,
                 'event_type' => 'identity.registered',
                 'level' => 'info',
-                'description' => sprintf('Nuovo studente registrato nel CdL [%s] (%d° anno).', $degreeProgram->name, $yearOfStudy),
-                'context' => [
-                    'degree_program_id' => $degreeProgram->id,
-                    'year_of_study' => $yearOfStudy,
-                    'previous_course_ids_count' => count($previousCourseIds),
-                    'auto_enrolled_courses_count' => $enrolledCoursesCount,
-                ],
+                'description' => 'Account studente verificato tramite link email firmato e attivato.',
                 'ip_address' => $ipAddress,
             ]);
 
             return $user;
         });
+    }
 
-        return $user;
+    /**
+     * Hard-deletes all unverified student accounts older than the configured TTL (default 30 minutes).
+     */
+    public function purgeExpiredUnverifiedUsers(): int
+    {
+        $cutoff = CarbonImmutable::now()->subMinutes($this->tokenService->ttlMinutes());
+
+        $expiredUsers = User::query()
+            ->whereNull('email_verified_at')
+            ->where('role', UserRole::Student->value)
+            ->where('created_at', '<=', $cutoff)
+            ->get();
+
+        $deletedCount = 0;
+
+        foreach ($expiredUsers as $user) {
+            $this->hardDeleteUser($user);
+            $deletedCount++;
+        }
+
+        return $deletedCount;
+    }
+
+    public function hardDeleteUnverifiedByEmail(string $email): bool
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $cutoff = CarbonImmutable::now()->subMinutes($this->tokenService->ttlMinutes());
+
+        $user = User::query()
+            ->where('email', $normalizedEmail)
+            ->whereNull('email_verified_at')
+            ->where('role', UserRole::Student->value)
+            ->where('created_at', '<=', $cutoff)
+            ->first();
+
+        if ($user === null) {
+            return false;
+        }
+
+        $this->hardDeleteUser($user);
+
+        return true;
+    }
+
+    public function hardDeleteUser(User $user): void
+    {
+        DB::transaction(static function () use ($user): void {
+            SystemEventLog::query()->where('actor_user_id', $user->id)->delete();
+            AccessLog::query()->where('user_id', $user->id)->delete();
+            $user->delete();
+        });
     }
 
     public function recordInitialLogin(User $user, ?string $ipAddress = null): void

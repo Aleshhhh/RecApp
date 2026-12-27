@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Identity;
 
+use App\Services\Identity\InstitutionalEmailValidator;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class ResetPasswordRequest extends FormRequest
@@ -27,7 +28,13 @@ final class ResetPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                'regex:'.InstitutionalEmailValidator::resetServerRegex(),
+            ],
         ];
     }
 
@@ -39,6 +46,10 @@ final class ResetPasswordRequest extends FormRequest
         return [
             'email.required' => 'Inserisci il tuo indirizzo email universitario.',
             'email.email' => 'Inserisci un indirizzo email valido.',
+            'email.regex' => sprintf(
+                'Inserisci un indirizzo email istituzionale (@%s).',
+                InstitutionalEmailValidator::allowedStudentDomain(),
+            ),
         ];
     }
 }
