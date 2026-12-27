@@ -182,6 +182,8 @@ final class ProfileService
             StudyPlan::query()
                 ->where('author_id', $userId)
                 ->where('is_public', false)
+                ->get()
+                ->each
                 ->delete();
 
             SystemEventLog::query()->create([

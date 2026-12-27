@@ -40,7 +40,7 @@
             <x-ui.panel class="border-danger/40 p-5">
                 <h2 class="mb-2 font-display text-lg font-extrabold text-danger">Eliminazione account (GDPR)</h2>
                 <p class="mb-4 text-pretty text-muted">
-                    Questa azione è irreversibile: rimuove in modo atomico i tuoi dati personali, il profilo studente e le iscrizioni ai corsi, anonimizzando i log di accesso e i contributi nella community secondo il GDPR.
+                    Non si può annullare. Cancella i tuoi dati personali, il profilo, i piani privati e le iscrizioni ai corsi. Materiali, piani pubblici e messaggi che hai condiviso restano, ma senza il tuo nome.
                 </p>
 
                 <x-ui.button type="button" variant="danger" x-on:click="confirmDeleteOpen = true">

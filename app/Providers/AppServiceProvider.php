@@ -56,7 +56,7 @@ class AppServiceProvider extends ServiceProvider
     private function configureRateLimiters(): void
     {
         RateLimiter::for('identity.login', static function (Request $request): Limit {
-            $email = strtolower(trim((string) $request->input('email', '')));
+            $email = self::submittedEmail($request);
             $key = $email.'|'.(string) $request->ip();
 
             return Limit::perMinute(5)->by($key);
@@ -69,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
             $windowMinutes = is_numeric($rawWindow) ? max(1, (int) $rawWindow) : 30;
             $maxPerIp = is_numeric($rawMaxPerIp) ? max(1, (int) $rawMaxPerIp) : 10;
             $maxPerEmail = is_numeric($rawMaxPerEmail) ? max(1, (int) $rawMaxPerEmail) : 1;
-            $email = strtolower(trim((string) $request->input('email', '')));
+            $email = self::submittedEmail($request);
 
             $limits = [
                 Limit::perMinutes($windowMinutes, $maxPerIp)->by('register:ip:'.(string) $request->ip()),
@@ -89,7 +89,7 @@ class AppServiceProvider extends ServiceProvider
             $windowMinutes = is_numeric($rawWindow) ? max(1, (int) $rawWindow) : 30;
             $maxPerIp = is_numeric($rawMaxPerIp) ? max(1, (int) $rawMaxPerIp) : 10;
             $maxPerEmail = is_numeric($rawMaxPerEmail) ? max(1, (int) $rawMaxPerEmail) : 1;
-            $email = strtolower(trim((string) $request->input('email', '')));
+            $email = self::submittedEmail($request);
 
             $limits = [
                 Limit::perMinutes($windowMinutes, $maxPerIp)->by('reset-password:ip:'.(string) $request->ip()),
@@ -137,6 +137,16 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(20)->by($key);
         });
+    }
+
+    /**
+     * The limiters run before validation, so the field can hold anything, an array included.
+     */
+    private static function submittedEmail(Request $request): string
+    {
+        $email = $request->input('email');
+
+        return is_string($email) ? strtolower(trim($email)) : '';
     }
 
     /**

@@ -16,7 +16,7 @@ test('guest can view login page', function (): void {
     $this->get(route('identity.login'))
         ->assertOk()
         ->assertViewIs('identity.login')
-        ->assertSee('Accedi a RECAPP');
+        ->assertSee('Accedi a RecApp');
 });
 
 test('student can log in with valid credentials, writes allowed AccessLog and dispatches UserLoggedIn', function (): void {

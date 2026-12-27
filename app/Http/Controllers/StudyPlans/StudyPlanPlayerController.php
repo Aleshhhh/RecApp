@@ -104,8 +104,11 @@ final class StudyPlanPlayerController extends Controller
 
         return redirect()
             ->route('study-plans.show', $redirectParams)
-            ->with('success', $result['newly_completed']
-                ? 'File completato! Passaggio successivo sbloccato.'
-                : 'Questo file era già stato completato.');
+            ->with('success', match (true) {
+                ! $result['newly_completed'] => 'Questo file era già stato completato.',
+                $result['next_unlocked_item_id'] !== null => 'File completato! Passaggio successivo sbloccato.',
+                $result['progress']->isCompleted() => 'File completato! Hai finito il piano di studio.',
+                default => 'File completato!',
+            });
     }
 }

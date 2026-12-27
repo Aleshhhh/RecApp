@@ -181,7 +181,21 @@ test('a closed thread without a solution accepts one from its author, which is t
         ->patchJson(route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $second]))
         ->assertForbidden();
     $this->actingAs($author)->get(route('community.show', $thread))
+        ->assertSeeInOrder(['Risolta', 'Chiusa'])
         ->assertDontSee('Segna come soluzione');
 
     Event::assertDispatchedTimes(ReplyMarkedCorrect::class, 1);
 });
+
+test('choosing a solution says the thread was closed only when that is what closed it', function (ThreadStatus $status, string $message): void {
+    $thread = Thread::factory()->create(['status' => $status]);
+    $reply = Reply::factory()->create(['thread_id' => $thread->id]);
+    CourseEnrollment::factory()->create(['user_id' => $thread->author_id, 'course_id' => $thread->course_id]);
+
+    $this->actingAs(User::query()->findOrFail($thread->author_id))
+        ->patch(route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $reply]), ['close_thread' => true])
+        ->assertSessionHas('success', $message);
+})->with([
+    'open' => [ThreadStatus::Open, 'Risposta segnata come soluzione! Discussione chiusa.'],
+    'already closed' => [ThreadStatus::Closed, 'Risposta segnata come soluzione!'],
+]);

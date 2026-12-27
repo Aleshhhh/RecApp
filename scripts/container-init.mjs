@@ -8,7 +8,7 @@
  *  2. Crea le directory scrivibili di Laravel (`storage/*`, `bootstrap/cache`)
  *  3. Installa le dipendenze Composer se `vendor/` manca o `composer.lock` è cambiato
  *  4. Installa le dipendenze npm se `node_modules/` manca o `package-lock.json` è cambiato
- *  5. Compila gli asset Vite se `public/build/manifest.json` manca (o dopo `npm ci`)
+ *  5. Compila gli asset Vite se mancano, dopo `npm ci` o se `resources/` è cambiata (es. dopo un `git pull`)
  *  6. Genera `APP_KEY` in `.env` se vuota
  *  7. Pulisce eventuali cache di configurazione/viste obsolete
  *  8. Esegue `php artisan migrate --force --seed` (idempotente)
@@ -114,6 +114,17 @@ function ensureComposerDependencies() {
   }
 }
 
+function newestChange(...targets) {
+  const files = targets.flatMap((target) => [
+    target,
+    ...(fs.statSync(target).isDirectory()
+      ? fs.readdirSync(target, { recursive: true }).map((name) => path.join(target, name))
+      : []),
+  ]);
+
+  return Math.max(...files.map((file) => fs.statSync(file).mtimeMs));
+}
+
 function ensureFrontendAssets() {
   const lockPath = path.join(ROOT, 'package-lock.json');
   const nodeModulesStamp = path.join(ROOT, 'node_modules/.package-lock.json');
@@ -134,10 +145,11 @@ function ensureFrontendAssets() {
     fs.writeFileSync(hashStampPath, `${expectedHash}\n`, 'utf8');
   }
 
-  if (installedNpm || !fs.existsSync(manifestPath)) {
+  const sources = [path.join(ROOT, 'resources'), path.join(ROOT, 'vite.config.js')];
+  if (installedNpm || !fs.existsSync(manifestPath) || newestChange(...sources) > fs.statSync(manifestPath).mtimeMs) {
     run('npm', ['run', 'build']);
   } else {
-    log('Asset Vite già compilati (public/build/manifest.json).');
+    log('Asset Vite già aggiornati (public/build/manifest.json).');
   }
 }
 

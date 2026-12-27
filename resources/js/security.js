@@ -108,6 +108,29 @@ function handleSafeInput(el) {
     }
 }
 
+// Until the answer arrives a second click is ignored: it would publish everything twice.
+// Released after a while because a slow upload can be stopped, and when Back shows the page again.
+function waitForAnswer(form, button) {
+    const release = () => {
+        delete form.dataset.sending;
+        button?.removeAttribute('aria-busy');
+    };
+
+    form.dataset.sending = '';
+    button?.setAttribute('aria-busy', 'true');
+    setTimeout(release, 10_000);
+    window.addEventListener('pageshow', release, { once: true });
+}
+
+let typedForm = null;
+
+/** Leaving now would lose a text that was typed and not sent: the browser asks first. */
+function askBeforeLeaving(event) {
+    if (typedForm.checkVisibility() && !('sending' in typedForm.dataset)) {
+        event.preventDefault();
+    }
+}
+
 let clientSecurityInitialized = false;
 
 export function initClientSecurity() {
@@ -120,6 +143,12 @@ export function initClientSecurity() {
         const target = event.target;
         if (target instanceof HTMLElement && target.matches('[data-safe-input]')) {
             handleSafeInput(target);
+        }
+
+        const form = target.closest?.('form:has(textarea)');
+        if (form) {
+            typedForm = form;
+            window.addEventListener('beforeunload', askBeforeLeaving);
         }
     });
 
@@ -152,10 +181,12 @@ export function initClientSecurity() {
         const method = (form.getAttribute('method') || 'GET').toUpperCase();
         if (method === 'POST') {
             const check = guardForm(form);
-            if (!check.ok) {
+            if (!check.ok || 'sending' in form.dataset) {
                 e.preventDefault();
                 form.reportValidity?.();
+                return;
             }
+            waitForAnswer(form, e.submitter);
         }
     });
 }

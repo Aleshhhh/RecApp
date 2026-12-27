@@ -187,7 +187,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted">
                         <span class="inline-flex items-center gap-1.5">
                             <x-ui.icon name="check" :size="14" class="shrink-0 text-brand" />
-                            Puoi riavviare il tutorial in ogni momento da Guida RECAPP.
+                            Puoi riavviare il tutorial in ogni momento da Guida RecApp.
                         </span>
                         <template x-if="isTutorialActive">
                             <button

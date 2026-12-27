@@ -51,7 +51,7 @@
                 </x-ui.label>
 
                 <x-ui.label title="Testo della discussione">
-                    <x-ui.textarea name="body" required rows="7" minlength="10" maxlength="10000" placeholder="Descrivi il problema, cosa hai già provato e dove ti sei bloccato...">{{ old('body') }}</x-ui.textarea>
+                    <x-ui.textarea name="body" required rows="7" minlength="10" maxlength="10000" placeholder="Descrivi il problema, cosa hai già provato e dove ti sei bloccato…">{{ old('body') }}</x-ui.textarea>
                     <x-ui.field-error name="body" />
                 </x-ui.label>
 

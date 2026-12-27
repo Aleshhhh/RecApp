@@ -105,7 +105,7 @@ final class AdminDashboardService
             });
         }
 
-        return $query->paginate($perPage)->withQueryString();
+        return $query->paginate($perPage)->withQueryString()->fragment('log-eventi');
     }
 
     /**

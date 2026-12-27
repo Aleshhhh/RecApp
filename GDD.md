@@ -46,7 +46,7 @@ Un badge viene assegnato automaticamente una sola volta per studente (`UNIQUE(us
 
 ## 5. Classifiche (Leaderboards — RF-6.7, RF-6.8, RNF-1.3)
 - **Classifica Generale:** ordinata per `total_points DESC`, poi numero di badge `DESC`. Mostra username, punteggio totale e badge ottenuti.
-- **Classifica del Piano di Studio:** relativa a un `StudyPlan` (inclusi gli studenti che lo hanno importato/clonato), ordinata per percentuale di completamento e punteggio medio nei quiz del piano.
+- **Classifica del Piano di Studio:** relativa a un `StudyPlan` (inclusi gli studenti che lo hanno importato/clonato), ordinata per percentuale di completamento e punteggio medio nei quiz del piano. Se l'autore elimina il piano originale, la copia più vecchia ne prende il posto: la classifica resta una sola.
 - **Prestazioni (< 2s):** query indicizzate + caching breve su Redis (es. TTL 60s o invalidazione su aggiornamento punti).
 
 ## 6. Notifiche Sblocco Badge

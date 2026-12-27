@@ -116,6 +116,20 @@
                         </div>
                     @endforeach
                 </div>
+
+                @if ($nextBadge !== null)
+                    <a href="{{ route('gamification.badges') }}#{{ $nextBadge['slug'] }}" class="group -mx-2 flex items-center gap-4 rounded-xl px-2 py-1">
+                        <x-recapp.badge-pin :badge="$nextBadge" :size="64" raw />
+                        <span class="grid min-w-0 flex-1 gap-1">
+                            <span class="text-sm font-extrabold text-ink group-hover:text-brand">Prossimo badge: {{ $nextBadge['name'] }}</span>
+                            <span class="text-xs text-muted">{{ $nextBadge['description'] }}</span>
+                            <span class="mt-1 flex items-center gap-3 text-xs font-bold text-muted tabular-nums">
+                                <x-ui.progress-bar :value="$nextBadge['progress_percent']" :label="'Avanzamento badge '.$nextBadge['name']" class="max-w-80 flex-1" />
+                                {{ $nextBadge['progress_current'] }} di {{ $nextBadge['progress_target'] }}
+                            </span>
+                        </span>
+                    </a>
+                @endif
             </x-ui.panel>
         @endif
 
@@ -139,10 +153,10 @@
 
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     @foreach ($dueReviews as $review)
-                        <article class="flex items-center justify-between gap-3 rounded-xl bg-panel p-3.5 shadow-xs">
-                            <div class="min-w-0">
+                        <article class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-panel p-3.5 shadow-xs">
+                            <div class="min-w-0 flex-[1_1_14rem]">
                                 <p class="text-xs font-bold text-warning">{{ $review['course_name'] }} &middot; {{ $review['plan_title'] }}</p>
-                                <h3 class="font-display text-[15px] font-extrabold break-words text-ink">{{ $review['item_title'] }}</h3>
+                                <h3 class="font-display text-[15px] font-extrabold text-ink">{{ $review['item_title'] }}</h3>
                                 <p class="mt-0.5 text-xs text-muted tabular-nums">
                                     Previsto: {{ $review['next_review_date']->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                                     &middot; Superamenti consecutivi: {{ $review['consecutive_quiz_passes'] }}

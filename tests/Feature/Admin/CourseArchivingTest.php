@@ -60,7 +60,7 @@ test('admin archive and restore routes enforce authorization matrix and record a
     $this->actingAs($activeAdmin)
         ->get(route('admin.dashboard'))
         ->assertOk()
-        ->assertSee('Gestione archiviazione insegnamenti (RNF-2.5)')
+        ->assertSee('Gestione archiviazione insegnamenti')
         ->assertSee('INF-ARC1')
         ->assertSee('Archiviato');
 

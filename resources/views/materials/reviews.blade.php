@@ -20,7 +20,7 @@
 
         <x-ui.panel class="p-5 sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-[1_1_18rem]">
                     <div class="mb-2 flex flex-wrap items-center gap-2">
                         <x-ui.pill>{{ $material->course?->code ?? 'Corso' }} · {{ $material->course?->name ?? 'Insegnamento' }}</x-ui.pill>
                         <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
@@ -47,43 +47,39 @@
         </x-ui.panel>
 
         {{-- Riepilogo valutazioni --}}
-        <div class="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-            <x-ui.panel class="flex flex-col items-center justify-center p-6 text-center">
-                <p class="text-xs font-bold uppercase tracking-wide text-muted">Valutazione media</p>
-                <p class="mt-2 font-display text-5xl font-extrabold text-brand tabular-nums">
-                    {{ $average !== null ? number_format($average, 1, ',', '.') : '—' }}
-                </p>
-                <p class="mt-2 text-sm font-semibold text-ink tabular-nums">
-                    @if ($totalReviews === 0)
-                        Nessuna recensione
-                    @elseif ($totalReviews === 1)
-                        Basata su 1 recensione
-                    @else
-                        Basata su {{ $totalReviews }} recensioni
-                    @endif
-                </p>
-            </x-ui.panel>
+        @if ($totalReviews > 0)
+            <div class="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+                <x-ui.panel class="flex flex-col items-center justify-center p-6 text-center">
+                    <p class="text-xs font-bold uppercase tracking-wide text-muted">Valutazione media</p>
+                    <p class="mt-2 font-display text-5xl font-extrabold text-brand tabular-nums">
+                        {{ number_format((float) $average, 1, ',', '.') }}
+                    </p>
+                    <p class="mt-2 text-sm font-semibold text-ink tabular-nums">
+                        {{ trans_choice('Basata su :count recensione|Basata su :count recensioni', $totalReviews) }}
+                    </p>
+                </x-ui.panel>
 
-            <x-ui.panel class="space-y-3 p-5 sm:p-6">
-                <h2 class="font-display text-lg font-extrabold text-ink">Distribuzione punteggi</h2>
-                <div class="space-y-2.5">
-                    @for ($stars = 5; $stars >= 1; $stars--)
-                        @php
-                            $countForStar = $summary['distribution'][$stars] ?? 0;
-                            $percent = $totalReviews > 0 ? (int) round(($countForStar / $totalReviews) * 100) : 0;
-                        @endphp
-                        <div class="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-sm tabular-nums">
-                            <span class="flex items-center gap-1 font-bold whitespace-nowrap text-ink">
-                                <x-ui.icon name="star" :size="14" class="text-warning" />
-                                {{ $stars }} {{ $stars === 1 ? 'stella' : 'stelle' }}
-                            </span>
-                            <x-ui.progress-bar :value="$percent" :label="'Percentuale valutazioni da '.$stars.' stelle'" />
-                            <span class="text-right text-xs font-bold text-muted">{{ $countForStar }}</span>
-                        </div>
-                    @endfor
-                </div>
-            </x-ui.panel>
-        </div>
+                <x-ui.panel class="space-y-3 p-5 sm:p-6">
+                    <h2 class="font-display text-lg font-extrabold text-ink">Distribuzione punteggi</h2>
+                    <div class="space-y-2.5">
+                        @for ($stars = 5; $stars >= 1; $stars--)
+                            @php
+                                $countForStar = $summary['distribution'][$stars] ?? 0;
+                                $percent = (int) round(($countForStar / $totalReviews) * 100);
+                            @endphp
+                            <div class="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-sm tabular-nums">
+                                <span class="flex items-center gap-1 font-bold whitespace-nowrap text-ink">
+                                    <x-ui.icon name="star" :size="14" class="text-warning" />
+                                    {{ $stars }} {{ $stars === 1 ? 'stella' : 'stelle' }}
+                                </span>
+                                <x-ui.progress-bar :value="$percent" :label="'Percentuale valutazioni da '.$stars.' stelle'" />
+                                <span class="text-right text-xs font-bold text-muted">{{ $countForStar }}</span>
+                            </div>
+                        @endfor
+                    </div>
+                </x-ui.panel>
+            </div>
+        @endif
 
         {{-- Form valutazione --}}
         @if ($canReview)
@@ -108,7 +104,7 @@
                     </x-ui.label>
 
                     <x-ui.label title="Commento (facoltativo, max 1000 caratteri)">
-                        <x-ui.textarea name="comment" rows="3" maxlength="1000" placeholder="Segnala chiarezza, completezza ed eventuali suggerimenti utili ai colleghi...">{{ old('comment', $userReview?->comment) }}</x-ui.textarea>
+                        <x-ui.textarea name="comment" rows="3" maxlength="1000" placeholder="Segnala chiarezza, completezza ed eventuali suggerimenti utili ai colleghi…">{{ old('comment', $userReview?->comment) }}</x-ui.textarea>
                         <x-ui.field-error name="comment" />
                     </x-ui.label>
 
@@ -121,7 +117,7 @@
             </x-ui.panel>
         @elseif ($isArchived)
             <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
-                Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): le recensioni restano consultabili ma non è possibile aggiungerne o eliminarne.
+                Questo insegnamento è archiviato in sola lettura storica: le recensioni restano consultabili ma non è possibile aggiungerne o eliminarne.
             </div>
         @elseif ($isAuthor)
             <div role="status" class="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted">
@@ -168,11 +164,11 @@
                     </div>
 
                     @if ($review->comment)
-                        <p class="mt-3 text-sm leading-relaxed break-words whitespace-pre-wrap text-ink">{{ $review->comment }}</p>
+                        <p class="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-ink">{{ $review->comment }}</p>
                     @endif
                 </x-ui.panel>
             @empty
-                <x-ui.empty title="Ancora nessuna recensione" description="Sii il primo studente del corso a valutare l'utilità di questo materiale." />
+                <x-ui.empty title="Ancora nessuna recensione" :description="$canReview ? 'Sii il primo studente del corso a valutare l\'utilità di questo materiale.' : 'Quando qualcuno lo valuta, la recensione appare qui.'" />
             @endforelse
         </section>
     </div>

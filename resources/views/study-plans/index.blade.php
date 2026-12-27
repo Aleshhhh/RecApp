@@ -40,7 +40,7 @@
                                 <x-ui.pill tone="orange">Archiviato</x-ui.pill>
                             @endif
                         </div>
-                        <h2 class="font-display text-lg leading-snug font-extrabold tracking-[-.02em] break-words text-ink">{{ $plan->title }}</h2>
+                        <h2 class="font-display text-lg leading-snug font-extrabold tracking-[-.02em] text-ink">{{ $plan->title }}</h2>
                         <p class="mt-1 text-xs text-muted tabular-nums">
                             {{ $isMine ? 'Creato da te' : 'Di '.($plan->author->name ?? 'Studente RecApp') }}
                             &middot; {{ trans_choice(':count passaggio|:count passaggi', (int) $plan->getAttribute('items_count')) }}

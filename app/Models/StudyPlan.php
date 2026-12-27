@@ -81,6 +81,20 @@ class StudyPlan extends Model
     }
 
     /**
+     * The students who imported a plan share its leaderboard: when it goes away, the oldest copy takes its place.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(static function (StudyPlan $plan): void {
+            $oldestCopyId = $plan->clonedPlans()->min('id');
+
+            if ($oldestCopyId !== null) {
+                $plan->clonedPlans()->whereKeyNot($oldestCopyId)->update(['source_study_plan_id' => $oldestCopyId]);
+            }
+        });
+    }
+
+    /**
      * @return HasMany<StudyPlan, $this>
      */
     public function clonedPlans(): HasMany

@@ -23,7 +23,7 @@ function isPlaceholderChoice(value, label, required) {
 export function registerRecAppSelect(Alpine) {
     Alpine.data('recappSelect', ({
         searchMode = 'auto',
-        fallbackLabel = 'Seleziona...',
+        fallbackLabel = 'Seleziona…',
         hasServerError = false,
     } = {}) => ({
         _rsId: `recapp-select-${++selectInstanceCounter}`,

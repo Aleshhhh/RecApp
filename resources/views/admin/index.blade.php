@@ -43,7 +43,7 @@
         </div>
 
         <x-ui.panel id="insegnamenti" class="p-5">
-            <h2 class="mb-4 font-display text-lg font-extrabold">Gestione archiviazione insegnamenti (RNF-2.5)</h2>
+            <h2 class="mb-4 font-display text-lg font-extrabold">Gestione archiviazione insegnamenti</h2>
             <p class="mb-4 text-sm text-muted">
                 Un insegnamento archiviato resta consultabile in sola lettura storica (materiali, piani di studio e discussioni) senza consentire nuove iscrizioni, caricamenti o modifiche.
             </p>
@@ -55,7 +55,7 @@
                     aria-label="Cerca insegnamento per nome o codice"
                     value="{{ $courseSearch }}"
                     maxlength="200"
-                    placeholder="Cerca nome o codice..."
+                    placeholder="Cerca nome o codice…"
                     class="w-full rounded-lg py-2 sm:w-72"
                 />
                 <x-ui.button type="submit" variant="secondary">Cerca</x-ui.button>
@@ -193,37 +193,37 @@
             </div>
         </x-ui.panel>
 
-        <x-ui.panel class="p-5">
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <h2 class="font-display text-lg font-extrabold">Log eventi di sistema</h2>
+        <x-ui.panel id="log-eventi" class="scroll-mt-24 p-5">
+            <h2 class="mb-4 font-display text-lg font-extrabold">Log eventi di sistema</h2>
 
-                <form method="GET" action="{{ route('admin.dashboard') }}" class="flex flex-wrap items-center gap-2">
-                    <x-ui.select name="event_type" aria-label="Filtra per tipo evento" class="w-auto rounded-lg py-2">
-                        <option value="">Tutti i tipi</option>
-                        @foreach ($eventTypes as $type)
-                            <option value="{{ $type }}" @selected($filters['event_type'] === $type)>{{ $type }}</option>
-                        @endforeach
-                    </x-ui.select>
-                    <x-ui.select name="level" aria-label="Filtra per livello" class="w-auto rounded-lg py-2">
-                        <option value="">Tutti i livelli</option>
-                        <option value="info" @selected($filters['level'] === 'info')>Info</option>
-                        <option value="warning" @selected($filters['level'] === 'warning')>Avviso</option>
-                        <option value="error" @selected($filters['level'] === 'error')>Errore</option>
-                    </x-ui.select>
-                    <x-ui.input
-                        type="search"
-                        name="q"
-                        aria-label="Cerca nella descrizione eventi"
-                        value="{{ $filters['q'] }}"
-                        placeholder="Cerca descrizione..."
-                        class="w-auto rounded-lg py-2"
-                    />
+            <form method="GET" action="{{ route('admin.dashboard') }}#log-eventi" class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[14rem_11rem_minmax(0,1fr)_auto]">
+                <x-ui.select name="event_type" aria-label="Filtra per tipo evento" class="rounded-lg py-2">
+                    <option value="">Tutti i tipi</option>
+                    @foreach ($eventTypes as $type)
+                        <option value="{{ $type }}" @selected($filters['event_type'] === $type)>{{ $type }}</option>
+                    @endforeach
+                </x-ui.select>
+                <x-ui.select name="level" aria-label="Filtra per livello" class="rounded-lg py-2">
+                    <option value="">Tutti i livelli</option>
+                    <option value="info" @selected($filters['level'] === 'info')>Info</option>
+                    <option value="warning" @selected($filters['level'] === 'warning')>Avviso</option>
+                    <option value="error" @selected($filters['level'] === 'error')>Errore</option>
+                </x-ui.select>
+                <x-ui.input
+                    type="search"
+                    name="q"
+                    aria-label="Cerca nella descrizione eventi"
+                    value="{{ $filters['q'] }}"
+                    placeholder="Cerca descrizione…"
+                    class="rounded-lg py-2"
+                />
+                <div class="flex flex-wrap gap-2">
                     <x-ui.button type="submit" variant="secondary">Filtra</x-ui.button>
                     @if ($hasLogFilters)
-                        <x-ui.button variant="subtle" :href="route('admin.dashboard')">Azzera filtri</x-ui.button>
+                        <x-ui.button variant="subtle" :href="route('admin.dashboard').'#log-eventi'">Azzera filtri</x-ui.button>
                     @endif
-                </form>
-            </div>
+                </div>
+            </form>
 
             <div class="overflow-x-auto">
                 <table class="{{ $stackedTable }} md:min-w-[640px]">
@@ -239,15 +239,15 @@
                     <tbody class="divide-y divide-line">
                         @forelse ($eventLogs as $log)
                             @php
-                                $levelTone = match (strtolower((string) $log->level)) {
-                                    'error', 'critical' => 'danger',
-                                    'warning' => 'orange',
-                                    default => 'blue',
+                                [$levelTone, $levelLabel] = match (strtolower((string) $log->level)) {
+                                    'error', 'critical' => ['danger', 'Errore'],
+                                    'warning' => ['orange', 'Avviso'],
+                                    default => ['blue', 'Info'],
                                 };
                             @endphp
                             <tr>
                                 <td class="py-2.5 pr-4 whitespace-nowrap text-xs text-muted tabular-nums">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
-                                <td class="py-2.5 pr-4"><x-ui.pill :tone="$levelTone">{{ $log->level }}</x-ui.pill></td>
+                                <td class="py-2.5 pr-4"><x-ui.pill :tone="$levelTone">{{ $levelLabel }}</x-ui.pill></td>
                                 <td class="py-2.5 pr-4 font-mono text-xs">{{ $log->event_type }}</td>
                                 <td class="py-2.5 pr-4 text-xs text-muted">{{ $log->actor?->username ?? 'Sistema' }}</td>
                                 <td class="py-2.5 text-sm">{{ $log->description }}</td>

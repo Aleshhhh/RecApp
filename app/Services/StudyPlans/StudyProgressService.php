@@ -166,7 +166,7 @@ final class StudyProgressService
                 ->firstOrFail();
 
             $lockedState->update([
-                'last_page_viewed' => max($lockedState->last_page_viewed, $pageNumber),
+                'last_page_viewed' => $pageNumber,
             ]);
 
             StudyPlanProgress::query()

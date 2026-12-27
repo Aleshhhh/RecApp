@@ -22,7 +22,7 @@ final class DeleteAccountRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string', 'current_password'],
+            'current_password' => ['bail', 'required', 'string', 'current_password'],
         ];
     }
 

@@ -95,10 +95,13 @@ test('completing items sequentially unlocks the next item, updates completion pe
             'url' => 'https://silo.local/signed/test.pdf',
         ]);
 
-    $this->actingAs($student)
-        ->postJson(route('study-plans.items.page', ['studyPlan' => $plan, 'item' => $item1]), ['page' => 14])
-        ->assertOk()
-        ->assertJson(['last_page_viewed' => 14]);
+    // A page typed wrong can be corrected: the last number saved is the one that counts
+    foreach ([140, 14] as $page) {
+        $this->actingAs($student)
+            ->postJson(route('study-plans.items.page', ['studyPlan' => $plan, 'item' => $item1]), ['page' => $page])
+            ->assertOk()
+            ->assertJson(['last_page_viewed' => $page]);
+    }
 
     // 2. Completing item 1 marks it completed, unlocks item 2, updates progress to 50% and dispatches StudyFileCompleted
     $this->actingAs($student)
@@ -150,6 +153,24 @@ test('completing items sequentially unlocks the next item, updates completion pe
         ->firstOrFail();
 
     expect($state1->last_page_viewed)->toBe(20);
+});
+
+test('the last file of a plan does not promise a next one', function (): void {
+    $plan = StudyPlan::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $plan->course_id]);
+    [$first, $last] = StudyPlanItem::factory()->count(2)->sequence(['position' => 1], ['position' => 2])->create(['study_plan_id' => $plan->id])->all();
+
+    $this->actingAs($student)->get(route('study-plans.show', $plan))
+        ->assertSee('Segna file come completato e sblocca il prossimo');
+    $this->post(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $first]))
+        ->assertSessionHas('success', 'File completato! Passaggio successivo sbloccato.');
+
+    $this->get(route('study-plans.show', ['studyPlan' => $plan, 'item' => $last]))
+        ->assertSee('Segna file come completato')
+        ->assertDontSee('e sblocca il prossimo');
+    $this->post(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $last]))
+        ->assertSessionHas('success', 'File completato! Hai finito il piano di studio.');
 });
 
 test('cross-plan item access returns 404', function (): void {

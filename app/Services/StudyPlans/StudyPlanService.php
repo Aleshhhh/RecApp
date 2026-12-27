@@ -291,7 +291,7 @@ final class StudyPlanService
 
     public function delete(StudyPlan $plan): void
     {
-        $plan->delete();
+        DB::transaction(static fn (): ?bool => $plan->delete());
     }
 
     /**
@@ -361,16 +361,18 @@ final class StudyPlanService
     {
         $now = now();
 
-        $progress = StudyPlanProgress::query()->create([
-            'study_plan_id' => $plan->id,
-            'user_id' => $student->id,
-            'completion_percentage' => 0.0,
-            'average_quiz_score' => null,
-            'started_at' => $now,
-            'last_activity_at' => $now,
-        ]);
+        // Two tabs opening the plan for the first time get here together: the second one reuses the first row.
+        $progress = StudyPlanProgress::query()->createOrFirst(
+            ['study_plan_id' => $plan->id, 'user_id' => $student->id],
+            [
+                'completion_percentage' => 0.0,
+                'average_quiz_score' => null,
+                'started_at' => $now,
+                'last_activity_at' => $now,
+            ],
+        );
 
-        if ($items !== []) {
+        if ($progress->wasRecentlyCreated && $items !== []) {
             $stateRows = [];
             foreach ($items as $index => $item) {
                 $isFirst = $index === 0;

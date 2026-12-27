@@ -30,7 +30,7 @@
                     <x-ui.button variant="subtle" :href="route('identity.login')">
                         Accedi
                     </x-ui.button>
-                    <x-ui.button variant="primary" :href="route('identity.register')">
+                    <x-ui.button variant="primary" :href="route('identity.register')" class="max-sm:hidden">
                         Registrati
                     </x-ui.button>
                 @endauth
@@ -44,7 +44,7 @@
                         Trasforma gli appunti del Politecnico in studio attivo.
                     </h1>
                     <p class="mt-4 max-w-xl text-base leading-relaxed text-pretty text-muted">
-                        RecApp riunisce i materiali dei tuoi insegnamenti in piani di studio sequenziali con verifica sui PDF, quiz di richiamo attivo, ripasso distribuito (Spaced Retrieval) e Q&amp;A di corso.
+                        I materiali dei tuoi insegnamenti diventano piani di studio a tappe: leggi i PDF, ti metti alla prova con i quiz e ripassi al momento giusto.
                     </p>
 
                     <div class="mt-7 flex flex-wrap items-center gap-3">
@@ -78,26 +78,42 @@
                         <li class="flex items-start gap-3">
                             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-panel font-display text-xs font-extrabold text-brand tabular-nums">1</span>
                             <div>
-                                <p class="font-bold text-ink text-pretty">Archivio verificato per insegnamento</p>
-                                <p class="mt-0.5 text-xs text-muted text-pretty">Dispense, appunti, slide ed esercizi svolti organizzati per corso e anno accademico.</p>
+                                <p class="font-bold text-ink text-pretty">Materiali ordinati per insegnamento</p>
+                                <p class="mt-0.5 text-xs text-muted text-pretty">Dispense, appunti, slide ed esercizi svolti, divisi per corso e anno accademico.</p>
                             </div>
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-panel font-display text-xs font-extrabold text-brand tabular-nums">2</span>
                             <div>
-                                <p class="font-bold text-ink text-pretty">Piani sequenziali, quiz e Spaced&nbsp;Retrieval</p>
-                                <p class="mt-0.5 text-xs text-muted text-pretty">Sblocca il materiale successivo al completamento e ripassa alla scadenza calcolata dal server.</p>
+                                <p class="font-bold text-ink text-pretty">Piani a tappe, quiz e ripassi</p>
+                                <p class="mt-0.5 text-xs text-muted text-pretty">Finisci un passaggio per sbloccare il prossimo. RecApp ti dice quando ripassare.</p>
                             </div>
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-panel font-display text-xs font-extrabold text-brand tabular-nums">3</span>
                             <div>
-                                <p class="font-bold text-ink text-pretty">Community Q&amp;A e continuità di studio</p>
-                                <p class="mt-0.5 text-xs text-muted text-pretty">Risolvi dubbi d'esame con risposte verificate, streak giornaliere, badge e classifiche.</p>
+                                <p class="font-bold text-ink text-pretty">Domande e risposte tra colleghi</p>
+                                <p class="mt-0.5 text-xs text-muted text-pretty">Chiedi un dubbio d'esame, scegli la risposta giusta, accumula punti e badge.</p>
                             </div>
                         </li>
                     </ol>
                 </div>
+            </div>
+
+            <div class="mt-10 flex flex-wrap items-center gap-x-10 gap-y-6 border-t border-line pt-8">
+                <div class="min-w-60 flex-1">
+                    <h2 class="font-display text-xl font-extrabold tracking-[-0.02em] text-ink">Lo studio lascia il segno</h2>
+                    <p class="mt-1 max-w-[42ch] text-sm leading-relaxed text-pretty text-muted">
+                        Costanza, quiz superati, risposte utili ai colleghi: ogni traguardo diventa un badge da tenere.
+                    </p>
+                </div>
+                <ul class="flex gap-1 sm:gap-3" aria-hidden="true">
+                    @foreach (['costanza-5', 'lettore-attivo', 'tutor', 'maestro-del-ripasso', 'costanza-100'] as $slug)
+                        <li class="group">
+                            <x-recapp.badge-pin :badge="['slug' => $slug, 'icon_key' => 'star']" :size="92" class="max-sm:size-14" />
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         </section>
     </div>
