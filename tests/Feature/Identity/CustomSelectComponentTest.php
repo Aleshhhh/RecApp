@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\DegreeProgram;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 
@@ -33,7 +34,7 @@ test('ui select component renders custom dropdown markup backed by native select
         ->not->toContain('<?php');
 });
 
-test('ui select component preserves compact w-auto overrides without conflicting utility classes', function (): void {
+test('ui select component preserves compact w-auto overrides without conflicting trigger utility classes', function (): void {
     $html = Blade::render(
         <<<'BLADE'
         <x-ui.select name="level" aria-label="Filtra per livello" class="w-auto rounded-lg py-2">
@@ -43,25 +44,34 @@ test('ui select component preserves compact w-auto overrides without conflicting
         BLADE,
     );
 
-    expect($html)
-        ->toContain('inline-block w-auto max-w-full')
+    preg_match('/<button\b[^>]*x-ref="rsTrigger"[^>]*>/s', $html, $triggerMatch);
+
+    expect($triggerMatch)->not->toBeEmpty();
+    expect($html)->toContain('inline-block w-auto max-w-full');
+    expect($triggerMatch[0])
         ->toContain('w-auto min-w-[10.5rem]')
         ->toContain('rounded-lg py-2')
-        ->not->toContain('rounded-xl');
+        ->not->toContain('rounded-xl')
+        ->not->toContain('py-2.5');
 });
 
 test('ui select component marks server validation errors cleanly', function (): void {
+    $previousErrors = View::shared('errors');
     $errors = new ViewErrorBag;
     $errors->put('default', new MessageBag(['degree_program_id' => ['Seleziona un corso di laurea valido.']]));
+    View::share('errors', $errors);
 
-    $html = Blade::render(
-        <<<'BLADE'
-        <x-ui.select name="degree_program_id">
-            <option value="">Seleziona...</option>
-        </x-ui.select>
-        BLADE,
-        ['errors' => $errors],
-    );
+    try {
+        $html = Blade::render(
+            <<<'BLADE'
+            <x-ui.select name="degree_program_id">
+                <option value="">Seleziona...</option>
+            </x-ui.select>
+            BLADE,
+        );
+    } finally {
+        View::share('errors', $previousErrors ?? new ViewErrorBag);
+    }
 
     expect($html)
         ->toContain('hasServerError: true')
