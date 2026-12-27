@@ -22,7 +22,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Al termine di `recapp-init` (puoi seguirlo con `docker compose logs -f app-init`), l'applicazione è subito pronta su **`http://localhost:8080`** con tutti i servizi (`app`, `nginx`, `queue`, `postgres`, `redis`, `silo`) attivi e sani.
+Al termine di `recapp-init` (puoi seguirlo con `docker compose logs -f app-init`), l'applicazione è subito pronta su **`http://localhost:8080`** con tutti i servizi (`app`, `nginx`, `queue`, `scheduler`, `postgres`, `redis`, `silo`, `mailpit`) attivi e sani. Le email di sviluppo (conferma registrazione, recupero password) si leggono su **`http://localhost:8025`**.
 
 > Su Linux, se il tuo utente ha UID/GID diverso da `1000`, compila l'immagine con i tuoi ID per evitare problemi di permessi:
 > ```bash

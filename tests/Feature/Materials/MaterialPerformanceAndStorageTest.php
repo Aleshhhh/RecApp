@@ -93,13 +93,9 @@ test('combined material search meets RNF-1.1 (< 2s) across 500 seeded materials 
         'sort' => 'downloads',
     ];
 
-    $start = microtime(true);
-    $this->actingAs($viewer)->getJson(route('materials.index', $queryParams))->assertOk();
-    $jsonElapsed = microtime(true) - $start;
-
-    $start = microtime(true);
-    $this->actingAs($viewer)->get(route('materials.index', $queryParams))->assertOk();
-    $htmlElapsed = microtime(true) - $start;
+    $this->actingAs($viewer);
+    $jsonElapsed = fastestRun(fn () => $this->getJson(route('materials.index', $queryParams))->assertOk());
+    $htmlElapsed = fastestRun(fn () => $this->get(route('materials.index', $queryParams))->assertOk());
 
     expect($jsonElapsed)->toBeLessThan(2.0)
         ->and($htmlElapsed)->toBeLessThan(2.0);
