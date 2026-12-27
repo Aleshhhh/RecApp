@@ -62,7 +62,7 @@
                     <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">
                         {{ number_format($summary['total_points'], 0, ',', '.') }}
                     </p>
-                    <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">Punti · Streak {{ $summary['current_streak'] }}g</p>
+                    <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">{{ $summary['total_points'] === 1 ? 'Punto' : 'Punti' }} · Streak {{ $summary['current_streak'] }}g</p>
                 </div>
             </a>
 
@@ -74,7 +74,7 @@
                     <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">
                         {{ $summary['completed_files_count'] }}
                     </p>
-                    <p class="mt-1.5 text-sm leading-snug text-muted">PDF completati</p>
+                    <p class="mt-1.5 text-sm leading-snug text-muted">{{ $summary['completed_files_count'] === 1 ? 'PDF completato' : 'PDF completati' }}</p>
                 </div>
             </a>
 
@@ -87,7 +87,7 @@
                         {{ $summary['passed_quizzes_count'] }}
                     </p>
                     <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">
-                        Quiz superati
+                        {{ $summary['passed_quizzes_count'] === 1 ? 'Quiz superato' : 'Quiz superati' }}
                         @if ($summary['overall_quiz_average'] !== null)
                             · {{ number_format($summary['overall_quiz_average'], 0) }}%
                         @endif
@@ -104,7 +104,7 @@
                         {{ $summary['active_plans_count'] }}
                     </p>
                     <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">
-                        Piani seguiti ({{ $summary['completed_plans_count'] }} conclusi)
+                        {{ $summary['active_plans_count'] === 1 ? 'Piano seguito' : 'Piani seguiti' }} ({{ $summary['completed_plans_count'] }} {{ $summary['completed_plans_count'] === 1 ? 'concluso' : 'conclusi' }})
                     </p>
                 </div>
             </a>
@@ -122,7 +122,7 @@
                         @endif
                     </p>
                     <p class="mt-1.5 text-sm leading-snug text-muted">
-                        {{ $summary['due_reviews_count'] > 0 ? 'Ripassi in scadenza' : 'In classifica' }}
+                        {{ $summary['due_reviews_count'] > 0 ? ($summary['due_reviews_count'] === 1 ? 'Ripasso in scadenza' : 'Ripassi in scadenza') : 'In classifica' }}
                     </p>
                 </div>
             </a>
@@ -238,7 +238,7 @@
                                             </h3>
                                             <p class="mt-1.5 text-xs text-muted tabular-nums">
                                                 Di {{ $plan['author_name'] }}
-                                                &middot; {{ $plan['completed_items'] }}/{{ $plan['total_items'] }} file completati
+                                                &middot; {{ $plan['completed_items'] }}/{{ $plan['total_items'] }} {{ $plan['total_items'] === 1 ? 'file completato' : 'file completati' }}
                                                 @if ($plan['average_quiz_score'] !== null)
                                                     &middot; Media quiz {{ number_format($plan['average_quiz_score'], 0) }}%
                                                 @endif
@@ -406,7 +406,7 @@
                                     @endforeach
                                 </div>
                                 <p class="mt-2 text-xs text-muted">
-                                    Ultimi {{ count($chartAttempts) }} tentativi · ✓ Verde = superato, ! Rosso = da ripetere
+                                    {{ count($chartAttempts) === 1 ? 'Ultimo tentativo' : 'Ultimi '.count($chartAttempts).' tentativi' }} · ✓ Verde = superato, ! Rosso = da ripetere
                                 </p>
                             </div>
 

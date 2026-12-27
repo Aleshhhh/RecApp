@@ -66,4 +66,8 @@ Route::middleware('auth')->group(static function (): void {
         ->whereNumber(['studyPlan', 'question'])
         ->middleware(['honeypot', 'throttle:study-plans.report'])
         ->name('study-plans.questions.report');
+    Route::patch('/plans/{studyPlan}/reports/{report}/resolve', [QuizController::class, 'resolveReport'])
+        ->whereNumber(['studyPlan', 'report'])
+        ->middleware('honeypot')
+        ->name('study-plans.reports.resolve');
 });

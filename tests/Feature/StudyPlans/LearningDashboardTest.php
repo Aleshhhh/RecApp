@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\StudyItemStatus;
 use App\Models\Course;
+use App\Models\CourseArchive;
 use App\Models\CourseEnrollment;
 use App\Models\DegreeProgram;
 use App\Models\Material;
@@ -210,4 +211,41 @@ test('dashboard handles brand-new student with zero study plans gracefully', fun
         ->assertSee('Ciao, Marco!')
         ->assertSee('Nessun piano in corso')
         ->assertSee('Nessun tentativo quiz completato finora.');
+});
+
+test('dashboard never offers plans the student cannot open nor reviews of archived courses', function (): void {
+    $student = User::factory()->create();
+    $left = Course::factory()->create();
+    $archived = Course::factory()->create();
+    $current = Course::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $archived->id]);
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $current->id]);
+    CourseArchive::factory()->create(['course_id' => $archived->id]);
+
+    $plans = [
+        StudyPlan::factory()->create(['course_id' => $left->id, 'title' => 'Corso lasciato']),
+        StudyPlan::factory()->create(['course_id' => $archived->id, 'title' => 'Corso archiviato']),
+        StudyPlan::factory()->privatePlan()->create(['course_id' => $current->id, 'title' => 'Diventato privato']),
+    ];
+
+    foreach ($plans as $plan) {
+        $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
+        $progress = StudyPlanProgress::factory()->create(['study_plan_id' => $plan->id, 'user_id' => $student->id, 'completion_percentage' => 0.0, 'completed_at' => null]);
+        StudyPlanItemState::factory()->create([
+            'study_plan_progress_id' => $progress->id,
+            'study_plan_item_id' => $item->id,
+            'status' => StudyItemStatus::Unlocked,
+            'next_review_date' => now()->subDay(),
+        ]);
+    }
+    StudyPlan::factory()->create(['course_id' => $archived->id, 'title' => 'Suggerito archiviato']);
+
+    $this->actingAs($student)->getJson(route('dashboard'))
+        ->assertOk()
+        ->assertJsonPath('summary.due_reviews_count', 0)
+        ->assertJsonCount(0, 'due_reviews')
+        ->assertJsonCount(0, 'upcoming_reviews')
+        ->assertJsonCount(0, 'in_progress_plans')
+        ->assertJsonCount(0, 'available_plans')
+        ->assertJsonPath('course_breakdown.1.plans_count', 0);
 });

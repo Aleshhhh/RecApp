@@ -24,9 +24,56 @@
                     </form>
                 @endcan
 
+                @can('update', $studyPlan)
+                    <div x-data="{ editPlan: @js($errors->hasAny(['title', 'description', 'spaced_retrieval_enabled', 'is_public'])) }">
+                        <x-ui.button type="button" variant="secondary" x-on:click="editPlan = true">
+                            Modifica piano
+                        </x-ui.button>
+
+                        <x-ui.modal title="Modifica piano" open-expr="editPlan" close-expr="editPlan = false">
+                            <form method="POST" action="{{ route('study-plans.update', $studyPlan) }}" class="grid gap-4">
+                                @csrf
+                                @method('PATCH')
+                                <x-ui.honeypot />
+
+                                <x-ui.label title="Titolo del piano">
+                                    <x-ui.input name="title" required maxlength="180" value="{{ old('title', $studyPlan->title) }}" />
+                                    <x-ui.field-error name="title" />
+                                </x-ui.label>
+
+                                <x-ui.label title="Descrizione (facoltativa)">
+                                    <x-ui.textarea name="description" rows="3" maxlength="2000">{{ old('description', $studyPlan->description) }}</x-ui.textarea>
+                                    <x-ui.field-error name="description" />
+                                </x-ui.label>
+
+                                <div class="grid gap-1 rounded-xl bg-surface px-4 py-2">
+                                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
+                                        <input type="hidden" name="spaced_retrieval_enabled" value="0">
+                                        <input type="checkbox" name="spaced_retrieval_enabled" value="1" class="size-5 shrink-0 accent-brand" @checked(old('spaced_retrieval_enabled', $studyPlan->spaced_retrieval_enabled))>
+                                        <span>Attiva ripasso distribuito (Spaced Retrieval)</span>
+                                    </label>
+                                    <x-ui.field-error name="spaced_retrieval_enabled" />
+
+                                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-ink">
+                                        <input type="hidden" name="is_public" value="0">
+                                        <input type="checkbox" name="is_public" value="1" class="size-5 shrink-0 accent-brand" @checked(old('is_public', $studyPlan->is_public))>
+                                        <span>Rendi pubblico e importabile dagli altri studenti del corso</span>
+                                    </label>
+                                    <x-ui.field-error name="is_public" />
+                                </div>
+
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <x-ui.button type="button" variant="secondary" x-on:click="editPlan = false">Annulla</x-ui.button>
+                                    <x-ui.button type="submit" variant="primary">Salva modifiche</x-ui.button>
+                                </div>
+                            </form>
+                        </x-ui.modal>
+                    </div>
+                @endcan
+
                 @can('delete', $studyPlan)
                     <div x-data="{ confirmDeletePlan: false }">
-                        <x-ui.button type="button" variant="danger" x-on:click="confirmDeletePlan = true">
+                        <x-ui.button type="button" variant="subtle" x-on:click="confirmDeletePlan = true">
                             Elimina piano
                         </x-ui.button>
 
@@ -65,9 +112,9 @@
             @if ($isArchived)
                 <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
             @endif
-            <span>{{ $studyPlan->items->count() }} passaggi</span>
+            <span>{{ $studyPlan->items->count() }} {{ $studyPlan->items->count() === 1 ? 'passaggio' : 'passaggi' }}</span>
             @if ($progress->average_quiz_score !== null)
-                <span>Media quiz: <strong class="text-ink">{{ number_format($progress->average_quiz_score, 1, ',', '.') }}%</strong></span>
+                <span>Media quiz: <strong class="text-ink">{{ \Illuminate\Support\Number::percentage($progress->average_quiz_score, maxPrecision: 1, locale: 'it') }}</strong></span>
             @endif
         </x-ui.panel>
 
@@ -75,6 +122,32 @@
             <div role="status" class="rounded-2xl border border-[#f5d2a4] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#8e4c13]">
                 Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): puoi consultare liberamente i materiali PDF e le domande, ma non è possibile salvare avanzamenti, inviare quiz o segnalazioni.
             </div>
+        @endif
+
+        @if ($openReports?->isNotEmpty())
+            <x-ui.panel class="p-5">
+                <h2 class="font-display text-lg font-extrabold">Segnalazioni aperte ({{ $openReports->count() }})</h2>
+                <ul class="mt-2 divide-y divide-line">
+                    @foreach ($openReports as $report)
+                        <li class="flex flex-wrap items-start justify-between gap-3 py-3">
+                            <div class="min-w-0 break-words">
+                                <p class="font-bold text-ink">{{ $report->question->prompt }}</p>
+                                <p class="text-sm text-ink">Motivo: {{ $report->reason }}</p>
+                                @if ($report->details)
+                                    <p class="text-sm text-muted">{{ $report->details }}</p>
+                                @endif
+                                <p class="text-xs text-muted tabular-nums">Segnalata il {{ $report->created_at?->timezone(config('app.timezone'))->format('d/m/Y') }}</p>
+                            </div>
+                            <form method="POST" action="{{ route('study-plans.reports.resolve', ['studyPlan' => $studyPlan, 'report' => $report]) }}">
+                                @csrf
+                                @method('PATCH')
+                                <x-ui.honeypot />
+                                <x-ui.button type="submit" variant="secondary">Segna come risolta</x-ui.button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-ui.panel>
         @endif
 
         <div class="grid items-start gap-4 xl:grid-cols-[290px_minmax(0,1fr)]">
@@ -231,6 +304,33 @@
                                         <p class="mt-1 text-sm leading-relaxed text-muted text-pretty">{{ $activeItem->quiz->description }}</p>
                                     @endif
                                 </div>
+
+                                @if ($reviewedAttempt !== null)
+                                    <section tabindex="-1" autofocus aria-labelledby="quiz-results-title" class="scroll-mt-24 rounded-xl border border-line p-4">
+                                        <h4 id="quiz-results-title" class="font-display text-base font-extrabold tabular-nums">
+                                            Risultato del tentativo: {{ $reviewedAttempt->correct_answers }}/{{ $reviewedAttempt->total_questions }} ({{ \Illuminate\Support\Number::percentage($reviewedAttempt->score_percentage, maxPrecision: 1, locale: 'it') }})
+                                        </h4>
+                                        <ol class="mt-2 divide-y divide-line text-sm">
+                                            @foreach ($reviewedAttempt->answers ?? [] as $answer)
+                                                @php($reviewed = $activeItem->quiz->questions->firstWhere('id', $answer['question_id']))
+                                                <li class="grid gap-1 break-words py-3">
+                                                    <p class="font-bold text-ink">{{ $reviewed?->position }}. {{ $reviewed?->prompt }}</p>
+                                                    <p class="flex items-center gap-1.5 font-bold {{ $answer['is_correct'] ? 'text-emerald-700' : 'text-red-700' }}">
+                                                        <x-ui.icon :name="$answer['is_correct'] ? 'check' : 'x'" :size="16" class="shrink-0" />
+                                                        {{ $answer['is_correct'] ? 'Corretta' : 'Sbagliata' }}
+                                                    </p>
+                                                    <p><span class="text-muted">La tua risposta:</span> {{ $answer['submitted'] !== '' ? $answer['submitted'] : 'Nessuna risposta' }}</p>
+                                                    @if (! $answer['is_correct'])
+                                                        <p><span class="text-muted">Risposta corretta:</span> {{ $answer['correct_answer'] }}</p>
+                                                    @endif
+                                                    @if ($answer['explanation'])
+                                                        <p><span class="text-muted">Spiegazione:</span> {{ $answer['explanation'] }}</p>
+                                                    @endif
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    </section>
+                                @endif
 
                                 <form method="POST" action="{{ route('study-plans.quiz.submit', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}" class="grid gap-4">
                                     @csrf

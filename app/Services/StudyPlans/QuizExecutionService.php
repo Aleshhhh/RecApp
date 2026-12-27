@@ -17,7 +17,7 @@ use App\Models\StudyPlanProgress;
 use App\Models\SystemEventLog;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use DateTimeImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class QuizExecutionService
@@ -87,7 +87,7 @@ final class QuizExecutionService
 
         $scorePercentage = round(($correctAnswers / $totalQuestions) * 100, 2);
         $passed = $this->spacedRetrieval->isPassingScore($scorePercentage, $quiz->pass_threshold_percent);
-        $completedAt = new DateTimeImmutable;
+        $completedAt = CarbonImmutable::now();
 
         $persisted = DB::transaction(function () use (
             $student,
@@ -118,10 +118,25 @@ final class QuizExecutionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $newConsecutivePasses = $passed ? ($lockedState->consecutive_quiz_passes + 1) : 0;
+            // A pass is a new step only if it is the first one or the review is due, otherwise
+            // repeating the quiz would push the review months away. Without spaced retrieval
+            // there is no schedule, so only the first pass counts.
+            $isEarlyPass = $passed
+                && $lockedState->consecutive_quiz_passes > 0
+                && ($plan->spaced_retrieval_enabled
+                    ? $lockedState->next_review_date?->greaterThan($completedAt) === true
+                    : true);
+
+            $newConsecutivePasses = match (true) {
+                ! $passed => 0,
+                $isEarlyPass => $lockedState->consecutive_quiz_passes,
+                default => $lockedState->consecutive_quiz_passes + 1,
+            };
             $nextReviewDate = null;
 
-            if ($plan->spaced_retrieval_enabled) {
+            if ($plan->spaced_retrieval_enabled && $isEarlyPass) {
+                $nextReviewDate = $lockedState->next_review_date;
+            } elseif ($plan->spaced_retrieval_enabled) {
                 $calculatedDate = $this->spacedRetrieval->calculateNextReviewDate(
                     scorePercentage: $scorePercentage,
                     consecutivePasses: $newConsecutivePasses,
@@ -201,6 +216,35 @@ final class QuizExecutionService
         });
     }
 
+    public function resolveReport(StudyPlan $plan, QuestionReport $report): void
+    {
+        $report->loadMissing('question.quiz.studyPlanItem');
+
+        if ($report->question?->quiz?->studyPlanItem?->study_plan_id !== $plan->id) {
+            abort(404, 'Segnalazione non appartenente a questo piano di studio.');
+        }
+
+        if ($report->status === 'open') {
+            $report->update(['status' => 'resolved', 'resolved_at' => now()]);
+        }
+    }
+
+    /**
+     * The reporter is deliberately not loaded: plan authors never see who reported.
+     *
+     * @return Collection<int, QuestionReport>
+     */
+    public function openReports(StudyPlan $plan): Collection
+    {
+        return QuestionReport::query()
+            ->open()
+            ->whereHas('question.quiz.studyPlanItem', static fn ($query) => $query->where('study_plan_id', $plan->id))
+            ->with('question')
+            ->latest()
+            ->latest('id')
+            ->get();
+    }
+
     /**
      * @return array{0: string, 1: bool}
      */
@@ -223,8 +267,8 @@ final class QuizExecutionService
         }
 
         $submitted = is_string($submittedRaw) ? trim($submittedRaw) : '';
-        $isCorrect = $submitted !== ''
-            && mb_strtolower($submitted) === mb_strtolower(trim($question->resolvedCorrectAnswer()));
+        // Case is meaningful ("10 Mb/s" vs "10 MB/s"): compare the exact option text.
+        $isCorrect = $submitted !== '' && $submitted === trim($question->resolvedCorrectAnswer());
 
         return [$submitted, $isCorrect];
     }

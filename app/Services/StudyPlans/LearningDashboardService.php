@@ -128,7 +128,7 @@ final class LearningDashboardService
         $progresses = StudyPlanProgress::query()
             ->where('user_id', $user->id)
             ->with([
-                'studyPlan.course',
+                'studyPlan.course.archive',
                 'studyPlan.author',
                 'itemStates.item.material',
             ])
@@ -185,6 +185,18 @@ final class LearningDashboardService
 
             $startedPlanIds[] = $plan->id;
             $course = $plan->course;
+            // Mirrors StudyPlanPolicy::view without one enrollment query per plan.
+            $canOpen = $user->isAdmin() || $plan->author_id === $user->id
+                || ($plan->is_public && $enrollments->contains('course_id', $plan->course_id));
+
+            if (! $canOpen) {
+                $completedFilesCount += $progress->itemStates->where('status', StudyItemStatus::Completed)->count();
+
+                continue;
+            }
+
+            // Archived courses are read-only history: nothing left to review or continue.
+            $isArchived = $course?->isArchived() === true;
             $courseName = $course->name ?? 'Insegnamento';
             $courseCode = $course->code ?? 'N/D';
             $authorName = $plan->author->name ?? 'Studente RecApp';
@@ -199,7 +211,7 @@ final class LearningDashboardService
                     $completedItems++;
                 }
 
-                if ($plan->spaced_retrieval_enabled && $state->next_review_date !== null) {
+                if (! $isArchived && $plan->spaced_retrieval_enabled && $state->next_review_date !== null) {
                     if ($earliestReview === null || $state->next_review_date->lessThan($earliestReview)) {
                         $earliestReview = $state->next_review_date;
                     }
@@ -246,7 +258,7 @@ final class LearningDashboardService
                     'total_items' => $totalItems,
                     'completed_at' => $progress->completed_at,
                 ];
-            } else {
+            } elseif (! $isArchived) {
                 $inProgressPlans[] = [
                     'progress_id' => $progress->id,
                     'plan_id' => $plan->id,
@@ -389,6 +401,7 @@ final class LearningDashboardService
         $query = StudyPlan::query()
             ->visible()
             ->whereIn('course_id', $enrolledCourseIds)
+            ->whereHas('course', static fn ($course) => $course->notArchived())
             ->with(['course', 'author'])
             ->withCount('items')
             ->orderByDesc('created_at')
