@@ -137,8 +137,9 @@ final class LeaderboardService
 
                 $badgesByUser = UserBadge::query()
                     ->whereIn('user_id', $userIds)
-                    ->with('badge:id,slug,name,icon_key')
+                    ->with('badge:id,slug,name,icon_key,points')
                     ->get()
+                    ->sortByDesc('badge.points') // The page only shows the first few: the hardest ones.
                     ->groupBy('user_id');
 
                 // The view has no last access date, so the streak comes from the model.
@@ -350,7 +351,7 @@ final class LeaderboardService
                 'name' => $badge->name,
                 'description' => $earned || $badge->rules->isEmpty()
                     ? $badge->description
-                    : $badge->rules->map($this->goal(...))->implode(' e '),
+                    : $badge->rules->map($this->goal(...))->implode(' e ').'.',
                 'icon_key' => $badge->icon_key,
                 'points' => $badge->points,
                 'earned' => $earned,

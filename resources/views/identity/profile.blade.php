@@ -97,12 +97,7 @@
         </div>
 
         @if (! empty($badgeShowcase['unnotified_badges']))
-            <div role="status" class="mb-5 rounded-2xl border border-brand/40 bg-brand-soft px-5 py-4 text-sm text-ink">
-                <p class="font-extrabold">Nuovi badge sbloccati!</p>
-                <p class="mt-1">
-                    {{ implode(', ', array_map(static fn (array $b): string => sprintf('%s (+%d pt)', $b['name'], $b['points']), $badgeShowcase['unnotified_badges'])) }}
-                </p>
-            </div>
+            <x-recapp.badge-unlocked :badges="$badgeShowcase['unnotified_badges']" />
         @endif
 
         <section aria-label="I miei badge e progressi" class="mb-6">
@@ -112,25 +107,20 @@
                 link="Vedi catalogo completo"
             />
             @if (! empty($badgeShowcase['badges']))
-                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    @foreach (array_slice($badgeShowcase['badges'], 0, 8) as $badge)
-                        <article class="rounded-2xl border p-4 {{ $badge['earned'] ? 'border-success/40 bg-panel' : 'border-line bg-surface/60' }}">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="grid size-9 shrink-0 place-items-center rounded-xl {{ $badge['earned'] ? 'bg-success-soft text-success' : 'bg-panel text-muted border border-line' }}">
-                                    <x-ui.icon :name="$badge['icon_key']" :size="18" />
-                                </span>
-                                <span class="text-xs font-extrabold tabular-nums {{ $badge['earned'] ? 'text-success' : 'text-muted' }}">
-                                    {{ $badge['earned'] ? '+'.$badge['points_awarded'].' pt' : $badge['progress_current'].'/'.$badge['progress_target'] }}
-                                </span>
-                            </div>
-                            <h3 class="mt-2.5 font-display text-sm font-extrabold text-ink">{{ $badge['name'] }}</h3>
-                            <p class="mt-1 text-xs text-muted line-clamp-2">{{ $badge['description'] }}</p>
-                            <div class="mt-2.5">
-                                <x-ui.progress-bar :value="$badge['progress_percent']" :label="'Progresso badge ' . $badge['name']" />
-                            </div>
-                        </article>
+                <ul class="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border border-line bg-panel px-4 py-5 sm:grid-cols-4 lg:grid-cols-7">
+                    {{-- Prima quelli vinti, dal più difficile, poi i più vicini --}}
+                    @foreach (collect($badgeShowcase['badges'])->sortByDesc(static fn (array $badge): array => [$badge['earned'], $badge['earned'] ? $badge['points'] : $badge['progress_percent']])->take(7) as $badge)
+                        <li class="group relative flex flex-col items-center text-center">
+                            <x-recapp.badge-pin :badge="$badge" :size="88" :raw="! $badge['earned']" />
+                            <h3 class="mt-2 font-display text-sm leading-tight font-extrabold text-ink">
+                                <a href="{{ route('gamification.badges') }}#{{ $badge['slug'] }}" class="after:absolute after:-inset-1.5 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">{{ $badge['name'] }}</a>
+                            </h3>
+                            <p class="mt-1 text-xs font-bold tabular-nums {{ $badge['earned'] ? 'text-success' : 'text-muted' }}">
+                                {{ $badge['earned'] ? "+{$badge['points_awarded']} pt" : "{$badge['progress_current']} di {$badge['progress_target']}" }}
+                            </p>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             @else
                 <x-ui.panel class="p-4 text-sm text-muted">
                     Nessun badge disponibile al momento.

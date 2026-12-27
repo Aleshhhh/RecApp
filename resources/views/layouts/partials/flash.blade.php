@@ -17,9 +17,7 @@
 @endif
 
 @if (session('badge_unlocked'))
-    <div role="status" class="mb-4 rounded-lg border border-brand/40 bg-brand-soft px-4 py-3 text-sm text-brand-ink">
-        <strong>Nuovo badge sbloccato!</strong> {{ session('badge_unlocked') }}
-    </div>
+    <x-recapp.badge-unlocked :badges="session('badge_unlocked')" />
 @endif
 
 @if ($errors->any())

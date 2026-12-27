@@ -10,6 +10,9 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    build: {
+        chunkSizeWarningLimit: 700, // three.js, loaded only when a badge is opened in 3D.
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

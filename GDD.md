@@ -28,6 +28,7 @@ Questo documento definisce le meccaniche di gamification del modulo `Gamificatio
 
 ## 4. Sistema Badge (RF-6.4, RF-6.5)
 Un `Badge` ha `name`, `description`, `points`, `icon_key` e una o più `BadgeRule` (`event_type`, `threshold`).
+Ogni badge è una **spilla smaltata in 3D** (ADR-011): il metallo indica la difficoltà (bronzo fino a 25 punti extra, argento fino a 50, oro da 100, metallo iridescente per i 100 giorni), lo smalto l'argomento. Finché non è vinta la spilla resta di metallo grezzo. Se un badge non ha ancora un disegno si vede la sua `icon_key`.
 Un badge viene assegnato automaticamente una sola volta per studente (`UNIQUE(user_id, badge_id)`) quando tutti i `UserEventCounter` richiesti raggiungono la soglia.
 
 ### Catalogo Badge Iniziale (Seeder MVP)

@@ -23,18 +23,7 @@ final class BadgeNotificationService
             return;
         }
 
-        $badgeLabels = array_map(
-            static fn (array $badge): string => sprintf('%s (+%d pt)', $badge['name'], $badge['points']),
-            $result->unlockedBadges,
-        );
-
-        $existing = session()->get('badge_unlocked');
-        $incoming = implode(', ', $badgeLabels);
-        $combined = is_string($existing) && trim($existing) !== ''
-            ? $existing.', '.$incoming
-            : $incoming;
-
-        session()->flash('badge_unlocked', $combined);
+        session()->flash('badge_unlocked', [...session()->get('badge_unlocked', []), ...$result->unlockedBadges]);
 
         $badgeIds = array_column($result->unlockedBadges, 'badge_id');
 

@@ -88,7 +88,7 @@
                                         <span class="mr-1.5 text-brand tabular-nums">#{{ $row['rank'] }}</span>
                                         {{ $row['name'] }}
                                         @if ($row['user_id'] === $currentUser->id)
-                                            <x-ui.pill class="ml-1">Tu</x-ui.pill>
+                                            <x-ui.pill tone="solid" class="ml-1">Tu</x-ui.pill>
                                         @endif
                                     </p>
                                     <p class="text-xs text-muted">{{ '@' . $row['username'] }}</p>
@@ -138,7 +138,7 @@
                                         <p class="font-bold text-ink">
                                             {{ $row['name'] }}
                                             @if ($row['user_id'] === $currentUser->id)
-                                                <x-ui.pill class="ml-1">Tu</x-ui.pill>
+                                                <x-ui.pill tone="solid" class="ml-1">Tu</x-ui.pill>
                                             @endif
                                         </p>
                                         <p class="text-xs text-muted">{{ '@' . $row['username'] }}</p>
@@ -180,12 +180,12 @@
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex min-w-0 items-center gap-2.5">
                                     <span class="font-display text-base font-extrabold text-brand tabular-nums">#{{ $row['rank'] }}</span>
-                                    <x-ui.avatar :name="$row['name']" size="size-9 text-xs" />
+                                    <x-ui.avatar :name="$row['name']" size="size-9 text-xs" :class="$row['user_id'] === $currentUser->id ? 'ring-2 ring-brand/40' : ''" />
                                     <div class="min-w-0">
                                         <p class="truncate font-bold text-ink">
                                             {{ $row['name'] }}
                                             @if ($row['user_id'] === $currentUser->id)
-                                                <x-ui.pill class="ml-1">Tu</x-ui.pill>
+                                                <x-ui.pill tone="solid" class="ml-1">Tu</x-ui.pill>
                                             @endif
                                         </p>
                                         <p class="truncate text-xs text-muted">{{ '@' . $row['username'] }}</p>
@@ -199,10 +199,7 @@
                                 <span class="flex items-center gap-1 font-semibold text-muted">
                                     <span>{{ $row['badges_count'] }} badge</span>
                                     @foreach (array_slice($row['badges'], 0, 3) as $badge)
-                                        <span title="{{ $badge['name'] }}" class="inline-grid size-6 place-items-center rounded-md bg-brand-soft text-brand">
-                                            <x-ui.icon :name="$badge['icon_key']" :size="13" />
-                                            <span class="sr-only">{{ $badge['name'] }}</span>
-                                        </span>
+                                        <x-recapp.badge-pin :badge="$badge" :size="28" :alt="$badge['name']" :title="$badge['name']" />
                                     @endforeach
                                 </span>
                             </div>
@@ -233,12 +230,12 @@
                                     <td class="px-4 py-3 font-bold text-brand tabular-nums">#{{ $row['rank'] }}</td>
                                     <td class="px-4 py-3">
                                         <div class="flex items-center gap-2.5">
-                                            <x-ui.avatar :name="$row['name']" size="size-9 text-xs" />
+                                            <x-ui.avatar :name="$row['name']" size="size-9 text-xs" :class="$row['user_id'] === $currentUser->id ? 'ring-2 ring-brand/40' : ''" />
                                             <div>
                                                 <p class="font-bold text-ink">
                                                     {{ $row['name'] }}
                                                     @if ($row['user_id'] === $currentUser->id)
-                                                        <x-ui.pill class="ml-1">Tu</x-ui.pill>
+                                                        <x-ui.pill tone="solid" class="ml-1">Tu</x-ui.pill>
                                                     @endif
                                                 </p>
                                                 <p class="text-xs text-muted">{{ '@' . $row['username'] }}</p>
@@ -252,10 +249,7 @@
                                         <div class="flex flex-wrap items-center gap-1 tabular-nums">
                                             <span class="mr-1 font-bold text-ink">{{ $row['badges_count'] }}</span>
                                             @foreach (array_slice($row['badges'], 0, 4) as $badge)
-                                                <span title="{{ $badge['name'] }}" class="inline-grid size-7 place-items-center rounded-lg bg-brand-soft text-brand">
-                                                    <x-ui.icon :name="$badge['icon_key']" :size="14" />
-                                                    <span class="sr-only">{{ $badge['name'] }}</span>
-                                                </span>
+                                                <x-recapp.badge-pin :badge="$badge" :size="34" :alt="$badge['name']" :title="$badge['name']" />
                                             @endforeach
                                         </div>
                                     </td>
