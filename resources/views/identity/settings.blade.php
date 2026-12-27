@@ -13,11 +13,11 @@
                     Passa dal tema chiaro al tema scuro a basso affaticamento visivo per le sessioni serali di studio.
                 </p>
                 <x-ui.button type="button" variant="secondary" x-on:click="$store.recapp.toggleDarkMode()">
-                    <span x-show="$store.recapp.darkMode" x-cloak class="inline-flex items-center gap-2">
+                    <span class="hidden items-center gap-2 dark:inline-flex">
                         <x-ui.icon name="sun" :size="16" />
                         Attiva tema chiaro
                     </span>
-                    <span x-show="!$store.recapp.darkMode" class="inline-flex items-center gap-2">
+                    <span class="inline-flex items-center gap-2 dark:hidden">
                         <x-ui.icon name="moon" :size="16" />
                         Attiva tema scuro di studio
                     </span>
@@ -37,7 +37,7 @@
                 </form>
             </x-ui.panel>
 
-            <x-ui.panel class="border-red-200 p-5">
+            <x-ui.panel class="border-danger/40 p-5">
                 <h2 class="mb-2 font-display text-lg font-extrabold text-danger">Eliminazione account (GDPR)</h2>
                 <p class="mb-4 text-pretty text-muted">
                     Questa azione è irreversibile: rimuove in modo atomico i tuoi dati personali, il profilo studente e le iscrizioni ai corsi, anonimizzando i log di accesso e i contributi nella community secondo il GDPR.
@@ -65,12 +65,12 @@
                     <x-ui.field-error name="current_password" />
                 </x-ui.label>
 
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button type="submit" variant="danger">
-                        Conferma eliminazione definitiva
-                    </x-ui.button>
+                <div class="flex flex-wrap justify-end gap-2">
                     <x-ui.button type="button" variant="secondary" x-on:click="confirmDeleteOpen = false">
                         Annulla
+                    </x-ui.button>
+                    <x-ui.button type="submit" variant="danger">
+                        Conferma eliminazione definitiva
                     </x-ui.button>
                 </div>
             </form>

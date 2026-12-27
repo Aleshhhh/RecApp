@@ -18,10 +18,9 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::redirect('/plans', '/subjects')->name('study-plans.index');
-
 Route::middleware('auth')->group(static function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/plans', [StudyPlanController::class, 'index'])->name('study-plans.index');
     Route::get('/plans/create', [StudyPlanController::class, 'create'])->name('study-plans.create');
     Route::post('/plans/create', [StudyPlanController::class, 'store'])
         ->middleware('honeypot')

@@ -12,6 +12,6 @@
         @endif
     </div>
     @isset($action)
-        <div class="shrink-0">{{ $action }}</div>
+        <div class="max-w-full shrink-0">{{ $action }}</div>
     @endisset
 </div>

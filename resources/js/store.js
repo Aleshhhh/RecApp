@@ -7,45 +7,18 @@ import {
     saveTutorialState,
 } from './guide.js';
 
-const SIDEBAR_STORAGE_KEY = 'recapp.ui.compact';
-const THEME_STORAGE_KEY = 'recapp.ui.theme';
+// Theme and sidebar are cookies, not localStorage: the server writes them on <html>,
+// so the page is right from the first paint, before any script runs.
+const page = document.documentElement;
 
-function loadCompactPreference() {
-    try {
-        return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
-    } catch {
-        return false;
-    }
+function savePreference(name, value) {
+    document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`;
 }
-
-function loadThemePreference() {
-    try {
-        const stored = localStorage.getItem(THEME_STORAGE_KEY);
-        if (stored === 'dark' || stored === 'light') {
-            return stored === 'dark';
-        }
-    } catch {
-        // Ignore storage restrictions
-    }
-
-    return false;
-}
-
-function applyTheme(isDark) {
-    if (isDark) {
-        document.documentElement.dataset.theme = 'dark';
-    } else {
-        delete document.documentElement.dataset.theme;
-    }
-}
-
-const initialDarkMode = loadThemePreference();
-applyTheme(initialDarkMode);
 
 export function registerRecAppStore(Alpine) {
     Alpine.store('recapp', {
-        compact: loadCompactPreference(),
-        darkMode: initialDarkMode,
+        compact: 'compact' in page.dataset,
+        darkMode: page.dataset.theme === 'dark',
         mobileOpen: false,
         helpOpen: false,
         guideOpen: false,
@@ -59,7 +32,6 @@ export function registerRecAppStore(Alpine) {
         planGuideDismissed: false,
 
         init() {
-            applyTheme(this.darkMode);
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     this.mobileOpen = false;
@@ -70,11 +42,8 @@ export function registerRecAppStore(Alpine) {
 
         setCompact(value) {
             this.compact = Boolean(value);
-            try {
-                localStorage.setItem(SIDEBAR_STORAGE_KEY, this.compact ? '1' : '0');
-            } catch {
-                // Ignore storage quota / privacy mode restrictions
-            }
+            page.toggleAttribute('data-compact', this.compact);
+            savePreference('recapp_compact', this.compact ? '1' : '0');
         },
 
         toggleCompact() {
@@ -83,12 +52,12 @@ export function registerRecAppStore(Alpine) {
 
         setDarkMode(value) {
             this.darkMode = Boolean(value);
-            applyTheme(this.darkMode);
-            try {
-                localStorage.setItem(THEME_STORAGE_KEY, this.darkMode ? 'dark' : 'light');
-            } catch {
-                // Ignore storage quota / privacy mode restrictions
+            if (this.darkMode) {
+                page.dataset.theme = 'dark';
+            } else {
+                delete page.dataset.theme;
             }
+            savePreference('recapp_theme', this.darkMode ? 'dark' : 'light');
         },
 
         toggleDarkMode() {

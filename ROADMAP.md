@@ -87,3 +87,11 @@
 - [x] **R2-C1** Track C (`StudyPlans`): Implementazione `AiQuizGenerator` OpenAI-compatibile dietro `QuizGeneratorInterface` (RNF-6.2) con integrazione nell'editor piano di studio.
 
 *(Dichiarati fuori scope v1/v2: Gruppi di studio virtuali ed esercizi a indizi progressivi/Fading Scaffolding.)*
+
+---
+
+## Release 3 — Bug Fixing & UI (4 Track Paralleli)
+- [x] **R3-A1** Track A (`Identity` & `Admin` / Cross-Area): dati e privacy, limiti dei parametri, ricerca corsi admin, Docker e scheduler, UI condivisa (tema scuro, pagine di errore, menu, pagina `Piani di studio`).
+- [x] **R3-B1** Track B (`Materials`): ricerca, download, recensioni, conteggi e caricamento dei materiali.
+- [x] **R3-C1** Track C (`StudyPlans`): editor, quiz, ripassi e dashboard dei piani.
+- [x] **R3-D1** Track D (`Community` & `Gamification`): discussioni e allegati, punti una sola volta per contenuto (ADR-010), missioni e classifiche.

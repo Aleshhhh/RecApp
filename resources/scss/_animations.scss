@@ -26,3 +26,56 @@
         transform: rotate(17deg) scale(1.07);
     }
 }
+
+// Dialogs leave the way they came: centred ones shrink slightly, the phone menu slides back to its edge.
+dialog:not([data-onboarding]) {
+    --recapp-away: scale(0.96);
+    --recapp-ease: var(--ease-out);
+
+    transition:
+        opacity 200ms var(--recapp-ease),
+        transform 200ms var(--recapp-ease),
+        overlay 200ms allow-discrete,
+        display 200ms allow-discrete;
+
+    &::backdrop {
+        transition:
+            opacity 200ms ease-out,
+            overlay 200ms allow-discrete,
+            display 200ms allow-discrete;
+    }
+
+    &[data-drawer] {
+        --recapp-away: translateX(-100%);
+        --recapp-ease: var(--ease-drawer);
+    }
+
+    &[open],
+    &[open]::backdrop {
+        transition-duration: 250ms;
+    }
+
+    &:not([open]) {
+        opacity: 0;
+        transform: var(--recapp-away);
+
+        &::backdrop {
+            opacity: 0;
+        }
+    }
+
+    @starting-style {
+        &[open] {
+            opacity: 0;
+            transform: var(--recapp-away);
+        }
+
+        &[open]::backdrop {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        --recapp-away: none;
+    }
+}

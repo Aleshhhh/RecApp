@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             RecordDailyAccess::class,
         ]);
 
+        // Interface preferences written by resources/js/store.js and read by the layouts.
+        $middleware->encryptCookies(except: ['recapp_theme', 'recapp_compact']);
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'honeypot' => VerifyHoneypot::class,

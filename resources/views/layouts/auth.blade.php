@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it"@if (request()->cookie('recapp_theme') === 'dark') data-theme="dark"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,8 +19,8 @@
     </a>
 
     <main id="main-content" class="min-h-dvh p-4 sm:p-7">
-        <div class="mx-auto grid max-w-[1100px] overflow-hidden rounded-2xl border border-line bg-white lg:min-h-[calc(100dvh-56px)] lg:grid-cols-[1fr_1.1fr]">
-            <div class="relative flex flex-col justify-between gap-8 overflow-hidden bg-[#eeecff] p-5 sm:p-8 lg:p-10">
+        <div class="mx-auto grid max-w-[1100px] overflow-hidden rounded-2xl border border-line bg-panel lg:min-h-[calc(100dvh-56px)] lg:grid-cols-[1fr_1.1fr]">
+            <div class="relative flex flex-col justify-between gap-8 overflow-hidden bg-brand-soft p-5 sm:p-8 lg:p-10">
                 <a href="{{ route('home') }}" class="z-10 flex min-h-11 items-center self-start">
                     <x-ui.brand />
                 </a>
@@ -35,7 +35,7 @@
                 <div class="relative z-10 hidden text-xs font-semibold text-muted lg:block">
                     Politecnico di Bari &middot; Accesso istituzionale
                 </div>
-                <svg aria-hidden="true" viewBox="0 0 300 300" class="pointer-events-none absolute -right-20 -bottom-24 hidden w-96 text-[#d9d1ff] opacity-70 lg:block">
+                <svg aria-hidden="true" viewBox="0 0 300 300" class="pointer-events-none absolute -right-20 -bottom-24 hidden w-96 text-brand/20 opacity-70 lg:block">
                     <circle cx="150" cy="150" r="125" fill="none" stroke="currentColor" stroke-width="1" />
                     <circle cx="150" cy="150" r="100" fill="none" stroke="currentColor" stroke-width="1" />
                     <circle cx="150" cy="150" r="75" fill="none" stroke="currentColor" stroke-width="1" />

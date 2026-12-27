@@ -29,7 +29,7 @@
                 method="POST"
                 action="{{ route('community.store') }}"
                 enctype="multipart/form-data"
-                class="grid max-w-3xl gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6"
+                class="grid max-w-3xl gap-4 rounded-2xl border border-line bg-panel p-5 sm:p-6"
             >
                 @csrf
                 <x-ui.honeypot />
@@ -61,7 +61,7 @@
                 </x-ui.label>
 
                 <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
-                    <x-ui.input :safe="false" name="attachment" type="file" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
+                    <x-ui.input :safe="false" name="attachment" type="file" data-max-mb="{{ $maxUploadSizeMb }}" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                     <p class="mt-1 text-xs text-muted tabular-nums">
                         Max {{ $maxUploadSizeMb }} MB · Quota giornaliera: {{ $dailyUploadQuota }} file. Se l'allegato non è valido, la discussione verrà comunque pubblicata e l'errore sarà segnalato solo sul file.
                     </p>

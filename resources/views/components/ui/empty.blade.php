@@ -9,8 +9,8 @@
     $headingClass = $tag === 'h1' ? 'font-display text-2xl font-extrabold' : 'font-display font-extrabold';
 @endphp
 
-<div {{ $attributes->merge(['class' => 'grid justify-items-center gap-2 rounded-2xl border border-line bg-white p-8 text-center']) }}>
-    <span class="grid size-11 place-items-center rounded-xl bg-[#eeebff] text-brand">
+<div {{ $attributes->merge(['class' => 'grid justify-items-center gap-2 rounded-2xl border border-line bg-panel p-8 text-center']) }}>
+    <span class="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
         <x-ui.icon name="file-text" :size="20" />
     </span>
     <{{ $tag }} class="{{ $headingClass }}">{{ $title }}</{{ $tag }}>

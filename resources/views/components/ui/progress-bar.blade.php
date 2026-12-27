@@ -13,7 +13,7 @@
     aria-valuenow="{{ $percent }}"
     aria-valuemin="0"
     aria-valuemax="100"
-    {{ $attributes->merge(['class' => 'h-2 overflow-hidden rounded-full bg-[#edecf7]']) }}
+    {{ $attributes->merge(['class' => 'h-2 overflow-hidden rounded-full bg-line']) }}
 >
-    <div class="h-full rounded-full bg-brand transition-[width] duration-300 ease-out recapp-w-{{ $percent }}"></div>
+    <div class="h-full rounded-full bg-current text-brand transition-[width] duration-300 ease-out recapp-w-{{ $percent }}"></div>
 </div>

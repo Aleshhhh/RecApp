@@ -26,7 +26,7 @@
                 <x-ui.field-error name="password_confirmation" />
             </div>
 
-            <p x-show="error" x-cloak role="alert" class="text-sm font-semibold text-red-700" x-text="error"></p>
+            <p x-show="error" x-cloak role="alert" class="text-sm font-semibold text-danger" x-text="error"></p>
 
             <x-ui.button type="submit" variant="primary">
                 Aggiorna password

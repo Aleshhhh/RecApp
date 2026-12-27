@@ -55,8 +55,8 @@
                     x-bind:disabled="i > furthest"
                     :aria-current="i === step ? 'step' : undefined"
                     :class="i === step
-                        ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#3930ae] disabled:opacity-60'
-                        : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-60'"
+                        ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-hover disabled:opacity-60'
+                        : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-60'"
                     x-on:click="step = i; error = ''"
                     x-text="`${i + 1}. ${label}`"
                 ></button>
@@ -99,6 +99,8 @@
                         x-bind:required="step === 0"
                         pattern="[a-zA-Z0-9._]{3,30}"
                         title="Da 3 a 30 caratteri: lettere, numeri, punti o trattini bassi"
+                        autocapitalize="none"
+                        spellcheck="false"
                         x-model="p.username"
                     />
                     <x-ui.field-error name="username" />
@@ -176,7 +178,7 @@
 
                                 <div class="grid gap-1.5">
                                     <template x-for="course in group.courses" :key="course.id">
-                                        <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-white px-3 py-2 text-sm transition hover:border-brand">
+                                        <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-panel px-3 py-2 text-sm transition hover:border-brand">
                                             <input
                                                 type="checkbox"
                                                 class="mt-0.5 size-4 rounded border-line text-brand focus:ring-brand"
@@ -222,7 +224,7 @@
                 </dl>
             </div>
 
-            <p x-show="error" x-cloak role="alert" class="text-red-800" x-text="error"></p>
+            <p x-show="error" x-cloak role="alert" class="text-danger" x-text="error"></p>
 
             <div class="flex flex-wrap gap-2">
                 <template x-if="step > 0">

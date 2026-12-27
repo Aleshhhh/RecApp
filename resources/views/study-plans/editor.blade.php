@@ -111,7 +111,7 @@
         @else
             <x-recapp.plan-guide />
 
-            <form method="POST" action="{{ route('study-plans.store') }}" class="grid gap-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
+            <form method="POST" action="{{ route('study-plans.store') }}" class="grid gap-5 rounded-2xl border border-line bg-panel p-5 sm:p-6">
                 @csrf
                 <x-ui.honeypot />
 
@@ -164,7 +164,7 @@
                         x-show="currentMaterials.length === 0"
                         x-cloak
                         role="status"
-                        class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fffaf2] px-4 py-3 text-sm text-[#8e4c13]"
+                        class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-soft/40 px-4 py-3 text-sm text-warning"
                     >
                         <span>Nessun materiale PDF disponibile per questo insegnamento. Carica prima almeno un file nel catalogo.</span>
                         <a href="{{ route('materials.index') }}" class="inline-flex min-h-11 items-center gap-1.5 font-bold underline">
@@ -184,7 +184,7 @@
                                             x-on:click="moveItem(idx, -1)"
                                             :disabled="idx === 0"
                                             x-bind:aria-label="`Sposta su passaggio ${idx + 1}`"
-                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-white hover:text-brand disabled:opacity-40"
+                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-panel hover:text-brand disabled:opacity-40"
                                         >
                                             <x-ui.icon name="arrow-up" :size="16" />
                                         </button>
@@ -193,7 +193,7 @@
                                             x-on:click="moveItem(idx, 1)"
                                             :disabled="idx === items.length - 1"
                                             x-bind:aria-label="`Sposta giù passaggio ${idx + 1}`"
-                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-white hover:text-brand disabled:opacity-40"
+                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-panel hover:text-brand disabled:opacity-40"
                                         >
                                             <x-ui.icon name="arrow-down" :size="16" />
                                         </button>
@@ -201,7 +201,7 @@
                                             type="button"
                                             x-show="items.length > 1"
                                             x-on:click="removeItem(idx)"
-                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 hover:underline"
+                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-danger hover:bg-danger-soft hover:underline"
                                         >
                                             Rimuovi passaggio
                                         </button>
@@ -240,7 +240,7 @@
                                 <template x-if="item.hasQuiz">
                                     <div class="grid gap-3 border-l-2 border-brand/30 pl-4">
                                         @if ($aiQuizEnabled)
-                                        <div class="grid gap-3 rounded-xl border border-line bg-white p-4">
+                                        <div class="grid gap-3 rounded-xl border border-line bg-panel p-4">
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <x-ui.icon name="sparkles" :size="16" class="text-brand" />
                                                 <h3 class="font-display text-sm font-extrabold text-ink">Genera bozza con AI</h3>
@@ -302,7 +302,7 @@
                                                     x-show="item.aiError !== ''"
                                                     x-cloak
                                                     role="alert"
-                                                    class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"
+                                                    class="rounded-xl border border-danger/40 bg-danger-soft px-3 py-2 text-xs font-bold text-danger"
                                                     x-text="item.aiError"
                                                 ></div>
 
@@ -310,7 +310,7 @@
                                                     x-show="item.aiSuccess !== ''"
                                                     x-cloak
                                                     role="status"
-                                                    class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800"
+                                                    class="rounded-xl border border-success/40 bg-success-soft px-3 py-2 text-xs font-bold text-success"
                                                     x-text="item.aiSuccess"
                                                 ></div>
                                         </div>
@@ -335,7 +335,7 @@
                                                             type="button"
                                                             x-on:click="removeQuestion(idx, qIdx)"
                                                             x-bind:aria-label="`Elimina domanda ${qIdx + 1}`"
-                                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-red-700 hover:bg-red-50 hover:underline"
+                                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-danger hover:bg-danger-soft hover:underline"
                                                         >
                                                             Elimina domanda
                                                         </button>

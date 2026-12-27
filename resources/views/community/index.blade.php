@@ -52,10 +52,10 @@
 
         {{-- Sezione Quesiti irrisolti --}}
         @if ($unresolvedThreads->isNotEmpty() && $activeFilter !== 'closed' && $activeFilter !== 'resolved')
-            <section aria-label="Quesiti irrisolti" class="rounded-2xl border border-[#f5d5a7] bg-[#fffaf2] p-5">
+            <section aria-label="Quesiti irrisolti" class="rounded-2xl border border-warning/40 bg-warning-soft/40 p-5">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
-                        <span class="grid size-9 place-items-center rounded-xl bg-[#ffecd1] text-[#8e4c13]">
+                        <span class="grid size-9 place-items-center rounded-xl bg-warning-soft text-warning">
                             <x-ui.icon name="circle-help" :size="18" />
                         </span>
                         <div>
@@ -63,7 +63,7 @@
                             <p class="text-xs text-muted">Discussioni aperte che attendono ancora una risposta segnata come soluzione.</p>
                         </div>
                     </div>
-                    <a href="{{ route('community.index', array_filter(['course' => $selectedCourseId, 'filter' => 'unresolved'])) }}" class="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-[#8e4c13] hover:underline">
+                    <a href="{{ route('community.index', array_filter(['course' => $selectedCourseId, 'filter' => 'unresolved'])) }}" class="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-warning hover:underline">
                         Vedi tutti
                         <x-ui.icon name="arrow-right" :size="14" />
                     </a>
@@ -71,9 +71,9 @@
 
                 <div class="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
                     @foreach ($unresolvedThreads as $unresolved)
-                        <article class="flex min-w-0 items-start justify-between gap-3 rounded-xl bg-white p-3.5 shadow-xs">
+                        <article class="flex min-w-0 items-start justify-between gap-3 rounded-xl bg-panel p-3.5 shadow-xs">
                             <div class="min-w-0 flex-1">
-                                <p class="truncate text-xs font-bold text-[#8e4c13]">
+                                <p class="truncate text-xs font-bold text-warning">
                                     {{ $unresolved->course?->code }} · {{ $unresolved->course?->name }}
                                 </p>
                                 <a href="{{ route('community.show', $unresolved) }}" class="mt-0.5 block truncate font-display text-[15px] leading-snug font-extrabold text-ink hover:text-brand">
@@ -85,7 +85,7 @@
                                     &middot; {{ $unresolved->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                                 </p>
                             </div>
-                            <a href="{{ route('community.show', $unresolved) }}" class="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-[#ffecd1] px-3.5 text-xs font-bold text-[#8e4c13] transition-opacity hover:opacity-90">
+                            <a href="{{ route('community.show', $unresolved) }}" class="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-warning-soft px-3.5 text-xs font-bold text-warning transition-opacity hover:opacity-90">
                                 Rispondi
                             </a>
                         </article>
@@ -101,7 +101,7 @@
                     $isResolved = $thread->correctReply !== null;
                     $repliesCount = (int) ($thread->getAttribute('replies_count') ?? 0);
                 @endphp
-                <article class="rounded-2xl border border-line bg-white p-4 transition-colors hover:border-[#afa6fa] sm:p-5">
+                <article class="rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-brand/50 sm:p-5">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div class="min-w-0 flex-1">
                             <div class="mb-2 flex flex-wrap items-center gap-2">
@@ -112,12 +112,12 @@
                                         Chiusa
                                     </span>
                                 @elseif ($isResolved)
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#dff6ef] px-2.5 py-1 text-xs font-bold text-[#146b56]">
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
                                         <x-ui.icon name="check" :size="13" />
                                         Risolta
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center rounded-full bg-[#e8f1ff] px-2.5 py-1 text-xs font-bold text-[#2459a6]">
+                                    <span class="inline-flex items-center rounded-full bg-info-soft px-2.5 py-1 text-xs font-bold text-info">
                                         Aperta
                                     </span>
                                 @endif

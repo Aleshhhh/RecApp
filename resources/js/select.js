@@ -327,6 +327,7 @@ export function registerRecAppSelect(Alpine) {
 
             const openAbove = spaceBelow < Math.min(desiredHeight, 220) && spaceAbove > spaceBelow;
             this._rsPlacement = openAbove ? 'top' : 'bottom';
+            menu.style.transformOrigin = openAbove ? 'bottom' : 'top';
 
             const availableHeight = openAbove ? spaceAbove : spaceBelow;
             const listMaxHeight = Math.max(112, Math.min(256, Math.floor(availableHeight - searchHeight - 12)));

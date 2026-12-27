@@ -6,10 +6,13 @@
 @import '@fontsource/manrope/latin-800.css';
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
 @source '../js/**/*.js';
+
+/* Both are set on <html> by the server from a cookie, so the first paint is already right. */
+@custom-variant dark (&:where([data-theme='dark'] *));
+@custom-variant compact (&:where([data-compact] *));
 
 @theme {
     --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
@@ -17,14 +20,13 @@
     --color-ink: #171b35;
     --color-muted: #555d76;
     --color-brand: #4940cf;
-    --color-brand-hover: #3930ae;
     --color-brand-soft: #eeebff;
+    --color-brand-ink: #4e3cc0;
     --color-line: #e6e8f2;
     --color-input-border: #8b92ab;
     --color-surface: #f7f8fc;
     --color-panel: #ffffff;
     --color-danger: #b91c1c;
-    --color-danger-hover: #991b1b;
     --color-danger-soft: #fdecec;
     --color-success: #146b56;
     --color-success-soft: #dff6ef;
@@ -32,6 +34,13 @@
     --color-warning-soft: #fff0db;
     --color-info: #2459a6;
     --color-info-soft: #e8f1ff;
+    --color-accent: #9b3967;
+    --color-accent-soft: #fde9f3;
+    /* bg-brand carries white text, text-brand sits on the page: the dark theme needs two shades. */
+    --background-color-brand: #4940cf;
+    --background-color-brand-hover: #3930ae;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Browser surface theming */
@@ -56,14 +65,13 @@ html[data-theme='dark'] {
     --color-ink: #edf0ff;
     --color-muted: #a7b0ce;
     --color-brand: #818cf8;
-    --color-brand-hover: #6366f1;
     --color-brand-soft: #252652;
+    --color-brand-ink: #c7cbff;
     --color-line: #28304d;
     --color-input-border: #647096;
     --color-surface: #0e1222;
     --color-panel: #151b2e;
     --color-danger: #f87171;
-    --color-danger-hover: #ef4444;
     --color-danger-soft: #3a1a22;
     --color-success: #5eead4;
     --color-success-soft: #133634;
@@ -71,112 +79,10 @@ html[data-theme='dark'] {
     --color-warning-soft: #3b2a14;
     --color-info: #93c5fd;
     --color-info-soft: #182b4d;
-}
-
-html[data-theme='dark'] .bg-white {
-    background-color: var(--color-panel);
-}
-
-html[data-theme='dark'] .bg-\[\#eeecff\],
-html[data-theme='dark'] .bg-\[\#eeebff\],
-html[data-theme='dark'] .bg-\[\#f1efff\] {
-    background-color: var(--color-brand-soft);
-}
-
-html[data-theme='dark'] .hover\:bg-\[\#eeeff8\]:hover,
-html[data-theme='dark'] .hover\:bg-\[\#efedff\]:hover {
-    background-color: #202844;
-}
-
-html[data-theme='dark'] .text-\[\#4e3cc0\] {
-    color: #c7cbff;
-}
-
-html[data-theme='dark'] .bg-\[\#dff6ef\] {
-    background-color: var(--color-success-soft);
-}
-
-html[data-theme='dark'] .bg-\[\#f7fdfb\] {
-    background-color: #112826;
-}
-
-html[data-theme='dark'] .text-\[\#146b56\] {
-    color: var(--color-success);
-}
-
-html[data-theme='dark'] .bg-\[\#fff0db\],
-html[data-theme='dark'] .bg-\[\#ffecd1\] {
-    background-color: var(--color-warning-soft);
-}
-
-html[data-theme='dark'] .bg-\[\#fffaf2\] {
-    background-color: #241b11;
-}
-
-html[data-theme='dark'] .border-\[\#f5d5a7\] {
-    border-color: #5c4221;
-}
-
-html[data-theme='dark'] .border-\[\#dedafb\] {
-    border-color: #39396e;
-}
-
-html[data-theme='dark'] .border-\[\#c8ebdf\],
-html[data-theme='dark'] .border-\[\#9ad8c6\],
-html[data-theme='dark'] .border-\[\#6cc4ab\] {
-    border-color: #1e5249;
-}
-
-html[data-theme='dark'] .text-\[\#8e4c13\] {
-    color: var(--color-warning);
-}
-
-html[data-theme='dark'] .text-\[\#454665\] {
-    color: var(--color-muted);
-}
-
-html[data-theme='dark'] .text-\[\#494177\] {
-    color: #c7cbff;
-}
-
-html[data-theme='dark'] .bg-\[\#fde9f3\] {
-    background-color: #381a2b;
-}
-
-html[data-theme='dark'] .text-\[\#9b3967\] {
-    color: #f9a8d4;
-}
-
-html[data-theme='dark'] .bg-\[\#e8f1ff\] {
-    background-color: var(--color-info-soft);
-}
-
-html[data-theme='dark'] .text-\[\#2459a6\] {
-    color: var(--color-info);
-}
-
-html[data-theme='dark'] .bg-\[\#fdecec\] {
-    background-color: var(--color-danger-soft);
-}
-
-html[data-theme='dark'] .text-\[\#a32929\] {
-    color: var(--color-danger);
-}
-
-html[data-theme='dark'] .bg-\[\#edecf7\] {
-    background-color: #242b47;
-}
-
-html[data-theme='dark'] .bg-indigo-50 {
-    background-color: var(--color-brand-soft);
-}
-
-html[data-theme='dark'] .border-indigo-200 {
-    border-color: #3d4080;
-}
-
-html[data-theme='dark'] .text-indigo-900 {
-    color: var(--color-ink);
+    --color-accent: #f9a8d4;
+    --color-accent-soft: #381a2b;
+    --background-color-brand: #5b54ea;
+    --background-color-brand-hover: #4f46e5;
 }
 
 /* Custom RecApp select menu */

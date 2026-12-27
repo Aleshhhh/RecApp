@@ -17,7 +17,7 @@
 
         {{-- Navigazione schede --}}
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex flex-wrap rounded-xl border border-line bg-white p-1">
+            <div class="inline-flex flex-wrap rounded-xl border border-line bg-panel p-1">
                 <a
                     href="{{ route('gamification.leaderboard') }}"
                     @if ($activeTab === 'general') aria-current="page" @endif
@@ -81,7 +81,7 @@
                         @php
                             $rowCompletion = (int) round($row['completion_percentage']);
                         @endphp
-                        <article class="rounded-2xl border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-[#afa6fa] bg-[#f1efff]' : 'border-line bg-white' }}">
+                        <article class="rounded-2xl border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-brand/50 bg-brand-soft' : 'border-line bg-panel' }}">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <p class="font-display text-base font-extrabold text-ink">
@@ -93,7 +93,7 @@
                                     </p>
                                     <p class="text-xs text-muted">{{ '@' . $row['username'] }}</p>
                                 </div>
-                                <span class="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-bold {{ $row['is_cloned_copy'] ? 'bg-[#fff0db] text-[#8e4c13]' : 'bg-[#dff6ef] text-[#146b56]' }}">
+                                <span class="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-bold {{ $row['is_cloned_copy'] ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success' }}">
                                     {{ $row['is_cloned_copy'] ? 'Copia clonata' : 'Originale' }}
                                 </span>
                             </div>
@@ -132,7 +132,7 @@
                                 @php
                                     $rowCompletion = (int) round($row['completion_percentage']);
                                 @endphp
-                                <tr class="border-t border-line {{ $row['user_id'] === $currentUser->id ? 'bg-[#f1efff]' : '' }}">
+                                <tr class="border-t border-line {{ $row['user_id'] === $currentUser->id ? 'bg-brand-soft' : '' }}">
                                     <td class="px-4 py-3 font-bold text-brand tabular-nums">#{{ $row['rank'] }}</td>
                                     <td class="px-4 py-3">
                                         <p class="font-bold text-ink">
@@ -155,7 +155,7 @@
                                         {{ $row['average_quiz_score'] !== null ? number_format($row['average_quiz_score'], 0).'%' : '—' }}
                                     </td>
                                     <td class="px-4 py-3">
-                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold {{ $row['is_cloned_copy'] ? 'bg-[#fff0db] text-[#8e4c13]' : 'bg-[#dff6ef] text-[#146b56]' }}">
+                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold {{ $row['is_cloned_copy'] ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success' }}">
                                             {{ $row['is_cloned_copy'] ? 'Copia clonata' : 'Originale' }}
                                         </span>
                                     </td>
@@ -176,7 +176,7 @@
                 {{-- Vista mobile a schede --}}
                 <div class="grid gap-3 md:hidden">
                     @forelse ($generalLeaderboard as $row)
-                        <article class="rounded-2xl border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-[#afa6fa] bg-[#f1efff]' : 'border-line bg-white' }}">
+                        <article class="rounded-2xl border p-4 {{ $row['user_id'] === $currentUser->id ? 'border-brand/50 bg-brand-soft' : 'border-line bg-panel' }}">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex min-w-0 items-center gap-2.5">
                                     <span class="font-display text-base font-extrabold text-brand tabular-nums">#{{ $row['rank'] }}</span>
@@ -199,7 +199,7 @@
                                 <span class="flex items-center gap-1 font-semibold text-muted">
                                     <span>{{ $row['badges_count'] }} badge</span>
                                     @foreach (array_slice($row['badges'], 0, 3) as $badge)
-                                        <span title="{{ $badge['name'] }}" class="inline-grid size-6 place-items-center rounded-md bg-[#eeecff] text-brand">
+                                        <span title="{{ $badge['name'] }}" class="inline-grid size-6 place-items-center rounded-md bg-brand-soft text-brand">
                                             <x-ui.icon :name="$badge['icon_key']" :size="13" />
                                             <span class="sr-only">{{ $badge['name'] }}</span>
                                         </span>
@@ -229,7 +229,7 @@
                         </thead>
                         <tbody>
                             @forelse ($generalLeaderboard as $row)
-                                <tr class="border-t border-line {{ $row['user_id'] === $currentUser->id ? 'bg-[#f1efff]' : '' }}">
+                                <tr class="border-t border-line {{ $row['user_id'] === $currentUser->id ? 'bg-brand-soft' : '' }}">
                                     <td class="px-4 py-3 font-bold text-brand tabular-nums">#{{ $row['rank'] }}</td>
                                     <td class="px-4 py-3">
                                         <div class="flex items-center gap-2.5">
@@ -252,7 +252,7 @@
                                         <div class="flex flex-wrap items-center gap-1 tabular-nums">
                                             <span class="mr-1 font-bold text-ink">{{ $row['badges_count'] }}</span>
                                             @foreach (array_slice($row['badges'], 0, 4) as $badge)
-                                                <span title="{{ $badge['name'] }}" class="inline-grid size-7 place-items-center rounded-lg bg-[#eeecff] text-brand">
+                                                <span title="{{ $badge['name'] }}" class="inline-grid size-7 place-items-center rounded-lg bg-brand-soft text-brand">
                                                     <x-ui.icon :name="$badge['icon_key']" :size="14" />
                                                     <span class="sr-only">{{ $badge['name'] }}</span>
                                                 </span>

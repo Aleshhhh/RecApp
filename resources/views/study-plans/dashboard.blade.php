@@ -5,13 +5,13 @@
 @section('content')
     <div class="space-y-6 lg:space-y-[25px]">
         {{-- Hero di benvenuto --}}
-        <div class="relative isolate overflow-hidden rounded-[22px] border border-[#dedafb] bg-[#eeecff] px-5 py-6 sm:px-8 lg:px-9 lg:py-[27px]">
+        <div class="relative isolate overflow-hidden rounded-[22px] border border-brand/20 bg-brand-soft px-5 py-6 sm:px-8 lg:px-9 lg:py-[27px]">
             <x-ui.study-art />
             <div class="relative max-w-[60ch] sm:max-w-[58%]">
                 <h1 class="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] font-extrabold tracking-[-0.03em] text-balance">
                     Ciao, {{ $firstName }}!
                 </h1>
-                <p class="mt-2.5 text-[15px] leading-relaxed text-[#454665] text-pretty">
+                <p class="mt-2.5 text-[15px] leading-relaxed text-muted text-pretty">
                     @if ($summary['due_reviews_count'] > 0)
                         Hai <strong class="tabular-nums">{{ $summary['due_reviews_count'] }}</strong> {{ $summary['due_reviews_count'] === 1 ? 'ripasso Spaced Retrieval in scadenza' : 'ripassi Spaced Retrieval in scadenza' }} oggi.
                     @elseif ($inProgressPlans !== [])
@@ -20,13 +20,12 @@
                         Pronto per una nuova sessione di studio? Crea o avvia un piano di studio.
                     @endif
                 </p>
-                <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-bold text-[#494177]">
+                <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-bold text-brand-ink">
                     <span class="flex items-center gap-2">
                         <x-ui.icon name="graduation-cap" :size="19" />
                         <span>Politecnico di Bari</span>
                     </span>
                     @if ($degreeProgram !== null)
-                        <span class="hidden h-4 w-px bg-[#c7bfeb] xl:block" aria-hidden="true"></span>
                         <span class="flex items-center gap-2">
                             <x-ui.icon name="book-open" :size="16" />
                             <span>{{ $degreeProgram->name }} ({{ $degreeProgram->code }})</span>
@@ -53,79 +52,33 @@
         </div>
 
         {{-- KPI principali (RF-3.4) --}}
-        <section aria-label="Indicatori di apprendimento" class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 xl:gap-4">
-            <a href="{{ route('identity.profile') }}" class="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-[#afa6fa] min-[1350px]:flex-row min-[1350px]:items-center">
-                <span class="grid size-[42px] shrink-0 place-items-center rounded-xl bg-[#eeebff] text-[#4e3cc0]">
-                    <x-ui.icon name="zap" :size="20" :stroke-width="1.9" />
-                </span>
-                <div class="min-w-0">
-                    <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">
-                        {{ number_format($summary['total_points'], 0, ',', '.') }}
-                    </p>
-                    <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">{{ $summary['total_points'] === 1 ? 'Punto' : 'Punti' }} · Streak {{ $summary['current_streak'] }}g</p>
-                </div>
-            </a>
-
-            <a href="#continua-a-studiare" class="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-[#afa6fa] min-[1350px]:flex-row min-[1350px]:items-center">
-                <span class="grid size-[42px] shrink-0 place-items-center rounded-xl bg-[#e8f1ff] text-[#2459a6]">
-                    <x-ui.icon name="file-text" :size="20" :stroke-width="1.9" />
-                </span>
-                <div class="min-w-0">
-                    <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">
-                        {{ $summary['completed_files_count'] }}
-                    </p>
-                    <p class="mt-1.5 text-sm leading-snug text-muted">{{ $summary['completed_files_count'] === 1 ? 'PDF completato' : 'PDF completati' }}</p>
-                </div>
-            </a>
-
-            <a href="#andamento-quiz" class="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-[#afa6fa] min-[1350px]:flex-row min-[1350px]:items-center">
-                <span class="grid size-[42px] shrink-0 place-items-center rounded-xl bg-[#dff6ef] text-[#146b56]">
-                    <x-ui.icon name="circle-help" :size="20" :stroke-width="1.9" />
-                </span>
-                <div class="min-w-0">
-                    <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">
-                        {{ $summary['passed_quizzes_count'] }}
-                    </p>
-                    <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">
-                        {{ $summary['passed_quizzes_count'] === 1 ? 'Quiz superato' : 'Quiz superati' }}
-                        @if ($summary['overall_quiz_average'] !== null)
-                            · {{ number_format($summary['overall_quiz_average'], 0) }}%
-                        @endif
-                    </p>
-                </div>
-            </a>
-
-            <a href="#continua-a-studiare" class="relative flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-[#afa6fa] min-[1350px]:flex-row min-[1350px]:items-center">
-                <span class="grid size-[42px] shrink-0 place-items-center rounded-xl bg-[#fde9f3] text-[#9b3967]">
-                    <x-ui.icon name="layers-3" :size="20" :stroke-width="1.9" />
-                </span>
-                <div class="min-w-0">
-                    <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">
-                        {{ $summary['active_plans_count'] }}
-                    </p>
-                    <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">
-                        {{ $summary['active_plans_count'] === 1 ? 'Piano seguito' : 'Piani seguiti' }} ({{ $summary['completed_plans_count'] }} {{ $summary['completed_plans_count'] === 1 ? 'concluso' : 'conclusi' }})
-                    </p>
-                </div>
-            </a>
-
-            <a href="{{ $summary['due_reviews_count'] > 0 ? '#ripassi-in-scadenza' : route('gamification.leaderboard') }}" class="relative col-span-2 flex min-w-0 flex-row items-center gap-3 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-[#afa6fa] sm:col-span-1 sm:flex-col sm:items-start min-[1350px]:flex-row min-[1350px]:items-center">
-                <span class="grid size-[42px] shrink-0 place-items-center rounded-xl bg-[#fff0db] text-[#8e4c13]">
-                    <x-ui.icon name="{{ $summary['due_reviews_count'] > 0 ? 'clock-3' : 'trophy' }}" :size="20" :stroke-width="1.9" />
-                </span>
-                <div class="min-w-0">
-                    <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">
-                        @if ($summary['due_reviews_count'] > 0)
-                            {{ $summary['due_reviews_count'] }}
-                        @else
-                            #{{ $summary['leaderboard_rank'] }}
-                        @endif
-                    </p>
-                    <p class="mt-1.5 text-sm leading-snug text-muted">
-                        {{ $summary['due_reviews_count'] > 0 ? ($summary['due_reviews_count'] === 1 ? 'Ripasso in scadenza' : 'Ripassi in scadenza') : 'In classifica' }}
-                    </p>
-                </div>
-            </a>
+        @php
+            $dueCount = $summary['due_reviews_count'];
+            $quizAverage = $summary['overall_quiz_average'] === null ? '' : ' · '.number_format($summary['overall_quiz_average'], 0).'%';
+            $completedPlansLabel = trans_choice(':count concluso|:count conclusi', $summary['completed_plans_count']);
+            $kpis = [
+                ['url' => route('identity.profile'), 'icon' => 'zap', 'tone' => 'bg-brand-soft text-brand-ink', 'value' => number_format($summary['total_points'], 0, ',', '.'), 'label' => trans_choice('Punto|Punti', $summary['total_points']).' · Streak '.$summary['current_streak'].'g'],
+                ['url' => '#continua-a-studiare', 'icon' => 'file-text', 'tone' => 'bg-info-soft text-info', 'value' => $summary['completed_files_count'], 'label' => trans_choice('PDF completato|PDF completati', $summary['completed_files_count'])],
+                ['url' => '#andamento-quiz', 'icon' => 'circle-help', 'tone' => 'bg-success-soft text-success', 'value' => $summary['passed_quizzes_count'], 'label' => trans_choice('Quiz superato|Quiz superati', $summary['passed_quizzes_count']).$quizAverage],
+                ['url' => route('study-plans.index'), 'icon' => 'layers-3', 'tone' => 'bg-accent-soft text-accent', 'value' => $summary['active_plans_count'], 'label' => trans_choice('Piano seguito|Piani seguiti', $summary['active_plans_count'])." ({$completedPlansLabel})"],
+                $dueCount > 0
+                    ? ['url' => '#ripassi-in-scadenza', 'icon' => 'clock-3', 'tone' => 'bg-warning-soft text-warning', 'value' => $dueCount, 'label' => trans_choice('Ripasso in scadenza|Ripassi in scadenza', $dueCount)]
+                    : ['url' => route('gamification.leaderboard'), 'icon' => 'trophy', 'tone' => 'bg-warning-soft text-warning', 'value' => '#'.$summary['leaderboard_rank'], 'label' => 'In classifica'],
+            ];
+        @endphp
+        <section aria-label="Indicatori di apprendimento" class="grid grid-cols-2 gap-3 sm:grid-cols-6 xl:grid-cols-5 xl:gap-4">
+            @foreach ($kpis as $kpi)
+                {{-- Phones: two per row, the last one full width. Tablets: three, then two. --}}
+                <a href="{{ $kpi['url'] }}" class="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-panel p-4 transition-colors last:col-span-2 hover:border-brand/50 sm:col-span-2 sm:nth-[n+4]:col-span-3 xl:col-span-1 xl:nth-[n+4]:col-span-1">
+                    <span class="grid size-[42px] shrink-0 place-items-center rounded-xl {{ $kpi['tone'] }}">
+                        <x-ui.icon :name="$kpi['icon']" :size="20" :stroke-width="1.9" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="font-display text-[24px] leading-none font-extrabold tracking-tight tabular-nums">{{ $kpi['value'] }}</p>
+                        <p class="mt-1.5 text-sm leading-snug text-muted tabular-nums">{{ $kpi['label'] }}</p>
+                    </div>
+                </a>
+            @endforeach
         </section>
 
         {{-- Missioni giornaliere di oggi (RF-6.6) --}}
@@ -145,7 +98,7 @@
 
                 <div class="grid gap-3 md:grid-cols-3">
                     @foreach ($dailyMissions['missions'] as $mission)
-                        <div class="rounded-xl border {{ $mission['completed'] ? 'border-[#9ad8c6] bg-[#f7fdfb]' : 'border-line bg-surface/60' }} p-3.5">
+                        <div class="rounded-xl border {{ $mission['completed'] ? 'border-success/40 bg-success-soft/40' : 'border-line bg-surface/60' }} p-3.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-sm font-extrabold text-ink">{{ $mission['title'] }}</span>
                                 <x-ui.pill :tone="$mission['completed'] ? 'teal' : 'neutral'" class="tabular-nums">
@@ -168,10 +121,10 @@
 
         {{-- Ripassi Spaced Retrieval in scadenza --}}
         @if ($dueReviews !== [])
-            <section id="ripassi-in-scadenza" class="scroll-mt-24 rounded-2xl border border-[#f5d5a7] bg-[#fffaf2] p-5">
+            <section id="ripassi-in-scadenza" class="scroll-mt-24 rounded-2xl border border-warning/40 bg-warning-soft/40 p-5">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
-                        <span class="grid size-9 place-items-center rounded-xl bg-[#ffecd1] text-[#8e4c13]">
+                        <span class="grid size-9 place-items-center rounded-xl bg-warning-soft text-warning">
                             <x-ui.icon name="clock-3" :size="18" />
                         </span>
                         <div>
@@ -179,37 +132,37 @@
                             <p class="text-xs text-muted">Ripeti questi quiz per consolidare la memoria a lungo termine.</p>
                         </div>
                     </div>
-                    <span class="inline-flex items-center rounded-full bg-[#ffecd1] px-3 py-1 text-xs font-extrabold text-[#8e4c13] tabular-nums">
+                    <span class="inline-flex items-center rounded-full bg-warning-soft px-3 py-1 text-xs font-extrabold text-warning tabular-nums">
                         {{ count($dueReviews) }} {{ count($dueReviews) === 1 ? 'ripasso in scadenza' : 'ripassi in scadenza' }}
                     </span>
                 </div>
 
-                <div class="grid gap-3 md:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     @foreach ($dueReviews as $review)
-                        <article class="flex items-center justify-between gap-3 rounded-xl bg-white p-3.5 shadow-xs">
+                        <article class="flex items-center justify-between gap-3 rounded-xl bg-panel p-3.5 shadow-xs">
                             <div class="min-w-0">
-                                <p class="text-xs font-bold text-[#8e4c13]">{{ $review['course_name'] }} &middot; {{ $review['plan_title'] }}</p>
-                                <h3 class="truncate font-display text-[15px] font-extrabold text-ink">{{ $review['item_title'] }}</h3>
+                                <p class="text-xs font-bold text-warning">{{ $review['course_name'] }} &middot; {{ $review['plan_title'] }}</p>
+                                <h3 class="font-display text-[15px] font-extrabold break-words text-ink">{{ $review['item_title'] }}</h3>
                                 <p class="mt-0.5 text-xs text-muted tabular-nums">
                                     Previsto: {{ $review['next_review_date']->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
                                     &middot; Superamenti consecutivi: {{ $review['consecutive_quiz_passes'] }}
                                 </p>
                             </div>
-                            <a href="{{ route('study-plans.show', ['studyPlan' => $review['plan_id'], 'item' => $review['item_id']]) }}" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#8e4c13] px-3.5 text-xs font-bold text-white transition-opacity hover:opacity-90">
+                            <x-ui.button :href="route('study-plans.show', ['studyPlan' => $review['plan_id'], 'item' => $review['item_id']])" class="shrink-0">
                                 Ripassa
                                 <x-ui.icon name="arrow-right" :size="14" />
-                            </a>
+                            </x-ui.button>
                         </article>
                     @endforeach
                 </div>
             </section>
         @endif
 
-        <div class="grid items-start gap-6 min-[1110px]:grid-cols-[minmax(0,1.9fr)_minmax(310px,1fr)]">
+        <div class="grid grid-cols-1 items-start gap-6 min-[1110px]:grid-cols-[minmax(0,1.9fr)_minmax(310px,1fr)]">
             <div class="space-y-6">
                 {{-- Continua a studiare --}}
                 <section id="continua-a-studiare" class="scroll-mt-24">
-                    <x-ui.section-title title="Continua a studiare" :to="route('study-plans.create')" link="Nuovo piano di studio" />
+                    <x-ui.section-title title="Continua a studiare" :to="route('study-plans.index')" link="Tutti i piani di studio" />
 
                     @if ($inProgressPlans !== [])
                         <div class="grid gap-3">
@@ -217,18 +170,18 @@
                                 @php
                                     $completionPct = (int) round($plan['completion_percentage']);
                                 @endphp
-                                <article class="min-w-0 rounded-2xl border border-line bg-white p-4 sm:px-[18px]">
+                                <article class="min-w-0 rounded-2xl border border-line bg-panel p-4 sm:px-[18px]">
                                     <div class="flex flex-wrap items-start gap-3 sm:flex-nowrap">
-                                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eeebff] text-[#4e3cc0]">
+                                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-ink">
                                             <x-ui.icon name="layers-3" :size="20" />
                                         </span>
                                         <div class="min-w-[160px] flex-1">
                                             <div class="mb-1.5 flex flex-wrap items-center gap-1.5">
-                                                <span class="inline-flex items-center rounded-full bg-[#eeebff] px-2.5 py-0.5 text-xs font-bold text-[#4e3cc0]">
+                                                <span class="inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-bold text-brand-ink">
                                                     {{ $plan['course_code'] }} · {{ $plan['course_name'] }}
                                                 </span>
                                                 @if ($plan['spaced_retrieval_enabled'])
-                                                    <span class="inline-flex items-center rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-bold text-[#146b56]">
+                                                    <span class="inline-flex items-center rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-bold text-success">
                                                         Spaced Retrieval
                                                     </span>
                                                 @endif
@@ -247,7 +200,7 @@
                                                 @endif
                                             </p>
                                         </div>
-                                        <a href="{{ route('study-plans.show', $plan['plan_id']) }}" class="flex min-h-11 items-center gap-2 rounded-xl bg-[#eeecff] px-3.5 font-bold text-brand transition-colors hover:bg-[#e2ddff] sm:self-center">
+                                        <a href="{{ route('study-plans.show', $plan['plan_id']) }}" class="flex min-h-11 items-center gap-2 rounded-xl bg-brand-soft px-3.5 font-bold text-brand transition-colors hover:bg-brand/20 sm:self-center">
                                             Continua
                                             <x-ui.icon name="arrow-right" :size="16" />
                                         </a>
@@ -278,10 +231,10 @@
                         <x-ui.section-title title="Piani completati" />
                         <div class="grid gap-3 sm:grid-cols-2">
                             @foreach ($completedPlans as $plan)
-                                <article class="flex flex-col justify-between rounded-2xl border border-[#c8ebdf] bg-white p-4">
+                                <article class="flex flex-col justify-between rounded-2xl border border-success/40 bg-panel p-4">
                                     <div>
                                         <div class="mb-1.5 flex items-center justify-between gap-2">
-                                            <span class="inline-flex items-center rounded-full bg-[#dff6ef] px-2.5 py-0.5 text-xs font-bold text-[#146b56]">
+                                            <span class="inline-flex items-center rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-bold text-success">
                                                 Completato 100%
                                             </span>
                                             @if ($plan['average_quiz_score'] !== null)
@@ -297,7 +250,7 @@
                                     </div>
                                     <div class="mt-2">
                                         <a href="{{ route('study-plans.show', $plan['plan_id']) }}" class="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-brand hover:underline">
-                                            Riapri per ripasso
+                                            Rivedi il piano
                                             <x-ui.icon name="arrow-right" :size="14" />
                                         </a>
                                     </div>
@@ -329,7 +282,7 @@
                                         </div>
                                         <div class="flex items-center gap-3 text-xs font-bold tabular-nums">
                                             @if ($course['average_quiz_score'] !== null)
-                                                <span class="text-[#146b56]">Quiz {{ number_format($course['average_quiz_score'], 0) }}%</span>
+                                                <span class="text-success">Quiz {{ number_format($course['average_quiz_score'], 0) }}%</span>
                                             @endif
                                             <span class="text-muted">{{ $course['completed_items'] }}/{{ $course['total_items'] }} file</span>
                                             <span class="min-w-10 text-right text-brand">{{ $courseCompletion }}%</span>
@@ -352,7 +305,7 @@
                         <x-ui.section-title title="Piani consigliati nei tuoi corsi" />
                         <div class="grid gap-3 sm:grid-cols-2">
                             @foreach ($availablePlans as $plan)
-                                <article class="flex flex-col justify-between rounded-2xl border border-line bg-white p-4">
+                                <article class="flex flex-col justify-between rounded-2xl border border-line bg-panel p-4">
                                     <div>
                                         <span class="inline-flex items-center rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-muted">
                                             {{ $plan['course_code'] }} · {{ $plan['course_name'] }}
@@ -385,28 +338,22 @@
                                 $chartAttempts = array_reverse($recentAttempts);
                             @endphp
                             <div class="mb-4" role="img" aria-label="Grafico punteggi degli ultimi tentativi quiz">
-                                <div class="flex h-36 items-end gap-2 border-b border-line pb-2">
+                                <div class="flex gap-2">
                                     @foreach ($chartAttempts as $attempt)
-                                        @php
-                                            $barHeight = max(8, (int) round($attempt['score_percentage']));
-                                        @endphp
-                                        <div class="flex min-w-0 flex-1 flex-col items-center gap-1">
-                                            <span class="text-xs font-bold text-muted tabular-nums">
-                                                {{ (int) round($attempt['score_percentage']) }}%
-                                                <span aria-hidden="true">{{ $attempt['passed'] ? '✓' : '!' }}</span>
-                                                <span class="sr-only">{{ $attempt['passed'] ? 'Superato' : 'Da ripetere' }}</span>
-                                            </span>
-                                            <div class="flex h-24 w-full items-end justify-center rounded-t-lg bg-surface">
-                                                <div
-                                                    class="w-full rounded-t-lg {{ $attempt['passed'] ? 'bg-[#146b56]' : 'bg-[#c94a4a]' }} recapp-h-{{ $barHeight }}"
-                                                    title="{{ $attempt['material_title'] }}: {{ number_format($attempt['score_percentage'], 0) }}% ({{ $attempt['passed'] ? 'Superato' : 'Da ripetere' }})"
-                                                ></div>
+                                        <div
+                                            class="flex max-w-12 min-w-0 flex-1 flex-col items-center gap-1 text-xs font-bold text-muted tabular-nums"
+                                            title="{{ $attempt['material_title'] }}: {{ number_format($attempt['score_percentage'], 0) }}% ({{ $attempt['passed'] ? 'Superato' : 'Da ripetere' }})"
+                                        >
+                                            <span>{{ (int) round($attempt['score_percentage']) }}%</span>
+                                            <div class="flex h-24 w-full items-end justify-center border-b border-line">
+                                                <div class="w-5 rounded-t-sm {{ $attempt['passed'] ? 'bg-success' : 'bg-danger' }} recapp-h-{{ max(2, (int) round($attempt['score_percentage'])) }}"></div>
                                             </div>
+                                            <span class="{{ $attempt['passed'] ? 'text-success' : 'text-danger' }}">{{ $attempt['passed'] ? '✓' : '!' }}</span>
                                         </div>
                                     @endforeach
                                 </div>
                                 <p class="mt-2 text-xs text-muted">
-                                    {{ count($chartAttempts) === 1 ? 'Ultimo tentativo' : 'Ultimi '.count($chartAttempts).' tentativi' }} · ✓ Verde = superato, ! Rosso = da ripetere
+                                    {{ count($chartAttempts) === 1 ? 'Ultimo tentativo' : 'Ultimi '.count($chartAttempts).' tentativi' }} · ✓ superato, ! da ripetere
                                 </p>
                             </div>
 
@@ -420,7 +367,7 @@
                                             </p>
                                         </div>
                                         <div class="shrink-0 text-right tabular-nums">
-                                            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold {{ $attempt['passed'] ? 'bg-[#dff6ef] text-[#146b56]' : 'bg-[#fdecec] text-[#a32929]' }}">
+                                            <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold {{ $attempt['passed'] ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' }}">
                                                 <span aria-hidden="true">{{ $attempt['passed'] ? '✓' : '!' }}</span>
                                                 <span>{{ number_format($attempt['score_percentage'], 0) }}%</span>
                                                 <span class="sr-only">{{ $attempt['passed'] ? 'Superato' : 'Da ripetere' }}</span>
@@ -455,7 +402,7 @@
                                         <p class="truncate text-sm font-bold text-ink">{{ $review['item_title'] }}</p>
                                         <p class="truncate text-xs text-muted">{{ $review['plan_title'] }}</p>
                                     </div>
-                                    <span class="shrink-0 rounded-full bg-[#eeebff] px-2.5 py-1 text-xs font-bold text-brand tabular-nums">
+                                    <span class="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand tabular-nums">
                                         {{ $review['next_review_date']->timezone(config('app.timezone'))->format('d/m/Y') }}
                                     </span>
                                 </div>

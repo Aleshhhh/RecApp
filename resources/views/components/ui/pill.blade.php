@@ -2,13 +2,13 @@
 
 @php
     $tones = [
-        'violet' => 'bg-[#eeebff] text-[#4e3cc0]',
-        'blue' => 'bg-[#e8f1ff] text-[#2459a6]',
-        'teal' => 'bg-[#dff6ef] text-[#146b56]',
-        'orange' => 'bg-[#fff0db] text-[#8e4c13]',
-        'pink' => 'bg-[#fde9f3] text-[#9b3967]',
+        'violet' => 'bg-brand-soft text-brand-ink',
+        'blue' => 'bg-info-soft text-info',
+        'teal' => 'bg-success-soft text-success',
+        'orange' => 'bg-warning-soft text-warning',
+        'pink' => 'bg-accent-soft text-accent',
         'neutral' => 'bg-surface text-muted',
-        'danger' => 'bg-[#fdecec] text-[#a32929]',
+        'danger' => 'bg-danger-soft text-danger',
     ];
     $toneClass = $tones[$tone] ?? $tones['violet'];
 @endphp

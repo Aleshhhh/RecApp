@@ -72,9 +72,9 @@
                             $countForStar = $summary['distribution'][$stars] ?? 0;
                             $percent = $totalReviews > 0 ? (int) round(($countForStar / $totalReviews) * 100) : 0;
                         @endphp
-                        <div class="grid grid-cols-[64px_1fr_48px] items-center gap-3 text-sm tabular-nums">
-                            <span class="flex items-center gap-1 font-bold text-ink">
-                                <x-ui.icon name="star" :size="14" class="text-amber-500" />
+                        <div class="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-sm tabular-nums">
+                            <span class="flex items-center gap-1 font-bold whitespace-nowrap text-ink">
+                                <x-ui.icon name="star" :size="14" class="text-warning" />
                                 {{ $stars }} {{ $stars === 1 ? 'stella' : 'stelle' }}
                             </span>
                             <x-ui.progress-bar :value="$percent" :label="'Percentuale valutazioni da '.$stars.' stelle'" />
@@ -120,7 +120,7 @@
                 </form>
             </x-ui.panel>
         @elseif ($isArchived)
-            <div role="status" class="rounded-2xl border border-[#f5d2a4] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#8e4c13]">
+            <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
                 Questo insegnamento è archiviato in sola lettura storica (RNF-2.5): le recensioni restano consultabili ma non è possibile aggiungerne o eliminarne.
             </div>
         @elseif ($isAuthor)

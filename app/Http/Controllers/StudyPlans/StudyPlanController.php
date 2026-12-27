@@ -24,6 +24,13 @@ final class StudyPlanController extends Controller
         private readonly StudyPlanService $studyPlanService,
     ) {}
 
+    public function index(Request $request): View
+    {
+        return view('study-plans.index', [
+            'plans' => $this->studyPlanService->openablePlans($this->authenticatedUser($request)),
+        ]);
+    }
+
     public function create(Request $request): View
     {
         $user = $this->authenticatedUser($request);
