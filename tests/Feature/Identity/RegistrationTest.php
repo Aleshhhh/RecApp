@@ -177,6 +177,28 @@ test('scheduled purge command hard-deletes expired unverified accounts while kee
         ->and(User::query()->whereKey($expiredUnverified->id)->exists())->toBeFalse();
 });
 
+test('accounts created before email verification existed survive purge, registration and login', function (): void {
+    $legacy = User::factory()->unverified()->create([
+        'email' => 'storico@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'created_at' => now()->subMonth(),
+    ]);
+
+    $this->artisan('identity:purge-unverified')->assertSuccessful();
+    $this->post(route('identity.login.submit'), ['email' => $legacy->email, 'password' => 'sbagliata']);
+
+    expect($legacy->fresh())->not->toBeNull();
+
+    $pending = User::factory()->unverified()->inactive()->create(['created_at' => now()->subMinutes(10)]);
+    (require database_path('migrations/2026_12_27_190000_verify_students_registered_before_email_verification.php'))->up();
+
+    expect($legacy->fresh()->email_verified_at)->not->toBeNull()
+        ->and($pending->fresh()->email_verified_at)->toBeNull();
+
+    $this->post(route('identity.login.submit'), ['email' => $legacy->email, 'password' => 'SuperSicura2026!'])
+        ->assertRedirect(route('dashboard'));
+});
+
 test('3rd-year student is auto-enrolled in 3rd-year courses plus only selected previous-year courses after email verification', function (): void {
     Event::fake([UserLoggedIn::class]);
     Mail::fake();
