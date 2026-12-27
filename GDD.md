@@ -10,12 +10,12 @@ Questo documento definisce le meccaniche di gamification del modulo `Gamificatio
 ## 2. Sistema a Punti (Valori Default Configurabili)
 | Evento di Dominio | `GamificationEventType` | Punti Base | Condizione / Anti-Abuso |
 | :--- | :--- | :---: | :--- |
-| Accesso giornaliero | `login` | +5 | Massimo 1 volta per giorno solare (timezone `Europe/Rome`) |
-| Caricamento materiale didattico | `material_uploaded` | +20 | Solo su upload valido completato; cap giornaliero configurabile (es. max 5/giorno premiati) |
+| Accesso giornaliero | `login` | +5 | Massimo 1 volta per giorno solare (timezone `Europe/Rome`); vale la prima pagina aperta nel giorno, anche senza un nuovo login |
+| Caricamento materiale didattico | `material_uploaded` | +20 | Solo su upload valido completato; cap giornaliero configurabile (es. max 5/giorno premiati); lo stesso file (hash SHA-256) premia una sola volta |
 | Pubblicazione thread community | `thread_published` | +5 | Cap giornaliero (es. max 3/giorno premiati) |
 | Risposta a un thread | `reply_published` | +10 | Non si guadagnano punti rispondendo ai propri thread |
-| Risposta segnata come corretta | `reply_marked_correct` | +30 | Non assegnabile se autore risposta == autore thread |
-| Completamento file in piano di studio | `file_completed` | +15 | Assegnato una sola volta per coppia `(user_id, study_plan_item_id)` |
+| Risposta segnata come corretta | `reply_marked_correct` | +30 | Non assegnabile se autore risposta == autore thread; una sola volta per thread allo stesso autore |
+| Completamento file in piano di studio | `file_completed` | +15 | Assegnato una sola volta per coppia `(user_id, material_id)`, anche se il file sta in più piani |
 | Completamento quiz | `quiz_completed` | +25 | Solo se percentuale >= soglia configurabile (default 75%); assegnato una sola volta per quiz |
 
 ## 3. Streak di Accessi Consecutivi (RF-6.2, RF-6.4)
