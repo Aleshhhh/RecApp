@@ -25,10 +25,10 @@
                     <x-ui.brand />
                 </a>
                 <div class="mt-14 max-lg:hidden">
-                    <p class="font-display text-4xl leading-[1.12] font-extrabold tracking-[-0.03em] text-balance text-ink xl:text-5xl">
+                    <p class="font-display text-4xl leading-[1.12] font-extrabold tracking-[-0.03em] text-ink xl:text-5xl">
                         Studiare insieme, un passo alla volta.
                     </p>
-                    <p class="mt-4 max-w-80 text-pretty text-muted">
+                    <p class="mt-4 max-w-80 text-muted">
                         Dispense, quiz e percorsi di studio a tappe per preparare gli esami durante il semestre. Riservato al Politecnico di Bari.
                     </p>
                 </div>
@@ -44,8 +44,8 @@
             </div>
             <div class="grid content-center p-5 sm:p-10 lg:p-12">
                 @include('layouts.partials.flash')
-                <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em] text-balance">@yield('auth_title')</h1>
-                <p class="mt-2 mb-6 text-pretty text-muted">@yield('auth_description')</p>
+                <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em]">@yield('auth_title')</h1>
+                <p class="mt-2 mb-6 text-muted">@yield('auth_description')</p>
                 @yield('content')
             </div>
         </div>

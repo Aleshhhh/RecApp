@@ -22,9 +22,9 @@
             <x-recapp.file-sheet :format="$material->storedFile?->format" class="recapp-sheet-large max-sm:hidden" />
 
             <div class="min-w-0 flex-[1_1_18rem]">
-                <h1 class="font-display text-2xl leading-tight font-extrabold tracking-[-.025em] text-balance text-ink sm:text-3xl">{{ $material->title }}</h1>
+                <h1 class="font-display text-2xl leading-tight font-extrabold tracking-[-.025em] text-ink sm:text-3xl">{{ $material->title }}</h1>
                 @if ($material->description)
-                    <p class="mt-2 max-w-3xl text-muted text-pretty">{{ $material->description }}</p>
+                    <p class="mt-2 max-w-3xl text-muted">{{ $material->description }}</p>
                 @endif
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                     <x-recapp.course-chip :course="$material->course" />

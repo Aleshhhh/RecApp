@@ -98,10 +98,10 @@
         x-ref="rsMenu"
         x-cloak
         x-show="_rsOpen"
-        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter="transition-[opacity,scale] ease-out duration-150"
         x-transition:enter-start="opacity-0 scale-[0.98]"
         x-transition:enter-end="opacity-100 scale-100"
-        x-transition:leave="transition ease-out duration-100"
+        x-transition:leave="transition-[opacity,scale] ease-out duration-100"
         x-transition:leave-start="opacity-100 scale-100"
         x-transition:leave-end="opacity-0 scale-[0.98]"
         x-on:click="if (!$event.target.closest('input, button')) { $event.preventDefault(); $event.stopPropagation(); }"
@@ -123,14 +123,14 @@
                         placeholder="{{ $searchPlaceholder }}"
                         aria-label="{{ $searchPlaceholder }}"
                         autocomplete="off"
-                        class="w-full rounded-xl border border-line bg-surface py-2 pl-8 pr-8 text-sm font-normal text-ink placeholder:text-muted transition-colors focus:border-brand focus:bg-panel focus:outline-none"
+                        class="min-h-10 w-full rounded-lg border border-line bg-surface py-2 pr-10 pl-8 text-sm font-normal text-ink placeholder:text-muted transition-colors focus:border-brand focus:bg-panel focus:ring-2 focus:ring-brand/15 focus:!outline-none"
                     >
                     <button
                         type="button"
                         x-show="_rsQuery !== ''"
                         x-on:click.prevent.stop="_rsClearSearch()"
                         aria-label="Cancella ricerca"
-                        class="absolute right-1.5 inline-grid size-7 place-items-center rounded-lg text-muted transition-colors hover:bg-brand-soft hover:text-brand"
+                        class="absolute right-1.5 inline-grid size-7 place-items-center rounded-md text-muted transition-colors after:absolute after:-inset-1.5 hover:bg-brand-soft hover:text-brand"
                     >
                         <x-ui.icon name="x" :size="14" />
                     </button>
@@ -151,7 +151,7 @@
                 <div>
                     <template x-if="opt.group && (optIdx === 0 || _rsFilteredOptions[optIdx - 1].group !== opt.group)">
                         <div
-                            class="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-muted"
+                            class="px-3 pt-2 pb-1 text-xs font-semibold text-muted"
                             x-text="opt.group"
                         ></div>
                     </template>
@@ -163,7 +163,7 @@
                         x-bind:aria-selected="opt.value === _rsValue ? 'true' : 'false'"
                         x-on:click.prevent.stop="_rsSelect(opt)"
                         x-on:mouseenter="if (!opt.disabled) _rsActiveIndex = optIdx"
-                        class="flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                        class="flex min-h-10 w-full items-center justify-between gap-2.5 rounded-[9px] px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45"
                         x-bind:class="{
                             'bg-brand-soft font-semibold text-brand': opt.value === _rsValue,
                             'bg-surface font-normal text-ink': opt.value !== _rsValue && _rsActiveIndex === optIdx,

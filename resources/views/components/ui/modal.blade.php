@@ -16,14 +16,9 @@
         <h2 class="font-display text-lg font-extrabold" @if ($attributes->has('data-title-expr')) x-text="{{ $attributes->get('data-title-expr') }}" @endif>
             {{ $title }}
         </h2>
-        <button
-            type="button"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand"
-            x-on:click="{{ $closeExpr }}"
-            aria-label="Chiudi"
-        >
+        <x-ui.button type="button" variant="icon" aria-label="Chiudi" class="-my-1 -mr-2" x-on:click="{{ $closeExpr }}">
             <x-ui.icon name="x" :size="20" />
-        </button>
+        </x-ui.button>
     </div>
     <div class="p-4 sm:p-6">
         {{ $slot }}

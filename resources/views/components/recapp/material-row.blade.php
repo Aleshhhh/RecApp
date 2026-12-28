@@ -7,31 +7,31 @@
     $average = (float) ($material->getAttribute('reviews_avg_rating') ?? 0);
 @endphp
 
-{{-- One material in a list. The slot holds the actions of its owner. --}}
-<li class="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:px-5">
+{{-- One material in a list: the whole row opens its page. The slot holds the actions of its owner. --}}
+<li class="recapp-row relative flex items-start gap-3 p-4 sm:gap-4 sm:px-5">
     <x-recapp.file-sheet :format="$file?->format" class="mt-0.5" />
 
-    <div class="min-w-0 flex-[1_1_14rem]">
+    <div class="min-w-0 flex-1">
         <h3 class="font-display text-base leading-snug font-extrabold tracking-[-.015em] text-ink">
-            <a href="{{ route('materials.reviews.index', $material) }}" class="hover:text-brand">{{ $material->title }}</a>
+            <a href="{{ route('materials.reviews.index', $material) }}" class="recapp-stretch hover:text-brand">{{ $material->title }}</a>
         </h3>
         @if ($material->description)
-            <p class="mt-1 line-clamp-2 max-w-[75ch] text-pretty text-muted">{{ $material->description }}</p>
+            <p class="mt-1 line-clamp-2 max-w-[75ch] text-muted">{{ $material->description }}</p>
         @endif
 
         <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted tabular-nums">
             @if ($showCourse)
                 <x-recapp.course-chip :course="$material->course" />
             @endif
-            <a href="{{ route('materials.reviews.index', $material) }}" class="inline-flex min-h-6 items-center gap-1.5 font-semibold hover:text-brand">
-                @if ($reviewsCount > 0)
+            @if ($reviewsCount > 0)
+                <span class="inline-flex items-center gap-1.5 font-semibold">
                     <x-ui.stars :value="$average" />
                     <strong class="text-ink">{{ number_format($average, 1, ',', '.') }}</strong>
                     ({{ trans_choice(':count recensione|:count recensioni', $reviewsCount) }})
-                @else
-                    Nessuna recensione
-                @endif
-            </a>
+                </span>
+            @else
+                Nessuna recensione
+            @endif
         </div>
 
         <p class="mt-1.5 text-xs text-muted tabular-nums">
@@ -41,10 +41,10 @@
         </p>
     </div>
 
-    <div class="flex gap-1 max-sm:ml-[58px]">
-        <x-ui.button variant="soft" :href="route('materials.download', $material)" aria-label="Scarica {{ $material->title }}">
-            <x-ui.icon name="download" :size="15" />
-            Scarica
+    <div class="relative flex shrink-0 gap-1 max-sm:flex-col">
+        <x-ui.button variant="soft" :href="route('materials.download', $material)" aria-label="Scarica {{ $material->title }}" class="max-sm:w-11">
+            <x-ui.icon name="download" :size="16" />
+            <span class="max-sm:hidden">Scarica</span>
         </x-ui.button>
         {{ $slot }}
     </div>

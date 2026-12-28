@@ -8,10 +8,10 @@
             <div class="flex min-w-0 flex-[1_1_24rem] items-start gap-4">
                 <x-recapp.course-tile :id="$studyPlan->course_id" :name="$studyPlan->course->name" class="recapp-cover-tile-large mt-1 max-sm:hidden" />
                 <div class="min-w-0">
-                    <a href="{{ route('materials.subject', $studyPlan->course) }}" class="mb-1 inline-block font-bold text-brand hover:underline">{{ $studyPlan->course->name }} ({{ $studyPlan->course->code }})</a>
-                    <h1 class="font-display text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance md:text-4xl">{{ $studyPlan->title }}</h1>
+                    <a href="{{ route('materials.subject', $studyPlan->course) }}" class="relative mb-1 inline-block font-bold text-brand after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline">{{ $studyPlan->course->name }} ({{ $studyPlan->course->code }})</a>
+                    <h1 class="font-display text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] md:text-4xl">{{ $studyPlan->title }}</h1>
                     @if ($studyPlan->description)
-                        <p class="mt-2 max-w-3xl leading-relaxed text-muted text-pretty">{{ $studyPlan->description }}</p>
+                        <p class="mt-2 max-w-3xl leading-relaxed text-muted">{{ $studyPlan->description }}</p>
                     @endif
                     <p class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-muted tabular-nums">
                         <span class="flex items-center gap-1.5">
@@ -101,7 +101,7 @@
                             close-expr="confirmDeletePlan = false"
                         >
                             <div class="grid gap-4">
-                                <p class="text-sm leading-relaxed text-muted text-pretty">
+                                <p class="text-sm leading-relaxed text-muted">
                                     Stai per eliminare definitivamente il piano <strong class="text-ink">{{ $studyPlan->title }}</strong> e tutti i relativi quiz associati. I materiali didattici originali nel catalogo rimarranno intatti.
                                 </p>
                                 <div class="flex flex-wrap justify-end gap-2">
@@ -197,7 +197,7 @@
                             <{{ $isLocked ? 'div' : 'a' }}
                                 @if (! $isLocked) href="{{ route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $item->id]) }}" @endif
                                 @if ($isCurrent) aria-current="step" @endif
-                                class="flex min-h-11 items-start gap-3 rounded-xl px-2 py-2 text-left {{ $isLocked ? 'text-muted' : 'transition-colors' }} {{ $isCurrent ? 'bg-brand-soft' : ($isLocked ? '' : 'hover:bg-surface') }}"
+                                class="flex min-h-11 items-start gap-3 rounded-xl px-2 py-2 text-left {{ $isLocked ? 'text-muted' : 'recapp-row' }} {{ $isCurrent ? 'bg-brand-soft' : '' }}"
                             >
                                 <span class="relative z-1 grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums {{ $marker }}">
                                     @if ($isCompleted && ! $isCurrent)
@@ -245,7 +245,7 @@
                     >
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="min-w-0 flex-[1_1_18rem]">
-                                <h2 class="font-display text-2xl leading-tight font-extrabold tracking-[-.03em] text-balance tabular-nums">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
+                                <h2 class="font-display text-2xl leading-tight font-extrabold tracking-[-.03em] tabular-nums">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
                                 <p class="mt-1 text-xs text-muted tabular-nums">
                                     @if ($activeItem->title !== null && $activeItem->title !== $activeItem->material?->title)
                                         Materiale: {{ $activeItem->material?->title }} &middot;
@@ -269,22 +269,17 @@
                                         <span x-text="loadingPdf ? 'Caricamento PDF…' : (pdfUrl ? 'Ricarica PDF' : (savedPage > 1 ? `Riprendi da pagina ${savedPage}` : 'Apri documento PDF'))">Apri documento PDF</span>
                                     </x-ui.button>
                                     <template x-if="pdfUrl">
-                                        <a
-                                            :href="pdfUrl"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-brand hover:bg-brand-soft"
-                                        >
+                                        <x-ui.button variant="subtle" href="#" ::href="pdfUrl" target="_blank" rel="noopener noreferrer">
                                             Apri in nuova scheda
                                             <x-ui.icon name="arrow-right" :size="15" />
-                                        </a>
+                                        </x-ui.button>
                                     </template>
                                 </div>
 
                                 @if (! $isArchived)
                                     <div class="flex flex-wrap items-center gap-2">
                                         <label class="font-semibold text-muted" for="pdf_page_input">Sei a pagina</label>
-                                        <div class="w-20">
+                                        <div class="w-20 max-sm:w-18">
                                             <x-ui.input
                                                 id="pdf_page_input"
                                                 type="number"
@@ -304,7 +299,7 @@
                             <p x-show="pdfError" x-cloak role="alert" class="mt-3 text-sm font-semibold text-danger" x-text="pdfError"></p>
 
                             <template x-if="pdfUrl">
-                                <iframe :src="pdfUrl" title="Visualizzatore PDF" class="mt-4 h-[65dvh] min-h-[420px] w-full rounded-lg border border-line bg-panel"></iframe>
+                                <iframe :src="pdfUrl" title="Visualizzatore PDF" class="recapp-enter mt-4 h-[65dvh] min-h-[420px] w-full rounded-lg border border-line bg-panel"></iframe>
                             </template>
                         </div>
 
@@ -322,9 +317,9 @@
                         @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
                             <div class="mt-1 grid gap-5 border-t border-line pt-6">
                                 <div>
-                                    <h3 class="font-display text-xl font-extrabold tracking-[-.03em] text-balance">{{ $activeItem->quiz->title }}</h3>
+                                    <h3 class="font-display text-xl font-extrabold tracking-[-.03em]">{{ $activeItem->quiz->title }}</h3>
                                     @if ($activeItem->quiz->description)
-                                        <p class="mt-1 text-sm leading-relaxed text-muted text-pretty">{{ $activeItem->quiz->description }}</p>
+                                        <p class="mt-1 text-sm leading-relaxed text-muted">{{ $activeItem->quiz->description }}</p>
                                     @endif
                                 </div>
 
@@ -378,7 +373,7 @@
                                                         {{-- Short answers fit in two columns. --}}
                                                         <div class="grid gap-2 {{ $question->questionOptions->max(static fn ($option): int => mb_strlen($option->label)) <= 42 ? 'sm:grid-cols-2' : '' }}">
                                                             @foreach ($question->questionOptions as $option)
-                                                                <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-3.5 py-2 transition-colors hover:border-brand/50 has-checked:border-brand has-checked:bg-brand-soft has-checked:font-semibold has-disabled:cursor-default has-disabled:hover:border-line">
+                                                                <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-3.5 py-2 transition-[background-color,border-color,scale] duration-160 ease-out hover:border-brand/50 motion-safe:active:scale-[0.985] has-checked:border-brand has-checked:bg-brand-soft has-checked:font-semibold has-disabled:cursor-default has-disabled:hover:border-line">
                                                                     <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" @disabled($isArchived) required>
                                                                     <span class="min-w-0">{{ $option->label }}</span>
                                                                 </label>
@@ -400,14 +395,15 @@
                                                         ></x-ui.textarea>
                                                         <input type="hidden" name="answers[{{ $question->id }}][self_verified_correct]" value="0">
                                                         <div class="flex flex-wrap items-center gap-3">
-                                                            <button
+                                                            <x-ui.button
                                                                 type="button"
+                                                                variant="soft"
+                                                                ::aria-expanded="showReference.toString()"
                                                                 x-on:click="showReference = !showReference; if (showReference) hasViewedReference = true"
-                                                                class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-brand hover:bg-brand-soft hover:underline"
                                                                 x-text="showReference ? 'Nascondi soluzione di riferimento' : 'Mostra soluzione di riferimento'"
                                                             >
                                                                 Mostra soluzione di riferimento
-                                                            </button>
+                                                            </x-ui.button>
                                                             @if (! $isArchived)
                                                                 <span x-show="!hasViewedReference" class="text-xs text-muted">
                                                                     Confronta prima con la soluzione per abilitare l'auto-verifica.
@@ -418,7 +414,7 @@
                                                                 </label>
                                                             @endif
                                                         </div>
-                                                        <p x-show="showReference" x-cloak class="rounded-lg bg-surface p-3 leading-relaxed text-muted">
+                                                        <p x-show="showReference" x-cloak class="recapp-enter rounded-xl bg-surface p-3 leading-relaxed text-muted">
                                                             <strong class="text-ink">Soluzione:</strong> {{ $question->correct_answer }}
                                                         </p>
                                                     </div>
@@ -439,7 +435,7 @@
                                 @if (! $isArchived)
                                     <details class="group text-xs text-muted">
                                         <summary class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg font-bold text-muted transition-colors hover:text-brand">
-                                            <x-ui.icon name="chevron-right" :size="15" class="transition-transform group-open:rotate-90" />
+                                            <x-ui.icon name="chevron-right" :size="15" class="transition-[rotate] duration-160 ease-out group-open:rotate-90" />
                                             Segnala un errore in una domanda
                                         </summary>
                                         <div class="mt-2 divide-y divide-line rounded-xl bg-surface/70 px-3">

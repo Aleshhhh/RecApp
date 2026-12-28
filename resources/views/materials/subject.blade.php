@@ -21,7 +21,7 @@
         </a>
 
         <x-recapp.course-cover :id="$course->id" :name="$course->name" class="recapp-cover-wide p-5 pl-8 sm:p-7 sm:pl-12">
-            <h1 class="font-display text-2xl leading-tight font-extrabold tracking-[-.025em] text-balance sm:text-3xl">{{ $course->name }}</h1>
+            <h1 class="font-display text-2xl leading-tight font-extrabold tracking-[-.025em] sm:text-3xl">{{ $course->name }}</h1>
             <p class="recapp-cover-line tabular-nums">
                 {{ $course->code }} &middot; {{ $course->credits }} CFU &middot; {{ $course->year_of_study }}° anno, {{ $course->semester }}° semestre
             </p>
@@ -43,7 +43,7 @@
                     {{ trans_choice(':count studente iscritto|:count studenti iscritti', $enrollmentsCount) }}@if ($course->professor_name), docente {{ $course->professor_name }}@endif
                 </p>
                 @if ($course->description)
-                    <p class="max-w-3xl text-pretty">{{ $course->description }}</p>
+                    <p class="max-w-3xl">{{ $course->description }}</p>
                 @endif
             </div>
 
@@ -169,7 +169,7 @@
                     @endphp
 
                     @if ($courseMaterials->isNotEmpty())
-                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                        <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                             @foreach ($courseMaterials as $material)
                                 <x-recapp.material-row :$material :show-course="false" />
                             @endforeach
@@ -191,12 +191,12 @@
                     </div>
 
                     @if ($studyPlans->isNotEmpty())
-                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                        <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                             @foreach ($studyPlans as $plan)
-                                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4 sm:px-5">
+                                <li class="recapp-row relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4 sm:px-5">
                                     <div class="min-w-0 flex-[1_1_16rem]">
                                         <h3 class="font-display text-base leading-snug font-extrabold tracking-[-.015em] text-ink">
-                                            <a href="{{ route('study-plans.show', $plan) }}" class="hover:text-brand">{{ $plan->title }}</a>
+                                            <a href="{{ route('study-plans.show', $plan) }}" class="recapp-stretch hover:text-brand">{{ $plan->title }}</a>
                                         </h3>
                                         <p class="mt-1 text-xs text-muted tabular-nums">
                                             {{ trans_choice(':count passaggio|:count passaggi', (int) ($plan->getAttribute('items_count') ?? 0)) }},
@@ -206,7 +206,7 @@
                                             @endif
                                         </p>
                                     </div>
-                                    <div class="flex flex-wrap gap-1">
+                                    <div class="relative flex flex-wrap gap-1">
                                         <x-ui.button variant="quiet" :href="route('gamification.leaderboard.study-plan', $plan)">
                                             <x-ui.icon name="trophy" :size="15" />
                                             Classifica
@@ -263,7 +263,7 @@
                         <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                             @foreach ($studyPlans->take(3) as $plan)
                                 <li>
-                                    <a href="{{ route('study-plans.show', $plan) }}" class="group flex h-full items-start justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-brand/50">
+                                    <a href="{{ route('study-plans.show', $plan) }}" class="recapp-row group flex h-full items-start justify-between gap-3 rounded-2xl border border-line bg-panel p-4 hover:border-brand/50">
                                         <span class="min-w-0">
                                             <span class="block font-display text-base leading-snug font-extrabold tracking-[-.015em] text-ink group-hover:text-brand">{{ $plan->title }}</span>
                                             <span class="mt-1 block text-xs text-muted tabular-nums">
@@ -281,10 +281,10 @@
                 <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                     <section>
                         <x-ui.section-title title="Materiali recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'materials'])" link="Vedi tutti" />
-                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                        <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                             @forelse ($recentMaterials->take(4) as $material)
                                 <li>
-                                    <a href="{{ route('materials.download', $material) }}" class="group flex items-center gap-3.5 px-4 py-3">
+                                    <a href="{{ route('materials.download', $material) }}" class="recapp-row group flex items-center gap-3.5 px-4 py-3">
                                         <x-recapp.file-sheet :format="$material->storedFile?->format" />
                                         <span class="min-w-0 flex-1">
                                             <span class="line-clamp-2 font-bold text-ink group-hover:text-brand">{{ $material->title }}</span>
@@ -302,10 +302,10 @@
 
                     <section>
                         <x-ui.section-title title="Discussioni recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'community'])" link="Vedi tutte" />
-                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                        <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                             @forelse ($recentThreads->take(4) as $thread)
                                 <li>
-                                    <a href="{{ route('community.show', $thread) }}" class="group block px-4 py-3">
+                                    <a href="{{ route('community.show', $thread) }}" class="recapp-row group block px-4 py-3">
                                         <span class="line-clamp-2 font-bold text-ink group-hover:text-brand">{{ $thread->title }}</span>
                                         <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums">
                                             {{ trans_choice(':count risposta|:count risposte', (int) ($thread->getAttribute('replies_count') ?? 0)) }}, {{ $thread->created_at?->diffForHumans() }}

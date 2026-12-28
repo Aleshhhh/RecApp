@@ -9,7 +9,7 @@
         <div class="grid max-w-3xl gap-4">
             <x-ui.panel class="p-5">
                 <h2 class="mb-1 font-display text-lg font-extrabold tracking-[-.025em]">Aspetto e tema di studio</h2>
-                <p class="mb-4 text-pretty text-muted">
+                <p class="mb-4 text-muted">
                     Il tema scuro affatica meno la vista nelle sessioni serali.
                 </p>
                 <div class="grid max-w-md grid-cols-2 gap-3">
@@ -20,7 +20,7 @@
                             :aria-pressed="($store.recapp.darkMode === {{ $isDark }}).toString()"
                             x-on:click="$store.recapp.setDarkMode({{ $isDark }})"
                         >
-                            <span aria-hidden="true" class="block rounded-[10px] p-3 {{ $page }}">
+                            <span aria-hidden="true" class="block rounded-lg p-3 {{ $page }}">
                                 <span class="block h-2 w-2/5 rounded-full {{ $accent }}"></span>
                                 <span class="mt-2.5 block rounded-md p-2 {{ $card }}">
                                     <span class="block h-1.5 w-4/5 rounded-full {{ $text }}"></span>
@@ -51,7 +51,7 @@
 
             <x-ui.panel class="border-danger/40 p-5">
                 <h2 class="mb-2 font-display text-lg font-extrabold text-danger">Eliminazione account (GDPR)</h2>
-                <p class="mb-4 text-pretty text-muted">
+                <p class="mb-4 text-muted">
                     Non si può annullare. Cancella i tuoi dati personali, il profilo, i piani privati e le iscrizioni ai corsi. Materiali, piani pubblici e messaggi che hai condiviso restano, ma senza il tuo nome.
                 </p>
 
@@ -63,7 +63,7 @@
         </div>
 
         <x-ui.modal title="Conferma eliminazione account" open-expr="confirmDeleteOpen" close-expr="confirmDeleteOpen = false">
-            <p class="mb-4 text-sm text-pretty text-muted">
+            <p class="mb-4 text-sm text-muted">
                 Stai per eliminare permanentemente l'account <strong>{{ $user->email }}</strong>. L'operazione non può essere annullata. Inserisci la tua password attuale per confermare.
             </p>
 

@@ -33,19 +33,14 @@
                 aria-describedby="onboarding-details"
                 x-on:cancel.prevent="closeDialog()"
                 x-on:click="if ($event.target === $el) { closeDialog(); }"
-                class="recapp-guide-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[min(94vw,540px)] overflow-auto overscroll-contain rounded-[26px] border bg-panel p-0 text-ink backdrop:bg-[#211944]/65 backdrop:backdrop-blur-[3px] motion-safe:animate-[recapp-guide-enter_.36s_ease-out_both]"
+                class="recapp-guide-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[min(94vw,540px)] overflow-auto overscroll-contain rounded-3xl border bg-panel p-0 text-ink backdrop:bg-[#211944]/65 backdrop:backdrop-blur-[3px] motion-safe:animate-[recapp-guide-enter_.36s_ease-out_both]"
             >
                 <div class="recapp-squared relative isolate overflow-hidden border-b border-brand/20 bg-brand-soft px-5 pt-3 pb-6 sm:px-6">
                     <div class="flex items-center justify-between gap-3">
                         <p class="font-bold text-brand tabular-nums" x-text="isTutorialActive && stepNumber ? `Tappa ${stepNumber} di ${totalSteps}` : guide.area"></p>
-                        <button
-                            type="button"
-                            x-on:click="closeDialog()"
-                            aria-label="Chiudi tutorial"
-                            class="-mr-2 inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-panel/80 hover:text-brand"
-                        >
+                        <x-ui.button type="button" variant="icon" aria-label="Chiudi tutorial" class="-mr-2 hover:!bg-panel/80" x-on:click="closeDialog()">
                             <x-ui.icon name="x" :size="18" />
-                        </button>
+                        </x-ui.button>
                     </div>
 
                     <div class="mt-2 flex items-start gap-5 max-sm:flex-col max-sm:gap-4">
@@ -61,8 +56,8 @@
                         </span>
                         <div class="min-w-0">
                             {{-- The title takes the focus: neither the close button nor the end of the text should come first. --}}
-                            <h2 id="onboarding-heading" tabindex="-1" autofocus class="outline-none font-display text-2xl leading-tight font-extrabold tracking-[-.03em] text-balance text-ink" x-text="guide.title"></h2>
-                            <p id="onboarding-details" class="mt-2 leading-relaxed text-pretty text-muted" x-text="guide.description"></p>
+                            <h2 id="onboarding-heading" tabindex="-1" autofocus class="outline-none font-display text-2xl leading-tight font-extrabold tracking-[-.03em] text-ink" x-text="guide.title"></h2>
+                            <p id="onboarding-details" class="mt-2 leading-relaxed text-muted" x-text="guide.description"></p>
                         </div>
                     </div>
                 </div>
@@ -97,7 +92,7 @@
                                     type="button"
                                     :aria-pressed="(val === subjectTab).toString()"
                                     :class="val === subjectTab ? '!border-brand !bg-brand-soft !text-brand' : ''"
-                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-brand hover:text-brand"
+                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-ink transition-[color,background-color,border-color,scale] duration-160 ease-out motion-safe:active:scale-[0.97] hover:border-brand hover:text-brand"
                                     x-on:click="subjectTab = val"
                                 >
                                     <span x-text="label"></span>
@@ -115,7 +110,7 @@
                                         type="button"
                                         :aria-pressed="(!preferredCompact).toString()"
                                         :class="!preferredCompact ? '!border-brand !bg-brand-soft !text-brand' : ''"
-                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-colors hover:border-brand"
+                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-[color,background-color,border-color,scale] duration-160 ease-out motion-safe:active:scale-[0.97] hover:border-brand"
                                         x-on:click="preferredCompact = false"
                                     >
                                         Estesa
@@ -124,7 +119,7 @@
                                         type="button"
                                         :aria-pressed="preferredCompact.toString()"
                                         :class="preferredCompact ? '!border-brand !bg-brand-soft !text-brand' : ''"
-                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-colors hover:border-brand"
+                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-[color,background-color,border-color,scale] duration-160 ease-out motion-safe:active:scale-[0.97] hover:border-brand"
                                         x-on:click="preferredCompact = true"
                                     >
                                         Compatta
@@ -139,7 +134,7 @@
                                         type="button"
                                         :aria-pressed="(!preferredDarkMode).toString()"
                                         :class="!preferredDarkMode ? '!border-brand !bg-brand-soft !text-brand' : ''"
-                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-colors hover:border-brand"
+                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-[color,background-color,border-color,scale] duration-160 ease-out motion-safe:active:scale-[0.97] hover:border-brand"
                                         x-on:click="preferredDarkMode = false"
                                     >
                                         Chiaro
@@ -148,7 +143,7 @@
                                         type="button"
                                         :aria-pressed="preferredDarkMode.toString()"
                                         :class="preferredDarkMode ? '!border-brand !bg-brand-soft !text-brand' : ''"
-                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-colors hover:border-brand"
+                                        class="min-h-10 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-ink transition-[color,background-color,border-color,scale] duration-160 ease-out motion-safe:active:scale-[0.97] hover:border-brand"
                                         x-on:click="preferredDarkMode = true"
                                     >
                                         Scuro
@@ -162,10 +157,10 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <template x-for="(stepLabel, idx) in steps" :key="stepLabel">
                                 <div class="flex items-center gap-2">
-                                    <template x-if="idx > 0">
+                                    <span class="rounded-lg bg-brand-soft px-2.5 py-1.5 text-xs font-bold text-brand" x-text="stepLabel"></span>
+                                    <template x-if="idx < steps.length - 1">
                                         <x-ui.icon name="chevron-right" :size="14" class="text-muted" />
                                     </template>
-                                    <span class="rounded-lg bg-brand-soft px-2.5 py-1.5 text-xs font-bold text-brand" x-text="stepLabel"></span>
                                 </div>
                             </template>
                         </div>
@@ -193,7 +188,7 @@
                             <button
                                 type="button"
                                 x-on:click="finishTutorial()"
-                                class="font-bold text-muted underline decoration-line underline-offset-4 transition-colors hover:text-brand"
+                                class="relative font-bold text-muted underline decoration-line underline-offset-4 transition-colors after:absolute after:-inset-3 hover:text-brand"
                             >
                                 Termina tutorial
                             </button>
@@ -202,7 +197,7 @@
                             <button
                                 type="button"
                                 x-on:click="$store.recapp.startFullTutorial()"
-                                class="font-bold text-brand underline decoration-brand/40 underline-offset-4 transition-colors hover:text-ink"
+                                class="relative font-bold text-brand underline decoration-brand/40 underline-offset-4 transition-colors after:absolute after:-inset-3 hover:text-ink"
                             >
                                 Avvia tutorial completo
                             </button>
@@ -217,7 +212,7 @@
             x-cloak
             data-tutorial-dock
             aria-label="Avanzamento tutorial guidato"
-            class="fixed right-4 bottom-4 left-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/20 bg-panel px-4 py-3 shadow-lg sm:left-auto sm:max-w-lg"
+            class="recapp-enter fixed right-4 bottom-4 left-4 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-brand/20 bg-panel px-4 py-2.5 shadow-lg sm:left-auto sm:max-w-lg"
         >
             <div class="flex min-w-0 items-center gap-2.5">
                 <div class="min-w-0">
@@ -227,30 +222,14 @@
             </div>
 
             <div class="flex items-center gap-1.5">
-                <button
-                    type="button"
-                    x-on:click="$store.recapp.guideOpen = true"
-                    class="inline-flex min-h-9 items-center rounded-xl border border-line px-2.5 text-xs font-bold text-ink transition-colors hover:border-brand hover:text-brand"
-                >
-                    Riapri
-                </button>
-                <button
-                    type="button"
-                    x-on:click="goToNextStep()"
-                    class="inline-flex min-h-9 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white transition-colors hover:bg-brand-hover"
-                >
+                <x-ui.button type="button" variant="secondary" class="!px-3" x-on:click="$store.recapp.guideOpen = true">Riapri</x-ui.button>
+                <x-ui.button type="button" class="!px-3" x-on:click="goToNextStep()">
                     <span x-text="nextStep.isFinish ? 'Concludi' : 'Continua'"></span>
-                    <x-ui.icon name="arrow-right" :size="14" />
-                </button>
-                <button
-                    type="button"
-                    x-on:click="finishTutorial()"
-                    aria-label="Termina tutorial"
-                    title="Termina tutorial"
-                    class="inline-grid min-h-9 min-w-9 place-items-center rounded-xl text-muted transition-colors hover:bg-surface hover:text-brand"
-                >
-                    <x-ui.icon name="x" :size="16" />
-                </button>
+                    <x-ui.icon name="arrow-right" :size="15" />
+                </x-ui.button>
+                <x-ui.button type="button" variant="icon" aria-label="Termina tutorial" title="Termina tutorial" class="-mr-2" x-on:click="finishTutorial()">
+                    <x-ui.icon name="x" :size="17" />
+                </x-ui.button>
             </div>
         </aside>
     </div>

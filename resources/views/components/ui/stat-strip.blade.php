@@ -5,7 +5,7 @@
     @foreach ($items as $item)
         <{{ isset($item['url']) ? 'a' : 'div' }}
             @isset($item['url']) href="{{ $item['url'] }}" @endisset
-            class="group min-w-0 bg-panel px-5 py-4 {{ isset($item['url']) ? 'transition-colors hover:bg-surface' : '' }} {{ $cell }}"
+            class="group min-w-0 bg-panel px-5 py-4 {{ isset($item['url']) ? 'recapp-row' : '' }} {{ $cell }}"
         >
             <span class="block text-muted {{ isset($item['url']) ? 'group-hover:text-brand' : '' }}">{{ $item['label'] }}</span>
             <span class="mt-0.5 block font-display text-2xl leading-tight font-extrabold tracking-[-.03em] {{ $item['tone'] ?? '' }}">{{ $item['value'] }}</span>

@@ -7,18 +7,14 @@
 >
     <div class="flex items-start justify-between gap-6">
         <p class="pt-3 text-xs font-bold text-brand tabular-nums">Guida alla creazione<span x-text="`, passaggio ${guideStageIndex + 1} di 4`"></span></p>
-        <button
-            type="button"
-            x-on:click="$store.recapp.dismissPlanGuide()"
-            class="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted transition-colors hover:bg-panel/70 hover:text-ink"
-        >
+        <x-ui.button type="button" variant="quiet" class="-mr-2 !px-3 hover:!bg-panel/70 max-sm:min-w-11" x-on:click="$store.recapp.dismissPlanGuide()">
             <x-ui.icon name="x" :size="16" />
             <span class="max-sm:sr-only">Nascondi guida</span>
-        </button>
+        </x-ui.button>
     </div>
 
-    <h2 class="mt-1 font-display text-xl leading-tight font-extrabold tracking-[-.03em] text-balance text-ink" x-text="guideEntry.title"></h2>
-    <p class="mt-1.5 max-w-[77ch] text-pretty text-muted" x-text="guideEntry.text"></p>
+    <h2 class="mt-1 font-display text-xl leading-tight font-extrabold tracking-[-.03em] text-ink" x-text="guideEntry.title"></h2>
+    <p class="mt-1.5 max-w-[77ch] text-muted" x-text="guideEntry.text"></p>
 
     <ol aria-label="Sequenza consigliata del piano" class="mt-4 flex flex-wrap gap-2">
         @foreach (['guideHasMeta' => '1. Corso e titolo', 'guideHasMaterials' => '2. Materiali', 'guideHasQuiz' => '3. Quiz (opz.)', 'guideReadyToSave' => '4. Salva piano'] as $done => $label)

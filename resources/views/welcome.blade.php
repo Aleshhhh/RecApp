@@ -11,16 +11,7 @@
             </a>
 
             <div class="flex items-center gap-2">
-                <button
-                    type="button"
-                    class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand"
-                    :aria-label="$store.recapp.darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro di studio'"
-                    :aria-pressed="$store.recapp.darkMode.toString()"
-                    x-on:click="$store.recapp.toggleDarkMode()"
-                >
-                    <span x-show="$store.recapp.darkMode" x-cloak><x-ui.icon name="sun" :size="19" /></span>
-                    <span x-show="!$store.recapp.darkMode"><x-ui.icon name="moon" :size="19" /></span>
-                </button>
+                <x-recapp.theme-toggle />
 
                 @auth
                     <x-ui.button variant="primary" :href="route('dashboard')">
@@ -41,10 +32,10 @@
         <section class="recapp-squared relative isolate -mt-6 overflow-hidden rounded-3xl border border-brand/20 bg-brand-soft p-6 sm:-mt-8 sm:p-10 lg:p-12">
             <div class="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
                 <div>
-                    <h1 class="font-display text-4xl leading-[1.08] font-extrabold tracking-[-0.03em] text-balance text-ink sm:text-5xl">
+                    <h1 class="font-display text-4xl leading-[1.08] font-extrabold tracking-[-0.03em] text-ink sm:text-5xl">
                         Trasforma gli appunti del Politecnico in studio attivo.
                     </h1>
-                    <p class="mt-4 max-w-xl text-base leading-relaxed text-pretty text-muted">
+                    <p class="mt-4 max-w-xl text-base leading-relaxed text-muted">
                         I materiali dei tuoi insegnamenti diventano piani di studio a tappe: leggi i PDF, ti metti alla prova con i quiz e ripassi al momento giusto.
                     </p>
 
@@ -68,13 +59,13 @@
                         @endauth
                     </div>
 
-                    <p class="mt-5 max-w-lg text-pretty text-muted">
+                    <p class="mt-5 max-w-lg text-muted">
                         Per gli studenti del Politecnico di Bari. Quando ti registri trovi già gli insegnamenti del tuo Corso di Laurea.
                     </p>
                 </div>
 
                 <figure class="rounded-2xl border border-brand/20 bg-panel p-5 sm:p-6">
-                    <h2 class="font-display text-lg leading-snug font-extrabold tracking-[-.025em] text-balance">Quanto resta di quello che studi</h2>
+                    <h2 class="font-display text-lg leading-snug font-extrabold tracking-[-.025em]">Quanto resta di quello che studi</h2>
                     <x-recapp.memory-curve class="mt-4" />
                     <figcaption class="mt-3 text-pretty text-muted">
                         RecApp ti riporta sul quiz dopo 3, 7, 14 e 30 giorni, poco prima che tu dimentichi. Andamento indicativo.
@@ -97,7 +88,7 @@
                         @endforeach
                     </div>
                     <h3 class="mt-4 font-display text-lg font-extrabold tracking-[-.025em]">Un quaderno per ogni materia</h3>
-                    <p class="mt-1 text-pretty text-muted">Dispense, appunti, slide ed esercizi svolti, divisi per insegnamento e anno accademico.</p>
+                    <p class="mt-1 text-muted">Dispense, appunti, slide ed esercizi svolti, divisi per insegnamento e anno accademico.</p>
                 </li>
                 <li>
                     <div aria-hidden="true" class="grid h-52 content-center rounded-2xl border border-line bg-panel px-4">
@@ -125,7 +116,7 @@
                         </ol>
                     </div>
                     <h3 class="mt-4 font-display text-lg font-extrabold tracking-[-.025em]">Un passo apre il successivo</h3>
-                    <p class="mt-1 text-pretty text-muted">Leggi il PDF, supera il quiz e sblocchi la tappa dopo. RecApp ti dice quando ripassare.</p>
+                    <p class="mt-1 text-muted">Leggi il PDF, supera il quiz e sblocchi la tappa dopo. RecApp ti dice quando ripassare.</p>
                 </li>
                 <li>
                     <div aria-hidden="true" class="grid h-52 content-center gap-3 overflow-hidden rounded-2xl border border-line bg-panel px-4">
@@ -145,7 +136,7 @@
                         </div>
                     </div>
                     <h3 class="mt-4 font-display text-lg font-extrabold tracking-[-.025em]">I dubbi si risolvono insieme</h3>
-                    <p class="mt-1 text-pretty text-muted">Chiedi ai colleghi del tuo corso e segna la risposta che ti ha aiutato: resta lì per chi viene dopo.</p>
+                    <p class="mt-1 text-muted">Chiedi ai colleghi del tuo corso e segna la risposta che ti ha aiutato: resta lì per chi viene dopo.</p>
                 </li>
             </ul>
         </section>
@@ -153,7 +144,7 @@
         <section class="flex flex-wrap items-center gap-x-10 gap-y-6 border-t border-line pt-10">
             <div class="min-w-60 flex-1">
                 <h2 class="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink">Lo studio lascia il segno</h2>
-                <p class="mt-1.5 max-w-[42ch] text-pretty text-muted">
+                <p class="mt-1.5 max-w-[42ch] text-muted">
                     Costanza, quiz superati, risposte utili ai colleghi: ogni traguardo diventa un badge da tenere.
                 </p>
             </div>

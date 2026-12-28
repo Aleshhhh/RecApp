@@ -43,7 +43,7 @@
                     value="{{ $courseSearch }}"
                     maxlength="200"
                     placeholder="Cerca nome o codice…"
-                    class="w-full rounded-lg py-2 sm:w-72"
+                    class="sm:w-72"
                 />
                 <x-ui.button type="submit" variant="secondary">Cerca</x-ui.button>
                 @if ($courseSearch !== '')
@@ -100,7 +100,7 @@
                                         </form>
                                     @else
                                         <details>
-                                            <summary class="inline-flex min-h-11 cursor-pointer list-none items-center rounded-xl px-3 font-bold text-brand transition-colors hover:bg-brand-soft max-md:-ml-3 [&::-webkit-details-marker]:hidden">Archivia<span class="sr-only"> {{ $course->name }}</span></summary>
+                                            <summary class="inline-flex min-h-11 cursor-pointer list-none items-center rounded-xl px-3 font-bold text-brand transition-[background-color,scale] duration-160 ease-out hover:bg-brand-soft motion-safe:active:scale-[0.97] max-md:-ml-3 [&::-webkit-details-marker]:hidden">Archivia<span class="sr-only"> {{ $course->name }}</span></summary>
                                             <form method="POST" action="{{ route('admin.courses.archive', $courseParams) }}" class="mt-1 flex items-center gap-2">
                                                 @csrf
                                                 <x-ui.input
@@ -109,7 +109,7 @@
                                                     maxlength="500"
                                                     placeholder="Motivo (opz.)"
                                                     aria-label="Motivo archiviazione per {{ $course->code }}"
-                                                    class="min-w-0 rounded-lg py-2 text-xs md:min-w-36"
+                                                    class="min-w-0 text-xs md:min-w-36"
                                                 />
                                                 <x-ui.button type="submit" variant="secondary">Conferma</x-ui.button>
                                             </form>
@@ -161,7 +161,7 @@
                                             value="{{ $parameter->value }}"
                                             required
                                             aria-label="Valore per {{ $parameter->key }}"
-                                            class="min-w-0 rounded-lg py-2 font-mono text-xs tabular-nums md:min-w-44"
+                                            class="min-w-0 font-mono text-xs tabular-nums md:min-w-44"
                                         />
                                         <x-ui.button type="submit" variant="soft">Salva</x-ui.button>
                                     </form>
@@ -187,13 +187,13 @@
             <h2 class="mb-4 font-display text-xl font-extrabold tracking-[-.03em]">Log eventi di sistema</h2>
 
             <form method="GET" action="{{ route('admin.dashboard') }}#log-eventi" class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[14rem_11rem_minmax(0,1fr)_auto]">
-                <x-ui.select name="event_type" aria-label="Filtra per tipo evento" class="rounded-lg py-2">
+                <x-ui.select name="event_type" aria-label="Filtra per tipo evento">
                     <option value="">Tutti i tipi</option>
                     @foreach ($eventTypes as $type)
                         <option value="{{ $type }}" @selected($filters['event_type'] === $type)>{{ $type }}</option>
                     @endforeach
                 </x-ui.select>
-                <x-ui.select name="level" aria-label="Filtra per livello" class="rounded-lg py-2">
+                <x-ui.select name="level" aria-label="Filtra per livello">
                     <option value="">Tutti i livelli</option>
                     <option value="info" @selected($filters['level'] === 'info')>Info</option>
                     <option value="warning" @selected($filters['level'] === 'warning')>Avviso</option>
@@ -205,7 +205,6 @@
                     aria-label="Cerca nella descrizione eventi"
                     value="{{ $filters['q'] }}"
                     placeholder="Cerca descrizione…"
-                    class="rounded-lg py-2"
                 />
                 <div class="flex flex-wrap gap-2">
                     <x-ui.button type="submit" variant="secondary">Filtra</x-ui.button>

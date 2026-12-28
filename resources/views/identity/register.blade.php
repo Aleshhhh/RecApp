@@ -55,8 +55,8 @@
                     x-bind:disabled="i > furthest"
                     :aria-current="i === step ? 'step' : undefined"
                     :class="i === step
-                        ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-1.5 py-2 text-xs font-bold sm:px-4 sm:text-sm text-white transition-colors hover:bg-brand-hover disabled:opacity-60'
-                        : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-1.5 py-2 text-xs font-bold sm:px-4 sm:text-sm text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-60'"
+                        ? 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-1.5 py-2 text-xs font-bold sm:px-4 sm:text-sm text-white transition-[color,background-color,border-color,scale] duration-160 ease-out motion-safe:active:scale-[0.97] hover:bg-brand-hover disabled:opacity-60'
+                        : 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-1.5 py-2 text-xs font-bold sm:px-4 sm:text-sm text-ink transition-[color,background-color,border-color,scale] duration-160 ease-out motion-safe:active:scale-[0.97] hover:border-brand hover:text-brand disabled:opacity-60'"
                     x-on:click="step = i; error = ''"
                     x-text="`${i + 1}. ${label}`"
                 ></button>
@@ -124,7 +124,7 @@
                 <x-ui.password-field label="Conferma password" name="password_confirmation_visible" :omit-name="true" required-expr="step === 0" model="confirm" :min-length="8" />
             </div>
 
-            <div x-show="step === 1" x-cloak class="grid gap-3">
+            <div x-show="step === 1" x-cloak class="recapp-enter grid gap-3">
                 <x-ui.label title="Corso di Laurea (Politecnico di Bari)">
                     <x-ui.select id="register_degree_program" x-model="p.degree_program_id" x-on:change="syncYearAndPreviousCourses()">
                         @if ($degreePrograms->isEmpty())
@@ -167,10 +167,10 @@
                         <template x-for="group in previousYearGroups" :key="group.year">
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-extrabold uppercase tracking-wide text-brand" x-text="`${group.year}° anno`"></span>
+                                    <span class="font-bold text-ink" x-text="`${group.year}° anno`"></span>
                                     <button
                                         type="button"
-                                        class="text-xs font-bold text-brand hover:underline"
+                                        class="relative text-xs font-bold text-brand after:absolute after:-inset-3 hover:underline"
                                         x-on:click="toggleYearGroup(group.year)"
                                         x-text="isYearGroupFullySelected(group.year) ? 'Deseleziona tutti' : 'Seleziona tutti'"
                                     ></button>
@@ -178,7 +178,7 @@
 
                                 <div class="grid gap-1.5">
                                     <template x-for="course in group.courses" :key="course.id">
-                                        <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-panel px-3 py-2 text-sm transition hover:border-brand">
+                                        <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-panel px-3 py-2 text-sm transition-colors hover:border-brand has-checked:border-brand has-checked:bg-brand-soft">
                                             <input
                                                 type="checkbox"
                                                 class="mt-0.5"
@@ -213,7 +213,7 @@
                 </x-ui.label>
             </div>
 
-            <div x-show="step === 2" x-cloak>
+            <div x-show="step === 2" x-cloak class="recapp-enter">
                 <dl class="grid gap-2 rounded-xl bg-surface p-4">
                     <template x-for="[k, v] in summaryRows" :key="k">
                         <div>

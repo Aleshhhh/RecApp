@@ -16,7 +16,7 @@
 
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="min-w-0 flex-[1_1_24rem]">
-                <h1 class="font-display text-3xl leading-[1.12] font-extrabold tracking-[-0.035em] text-balance text-ink md:text-4xl">
+                <h1 class="font-display text-3xl leading-[1.12] font-extrabold tracking-[-0.035em] text-ink md:text-4xl">
                     {{ $thread->title }}
                 </h1>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -41,7 +41,7 @@
                         close-expr="confirmCloseThread = false"
                     >
                         <div class="grid gap-4">
-                            <p class="text-sm leading-relaxed text-muted text-pretty">
+                            <p class="text-sm leading-relaxed text-muted">
                                 Confermi di voler chiudere la discussione <strong class="text-ink">{{ $thread->title }}</strong>? Una volta chiusa non sarà più possibile pubblicare nuove risposte.
                             </p>
                             <div class="flex flex-wrap justify-end gap-2">
@@ -79,7 +79,7 @@
                 @if ($thread->storedFile !== null)
                     <a
                         href="{{ route('community.threads.attachment', $thread) }}"
-                        class="group mt-4 inline-flex max-w-full items-center gap-3 rounded-xl border border-line px-3 py-2.5 transition-colors hover:border-brand/50"
+                        class="recapp-row group mt-4 inline-flex max-w-full items-center gap-3 rounded-xl border border-line px-3 py-2.5 hover:border-brand/50"
                     >
                         <x-recapp.file-sheet :format="$thread->storedFile->format" />
                         <span class="min-w-0">
@@ -141,7 +141,7 @@
                     @if ($reply->storedFile !== null)
                         <a
                             href="{{ route('community.replies.attachment', ['thread' => $thread, 'reply' => $reply]) }}"
-                            class="group mt-4 inline-flex max-w-full items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5 transition-colors hover:border-brand/50"
+                            class="recapp-row group mt-4 inline-flex max-w-full items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5 hover:border-brand/50"
                         >
                             <x-recapp.file-sheet :format="$reply->storedFile->format" />
                             <span class="min-w-0">
