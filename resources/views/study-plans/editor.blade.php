@@ -445,23 +445,19 @@
 document.addEventListener('alpine:init', () => {
     const planGuideStages = [
         {
-            emoji: '✍️',
             title: 'Scegli l’insegnamento e dai un nome al percorso',
             text: 'Seleziona il corso di riferimento e inserisci un titolo chiaro per il piano di studio. Puoi aggiungere una descrizione e attivare lo Spaced Retrieval.',
         },
         {
-            emoji: '📎',
             title: 'Seleziona i materiali nell’ordine di studio',
             text: 'Associa almeno un materiale didattico al primo passaggio. Puoi aggiungere altri passaggi e riordinarli con le frecce ↑ e ↓: lo sblocco seguirà questa sequenza.',
         },
         {
-            emoji: '🧠',
             title: 'Arricchisci il percorso con un quiz (facoltativo)',
             text: 'Puoi associare un quiz di verifica manuale a ciascun passaggio, oppure passare direttamente al salvataggio.',
             aiText: 'Puoi associare un quiz di verifica manuale o generare una bozza assistita da AI per ciascun passaggio, oppure passare direttamente al salvataggio.',
         },
         {
-            emoji: '🚀',
             title: 'Controlla i dettagli e salva il piano',
             text: 'Tutto è pronto: verifica visibilità pubblica, Spaced Retrieval e ordine dei passaggi, poi premi Salva piano di studio.',
         },
@@ -533,18 +529,6 @@ document.addEventListener('alpine:init', () => {
                 return 2;
             }
             return 3;
-        },
-        get guideProgressPercent() {
-            if (!this.guideHasMeta) {
-                return 25;
-            }
-            if (!this.guideHasMaterials) {
-                return 50;
-            }
-            if (!this.guideQuizzesValid) {
-                return 75;
-            }
-            return 100;
         },
         get guideEntry() {
             const stage = planGuideStages[this.guideStageIndex] ?? planGuideStages[0];

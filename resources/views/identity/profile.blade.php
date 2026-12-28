@@ -28,6 +28,10 @@
                             Pannello Admin
                         </x-ui.button>
                     @endif
+                    <x-ui.button variant="secondary" :href="route('identity.settings')">
+                        <x-ui.icon name="settings-2" :size="16" />
+                        Impostazioni
+                    </x-ui.button>
                     <x-ui.button type="button" variant="primary" x-on:click="editOpen = true">
                         <x-ui.icon name="pencil" :size="16" />
                         Modifica profilo
@@ -36,65 +40,44 @@
             </x-slot:action>
         </x-ui.title>
 
-        <div class="mb-5 grid gap-4 md:grid-cols-[1.5fr_1fr]">
-            <x-ui.panel class="flex flex-wrap items-center gap-4 p-5">
-                <x-ui.avatar :name="$user->name" size="size-16 text-xl" />
-                <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="font-display text-2xl font-extrabold">{{ $user->name }}</h2>
-                        <x-ui.pill>{{ $user->role->label() }}</x-ui.pill>
-                    </div>
-                    <p class="text-muted">{{ '@' . $user->username }} &middot; {{ $user->email }}</p>
+        @php
+            $level = intdiv($user->total_points, 250) + 1;
+            $facts = array_filter([
+                'Corso di Laurea' => $degreeProgram !== null ? "{$degreeProgram->name} ({$degreeProgram->code})" : null,
+                'Anno di corso' => ! empty($yearOfStudy) ? "{$yearOfStudy}° anno" : null,
+                'Immatricolazione' => $profile?->enrollment_year ? $profile->enrollment_year.'/'.substr((string) ($profile->enrollment_year + 1), -2) : null,
+                'Matricola' => $profile?->matriculation_number,
+                'Insegnamenti' => trans_choice(':count insegnamento attivo|:count insegnamenti attivi', $enrolledCourseCount),
+            ]);
+        @endphp
+        <section aria-label="Dati universitari" class="recapp-squared relative isolate mb-4 flex flex-wrap items-start gap-5 overflow-hidden rounded-3xl border border-brand/20 bg-brand-soft p-5 sm:gap-8 sm:p-8">
+            <x-ui.avatar :name="$user->name" size="size-20 text-2xl sm:size-28 sm:text-4xl" class="ring-4 ring-panel" />
+            <div class="min-w-0 flex-[1_1_18rem]">
+                <h2 class="flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-3xl leading-tight font-extrabold tracking-[-.035em]">
+                    {{ $user->name }}
+                    <x-ui.pill class="!bg-panel font-sans tracking-normal">{{ $user->role->label() }}</x-ui.pill>
+                </h2>
+                <p class="mt-1 wrap-anywhere text-muted">{{ '@' . $user->username }}, {{ $user->email }}</p>
+                @if ($profile?->bio)
+                    <p class="mt-3 max-w-[65ch] text-pretty">{{ $profile->bio }}</p>
+                @endif
 
-                    @if ($degreeProgram !== null)
-                        <p class="mt-2 flex items-center gap-2 font-bold">
-                            <x-ui.icon name="graduation-cap" :size="17" class="shrink-0 text-brand" />
-                            <span>Politecnico di Bari &middot; {{ $degreeProgram->name }} ({{ $degreeProgram->code }})</span>
-                        </p>
-                    @endif
+                <dl class="mt-5 grid gap-x-10 gap-y-3 border-t border-brand/20 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($facts as $term => $fact)
+                        <div class="{{ $loop->first && $degreeProgram !== null ? 'sm:col-span-2 lg:col-span-4' : '' }}">
+                            <dt class="text-xs text-muted">{{ $term }}</dt>
+                            <dd class="mt-0.5 font-bold tabular-nums">{{ $fact }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </div>
+        </section>
 
-                    <p class="mt-1 text-muted">
-                        @if (! empty($yearOfStudy))
-                            {{ $yearOfStudy }}° anno &middot;
-                        @endif
-                        @if ($profile?->enrollment_year)
-                            Immatricolazione {{ $profile->enrollment_year }}/{{ substr((string) ($profile->enrollment_year + 1), -2) }} &middot;
-                        @endif
-                        @if ($profile?->matriculation_number)
-                            Matricola {{ $profile->matriculation_number }} &middot;
-                        @endif
-                        {{ $enrolledCourseCount }} insegnamenti attivi
-                    </p>
-
-                    @if ($profile?->bio)
-                        <p class="mt-2 text-sm text-ink">{{ $profile->bio }}</p>
-                    @endif
-                </div>
-            </x-ui.panel>
-
-            <x-ui.panel class="grid gap-2 p-5">
-                <div class="flex items-center justify-between gap-3">
-                    <span class="flex items-center gap-2 font-bold tabular-nums">
-                        <x-ui.icon name="zap" :size="20" class="text-brand" />
-                        <span>{{ number_format($user->total_points, 0, ',', '.') }} punti</span>
-                    </span>
-                    <x-ui.pill class="tabular-nums">Streak {{ $user->current_streak }}g (max {{ $user->longest_streak }}g)</x-ui.pill>
-                </div>
-                <p class="text-muted tabular-nums">Livello {{ intdiv($user->total_points, 250) + 1 }} &middot; {{ 250 - ($user->total_points % 250) }} punti al prossimo livello</p>
-                <x-ui.progress-bar
-                    :value="(int) round(($user->total_points % 250) / 250 * 100)"
-                    :label="'Avanzamento verso il livello ' . (intdiv($user->total_points, 250) + 2)"
-                />
-                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <a href="{{ route('identity.settings') }}" class="inline-flex min-h-11 items-center font-bold text-brand hover:underline">
-                        Impostazioni account e privacy
-                    </a>
-                    <a href="{{ route('gamification.leaderboard') }}" class="inline-flex min-h-11 items-center font-bold text-brand hover:underline">
-                        Classifiche
-                    </a>
-                </div>
-            </x-ui.panel>
-        </div>
+        <x-ui.stat-strip role="group" aria-label="Punti e costanza" class="mb-6 sm:grid-cols-3" :items="[
+            ['label' => 'Livello', 'value' => $level, 'progress' => (int) round(($user->total_points % 250) / 250 * 100), 'note' => (250 - ($user->total_points % 250)).' punti al livello '.($level + 1)],
+            ['label' => 'Punti', 'value' => number_format($user->total_points, 0, ',', '.'), 'note' => 'Vedi la classifica', 'url' => route('gamification.leaderboard')],
+            ['label' => 'Streak', 'value' => trans_choice(':count giorno|:count giorni', $user->current_streak), 'note' => 'Record: '.trans_choice(':count giorno|:count giorni', $user->longest_streak)],
+        ]" />
 
         @if (! empty($badgeShowcase['unnotified_badges']))
             <x-recapp.badge-unlocked :badges="$badgeShowcase['unnotified_badges']" />
@@ -102,9 +85,9 @@
 
         <section aria-label="I miei badge e progressi" class="mb-6">
             <x-ui.section-title
-                title="I miei badge ({{ $badgeShowcase['earned_count'] }}/{{ $badgeShowcase['total_count'] }})"
+                title="I miei badge: {{ $badgeShowcase['earned_count'] }} di {{ $badgeShowcase['total_count'] }}"
                 :to="route('gamification.badges')"
-                link="Vedi catalogo completo"
+                link="Tutti i badge"
             />
             @if (! empty($badgeShowcase['badges']))
                 <ul class="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border border-line bg-panel px-4 py-5 sm:grid-cols-4 lg:grid-cols-7">
@@ -116,7 +99,7 @@
                                 <a href="{{ route('gamification.badges') }}#{{ $badge['slug'] }}" class="after:absolute after:-inset-1.5 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">{{ $badge['name'] }}</a>
                             </h3>
                             <p class="mt-1 text-xs font-bold tabular-nums {{ $badge['earned'] ? 'text-success' : 'text-muted' }}">
-                                {{ $badge['earned'] ? "+{$badge['points_awarded']} pt" : "{$badge['progress_current']} di {$badge['progress_target']}" }}
+                                {{ $badge['earned'] ? "+{$badge['points_awarded']} punti" : "{$badge['progress_current']} di {$badge['progress_target']}" }}
                             </p>
                         </li>
                     @endforeach

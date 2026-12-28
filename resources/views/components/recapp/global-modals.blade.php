@@ -27,12 +27,11 @@
             <div class="grid gap-3 rounded-xl border border-brand/20 bg-brand-soft p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-1.5 font-extrabold text-ink">
-                        <x-ui.icon name="sparkles" :size="15" class="text-brand" />
                         Tutorial guidato dell’app
                     </span>
                     <span
                         class="text-xs font-bold text-brand tabular-nums"
-                        x-text="`${$store.recapp.guideCompletedCount()}/${$store.recapp.guideTotalCount()} tappe completate`"
+                        x-text="`${$store.recapp.guideCompletedCount()} di ${$store.recapp.guideTotalCount()} tappe completate`"
                     ></span>
                 </div>
                 <p class="text-xs text-pretty text-muted">
@@ -60,7 +59,7 @@
         @endauth
 
         <div class="flex flex-wrap gap-2">
-            <x-ui.button variant="primary" :href="route('materials.subjects')" x-on:click="$store.recapp.helpOpen = false">
+            <x-ui.button variant="secondary" :href="route('materials.subjects')" x-on:click="$store.recapp.helpOpen = false">
                 Esplora le materie
                 <x-ui.icon name="chevron-right" :size="16" />
             </x-ui.button>

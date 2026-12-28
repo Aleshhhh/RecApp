@@ -98,3 +98,4 @@
 - [x] **R3-D2** Track D (`Gamification`): badge come spille smaltate in 3D, bacheca, profilo, classifica e avviso di sblocco (ADR-011).
 - [x] **R3-A2** Track A (Cross-Area): secondo giro di miglioramenti della UI condivisa e bug fixing.
 - [x] **R3-A3** Track A (Cross-Area): terzo giro di bug fixing e UI (ripassi a giornata, ricerca, schede dei corsi, sessioni dopo il cambio password, missione del quiz, classifiche).
+- [x] **R3-A4** Track A (Cross-Area): quarto giro, estetica di tutto il sito: ogni corso è un quaderno con colore e disegno propri (ADR-013), dashboard con calendario dei ripassi, home, accesso, guida e pannello admin.

@@ -47,6 +47,7 @@ final class DashboardController extends Controller
             'completedPlans' => $dashboard['completed_plans'],
             'dueReviews' => $dashboard['due_reviews'],
             'upcomingReviews' => $dashboard['upcoming_reviews'],
+            'reviewCalendar' => $dashboard['review_calendar'],
             'courseBreakdown' => $dashboard['course_breakdown'],
             'recentAttempts' => $dashboard['recent_attempts'],
             'availablePlans' => $dashboard['available_plans'],

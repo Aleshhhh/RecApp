@@ -232,7 +232,7 @@
                         Indietro
                     </x-ui.button>
                 </template>
-                <x-ui.button type="submit" variant="primary">
+                <x-ui.button type="submit" variant="primary" class="flex-1">
                     <span x-text="step === 2 ? 'Completa registrazione' : 'Continua'"></span>
                     <x-ui.icon name="arrow-right" :size="16" />
                 </x-ui.button>

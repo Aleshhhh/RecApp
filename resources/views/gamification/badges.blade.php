@@ -39,30 +39,11 @@
         @endif
 
         {{-- Riepilogo punti, streak e badge --}}
-        <section class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-muted">Punti totali</p>
-                <p class="mt-1 font-display text-3xl font-extrabold text-brand tabular-nums">{{ number_format($user->total_points, 0, ',', '.') }}</p>
-                <p class="mt-1 text-xs text-muted tabular-nums">Livello {{ intdiv($user->total_points, 250) + 1 }}</p>
-            </x-ui.panel>
-
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-muted">Streak accessi</p>
-                <p class="mt-1 font-display text-3xl font-extrabold text-ink tabular-nums">{{ $user->activeStreak() }} {{ $user->activeStreak() === 1 ? 'giorno' : 'giorni' }}</p>
-                <p class="mt-1 text-xs text-muted tabular-nums">Record personale: {{ $user->longest_streak }} {{ $user->longest_streak === 1 ? 'giorno' : 'giorni' }}</p>
-            </x-ui.panel>
-
-            <x-ui.panel class="col-span-2 p-4 sm:col-span-1">
-                <p class="text-xs font-bold uppercase tracking-wide text-muted">Badge sbloccati</p>
-                <p class="mt-1 font-display text-3xl font-extrabold text-success tabular-nums">{{ $showcase['earned_count'] }} / {{ $showcase['total_count'] }}</p>
-                <div class="mt-2">
-                    <x-ui.progress-bar
-                        :value="$showcase['total_count'] > 0 ? (int) round(($showcase['earned_count'] / $showcase['total_count']) * 100) : 0"
-                        label="Progresso badge sbloccati"
-                    />
-                </div>
-            </x-ui.panel>
-        </section>
+        <x-ui.stat-strip role="group" aria-label="Riepilogo" class="grid-cols-2 sm:grid-cols-3" cell="last:max-sm:col-span-2" :items="[
+            ['label' => 'Punti totali', 'value' => number_format($user->total_points, 0, ',', '.'), 'note' => 'Livello '.(intdiv($user->total_points, 250) + 1)],
+            ['label' => 'Streak accessi', 'value' => trans_choice(':count giorno|:count giorni', $user->activeStreak()), 'note' => 'Record personale: '.trans_choice(':count giorno|:count giorni', $user->longest_streak)],
+            ['label' => 'Badge sbloccati', 'value' => $showcase['earned_count'].' di '.$showcase['total_count'], 'note' => $showcase['earned_count'] === $showcase['total_count'] ? 'Li hai vinti tutti' : 'Apri un badge per vederlo in 3D'],
+        ]" />
 
         {{-- Bacheca: le foto dei badge, ognuna apre il suo modello 3D --}}
         <section
@@ -73,7 +54,7 @@
             <x-ui.section-title title="Catalogo badge" />
 
             @if ($showcase['badges'] === [])
-                <x-ui.empty title="Nessun badge disponibile" description="Il catalogo badge non è ancora stato configurato." />
+                <x-ui.empty icon="star" title="Nessun badge disponibile" description="Il catalogo badge non è ancora stato configurato." />
             @else
                 <ul class="grid grid-cols-2 gap-x-4 gap-y-8 rounded-2xl border border-line bg-panel px-4 py-6 sm:grid-cols-3 sm:px-6 lg:grid-cols-4 xl:grid-cols-5 min-[87.5rem]:grid-cols-7">
                     @foreach ($showcase['badges'] as $badge)
@@ -131,54 +112,22 @@
         {{-- Missioni giornaliere automatiche (RF-6.6) --}}
         @if (! empty($dailyMissions['missions']))
             <section aria-label="Missioni giornaliere di oggi" class="space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="font-display text-xl font-extrabold text-ink">Missioni giornaliere di oggi</h2>
-                        <p class="text-xs text-muted tabular-nums">
-                            {{ $dailyMissions['total_count'] === 1 ? 'Completa la missione' : 'Completa tutte e '.$dailyMissions['total_count'].' le missioni' }} per ricevere un bonus extra di +{{ $dailyMissions['all_completed_bonus'] }} pt.
-                        </p>
-                    </div>
-                    @if ($dailyMissions['all_completed'])
-                        <x-ui.pill tone="teal" class="tabular-nums">
-                            Tutte completate · +{{ $dailyMissions['all_completed_bonus'] }} pt bonus
-                        </x-ui.pill>
-                    @else
-                        <x-ui.pill tone="neutral" class="tabular-nums">
-                            {{ $dailyMissions['completed_count'] }} / {{ $dailyMissions['total_count'] }} completate
-                        </x-ui.pill>
-                    @endif
+                <div>
+                    <h2 class="font-display text-xl font-extrabold tracking-[-.035em] text-ink">Missioni giornaliere di oggi</h2>
+                    <p class="mt-0.5 text-muted tabular-nums">
+                        @if ($dailyMissions['all_completed'])
+                            Tutte completate: +{{ $dailyMissions['all_completed_bonus'] }} punti in più. Domani ne trovi di nuove.
+                        @else
+                            {{ $dailyMissions['completed_count'] }} di {{ $dailyMissions['total_count'] }} completate. Finiscile tutte per avere +{{ $dailyMissions['all_completed_bonus'] }} punti in più.
+                        @endif
+                    </p>
                 </div>
 
-                <div class="grid gap-4 md:grid-cols-3">
+                <ul class="grid gap-x-10 gap-y-6 rounded-2xl border border-line bg-panel p-5 md:grid-cols-3">
                     @foreach ($dailyMissions['missions'] as $mission)
-                        <article class="flex flex-col justify-between rounded-2xl border p-5 {{ $mission['completed'] ? 'border-success/40 bg-panel' : 'border-line bg-surface/60' }}">
-                            <div>
-                                <div class="flex items-start justify-between gap-3">
-                                    <span class="grid size-10 shrink-0 place-items-center rounded-xl {{ $mission['completed'] ? 'bg-success-soft text-success' : 'border border-line bg-panel text-brand' }}">
-                                        <x-ui.icon :name="$mission['icon_key']" :size="18" />
-                                    </span>
-
-                                    @if ($mission['completed'])
-                                        <x-ui.pill tone="teal" class="tabular-nums">Completata · +{{ $mission['points_awarded'] }} pt</x-ui.pill>
-                                    @else
-                                        <x-ui.pill tone="neutral" class="tabular-nums">+{{ $mission['reward_points'] }} pt</x-ui.pill>
-                                    @endif
-                                </div>
-
-                                <h3 class="mt-3 font-display text-base font-extrabold text-ink">{{ $mission['title'] }}</h3>
-                                <p class="mt-1 text-xs leading-relaxed text-muted">{{ $mission['description'] }}</p>
-                            </div>
-
-                            <div class="mt-4 space-y-1.5">
-                                <div class="flex items-center justify-between text-xs font-bold tabular-nums">
-                                    <span class="{{ $mission['completed'] ? 'text-success' : 'text-muted' }}">{{ $mission['progress_count'] }} / {{ $mission['target_count'] }}</span>
-                                    <span class="{{ $mission['completed'] ? 'text-success' : 'text-brand' }}">{{ $mission['progress_percent'] }}%</span>
-                                </div>
-                                <x-ui.progress-bar :value="$mission['progress_percent']" :label="'Progresso missione '.$mission['title']" />
-                            </div>
-                        </article>
+                        <x-recapp.mission :$mission />
                     @endforeach
-                </div>
+                </ul>
             </section>
         @endif
     </div>

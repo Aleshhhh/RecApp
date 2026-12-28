@@ -17,7 +17,7 @@ export const TUTORIAL_TOUR_ORDER = [
 
 export const SITE_GUIDES = {
     dashboard: {
-        emoji: '👋',
+        icon: 'house',
         area: 'Dashboard',
         title: 'Benvenuto su RecApp!',
         description: 'Questo tutorial ti guida passo dopo passo in tutte le funzionalità della piattaforma: corsi, piani di studio, materiali, community, gamification e impostazioni.',
@@ -25,7 +25,7 @@ export const SITE_GUIDES = {
         steps: ['Materie', 'Piani e quiz', 'Materiali e Community'],
     },
     subjects: {
-        emoji: '📚',
+        icon: 'book-open',
         area: 'Le mie materie',
         title: 'Scegli una materia da esplorare',
         description: 'I corsi obbligatori del tuo Corso di Laurea sono già attivi qui. Seleziona un insegnamento per aprirne la scheda e scoprire cosa contiene.',
@@ -34,7 +34,7 @@ export const SITE_GUIDES = {
         steps: ['Corsi CdL', 'Esami a scelta', 'Scheda corso'],
     },
     subject: {
-        emoji: '🧭',
+        icon: 'graduation-cap',
         area: 'Panoramica materia',
         title: 'Esplora le schede dell’insegnamento',
         description: 'Ogni materia raccoglie i propri piani di studio, il materiale didattico, la community Q&A e la classifica dedicata. Scegli la scheda da aprire.',
@@ -42,7 +42,7 @@ export const SITE_GUIDES = {
         steps: ['Piani', 'Materiali', 'Community'],
     },
     'subject-plans': {
-        emoji: '🚀',
+        icon: 'layers-3',
         area: 'Piani di studio',
         title: 'Segui o crea il tuo primo piano',
         description: 'Puoi importare un piano pubblico di un collega oppure costruire il tuo percorso sequenziale con PDF, quiz di verifica e Spaced Retrieval.',
@@ -50,7 +50,7 @@ export const SITE_GUIDES = {
         steps: ['Dispense', 'Quiz', 'Spaced Retrieval'],
     },
     'plan-editor': {
-        emoji: '🧩',
+        icon: 'pencil',
         area: 'Editor del piano',
         title: 'Costruisci un percorso sequenziale',
         description: 'Seleziona insegnamento e materiali nell’ordine di studio, aggiungi un quiz di verifica dove serve e attiva lo Spaced Retrieval. La guida in cima all’editor ti assiste in tempo reale.',
@@ -58,7 +58,7 @@ export const SITE_GUIDES = {
         steps: ['Corso e titolo', 'Materiali', 'Quiz'],
     },
     materials: {
-        emoji: '📎',
+        icon: 'folder-open',
         area: 'Materiale didattico',
         title: 'Carica, filtra e valuta le risorse',
         description: 'Qui trovi dispense, appunti, slide ed esercizi svolti. Puoi filtrare per corso, anno o tipologia, caricare nuovi file e lasciare valutazioni utili.',
@@ -66,7 +66,7 @@ export const SITE_GUIDES = {
         steps: ['Caricamento', 'Filtri', 'Recensioni'],
     },
     community: {
-        emoji: '💬',
+        icon: 'messages-square',
         area: 'Community Q&A',
         title: 'Fai domande e aiuta i colleghi',
         description: 'Consulta i quesiti irrisolti dei tuoi corsi, pubblica dubbi d’esame con eventuali allegati e segna la risposta corretta come soluzione ufficiale.',
@@ -74,7 +74,7 @@ export const SITE_GUIDES = {
         steps: ['Domande', 'Risposte', 'Soluzione'],
     },
     leaderboard: {
-        emoji: '🏆',
+        icon: 'trophy',
         area: 'Classifiche',
         title: 'Confronta punti e continuità',
         description: 'Completando PDF, superando quiz e rispondendo nella Community accumuli punti e streak giornaliere, visibili nella classifica generale e per piano.',
@@ -82,7 +82,7 @@ export const SITE_GUIDES = {
         steps: ['Punti', 'Streak', 'Classifiche'],
     },
     badges: {
-        emoji: '🏅',
+        icon: 'star',
         area: 'Badge e traguardi',
         title: 'Sblocca badge e completa missioni',
         description: 'Monitora i traguardi di costanza, apprendimento attivo e collaborazione che si sbloccano automaticamente al raggiungimento delle soglie previste.',
@@ -90,7 +90,7 @@ export const SITE_GUIDES = {
         steps: ['Costanza', 'Studio attivo', 'Community'],
     },
     profile: {
-        emoji: '🎓',
+        icon: 'user-round',
         area: 'Profilo studente',
         title: 'Tieni aggiornati i tuoi dati',
         description: 'Dal profilo puoi aggiornare nome, username, matricola e anno di studio, e consultare punti, streak e badge personali. Il Corso di Laurea resta quello scelto alla registrazione.',
@@ -98,7 +98,7 @@ export const SITE_GUIDES = {
         steps: ['Dati personali', 'Anno di studio', 'Progressi'],
     },
     settings: {
-        emoji: '⚙️',
+        icon: 'settings-2',
         area: 'Impostazioni',
         title: 'Personalizza l’area di studio',
         description: 'Ultimo passaggio del tutorial: scegli lo stile della barra laterale su desktop e il tema chiaro o scuro di studio. Da qui puoi anche eliminare il tuo account (GDPR).',
@@ -106,7 +106,7 @@ export const SITE_GUIDES = {
         steps: ['Barra laterale', 'Tema studio', 'Fine tutorial'],
     },
     'plan-player': {
-        emoji: '📖',
+        icon: 'play',
         area: 'Lettore del piano',
         title: 'Studia un passaggio alla volta',
         description: 'Il piano si sblocca in sequenza: segna ogni PDF come completato per aprire il passaggio successivo, poi mettiti alla prova con gli eventuali quiz.',
@@ -114,7 +114,7 @@ export const SITE_GUIDES = {
         steps: ['PDF', 'Quiz', 'Progresso'],
     },
     'thread-create': {
-        emoji: '✍️',
+        icon: 'message-circle',
         area: 'Nuova discussione',
         title: 'Formula una domanda chiara',
         description: 'Scegli il corso, scrivi un titolo preciso e aggiungi dettagli o un file allegato per ricevere risposte rapide dai colleghi.',
@@ -122,7 +122,7 @@ export const SITE_GUIDES = {
         steps: ['Insegnamento', 'Domanda', 'Pubblica'],
     },
     thread: {
-        emoji: '🤝',
+        icon: 'users',
         area: 'Discussione',
         title: 'Partecipa alla conversazione',
         description: 'Leggi gli interventi, rispondi con spiegazioni o allegati e, se sei l’autore del quesito, chiudi il thread fissando la risposta corretta.',
@@ -130,7 +130,7 @@ export const SITE_GUIDES = {
         steps: ['Leggi', 'Rispondi', 'Soluzione'],
     },
     admin: {
-        emoji: '🛡️',
+        icon: 'clipboard-list',
         area: 'Pannello Admin',
         title: 'Configurazione e monitoraggio',
         description: 'Gestisci i parametri di sistema, l’archiviazione storica dei corsi e il registro degli eventi di piattaforma.',
@@ -409,10 +409,10 @@ export function registerRecAppGuide(Alpine) {
         preferredCompact: false,
         preferredDarkMode: false,
         subjectTabs: [
-            ['plans', 'Piani di studio', '📚'],
-            ['materials', 'Materiali', '📎'],
-            ['community', 'Community', '💬'],
-            ['leaderboard', 'Classifica', '🏆'],
+            ['plans', 'Piani di studio'],
+            ['materials', 'Materiali'],
+            ['community', 'Community'],
+            ['leaderboard', 'Classifica'],
         ],
 
         init() {

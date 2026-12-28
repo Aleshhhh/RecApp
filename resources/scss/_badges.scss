@@ -52,3 +52,36 @@
         }
     }
 }
+
+// First, second and third place.
+.recapp-medal-gold {
+    --medal: oklch(0.83 0.145 88);
+    --medal-ink: oklch(0.36 0.08 75);
+}
+
+.recapp-medal-silver {
+    --medal: oklch(0.85 0.018 265);
+    --medal-ink: oklch(0.36 0.03 265);
+}
+
+.recapp-medal-bronze {
+    --medal: oklch(0.74 0.105 56);
+    --medal-ink: oklch(0.32 0.07 45);
+}
+
+.recapp-medal {
+    background-color: var(--medal);
+    color: var(--medal-ink);
+}
+
+.recapp-medal-ring {
+    outline: 4px solid var(--medal);
+    outline-offset: 2px;
+}
+
+.recapp-podium-step {
+    border-radius: 10px 10px 0 0;
+    background-image: linear-gradient(rgb(255 255 255 / 0.28), transparent 60%);
+    background-color: var(--medal);
+    color: var(--medal-ink);
+}

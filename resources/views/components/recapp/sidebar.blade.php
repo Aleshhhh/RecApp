@@ -49,7 +49,7 @@
 >
     @foreach (['Studio' => $mainLinks, 'Account' => $accountLinks] as $groupLabel => $links)
         <div class="mb-6">
-            <div class="mb-2 px-3 text-xs font-extrabold tracking-[.12em] text-muted uppercase lg:compact:sr-only">
+            <div class="mb-1.5 px-3 text-xs font-semibold text-muted lg:compact:sr-only">
                 {{ $groupLabel }}
             </div>
             <div class="grid gap-1">
@@ -63,7 +63,7 @@
                         title="{{ $link['title'] }}"
                         aria-label="{{ $link['title'] }}"
                         @if ($isActive) aria-current="page" @endif
-                        class="flex min-h-11 items-center gap-3 rounded-[10px] px-3 font-semibold lg:compact:justify-center lg:compact:px-0 {{ $isActive ? 'bg-brand-soft !font-bold text-brand' : 'text-muted hover:bg-surface hover:text-ink' }}"
+                        class="flex min-h-11 items-center gap-3 rounded-[10px] px-3 font-semibold transition-colors lg:compact:justify-center lg:compact:px-0 {{ $isActive ? 'bg-brand-soft !font-bold text-brand' : 'text-muted hover:bg-surface hover:text-ink' }}"
                     >
                         <x-ui.icon :name="$link['icon']" :size="19" :stroke-width="1.8" />
                         <span class="lg:compact:hidden">{{ $link['title'] }}</span>
@@ -79,7 +79,7 @@
         type="button"
         x-on:click="$store.recapp.mobileOpen = false; $store.recapp.helpOpen = true"
         title="Guida RecApp"
-        class="mb-3 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-muted hover:bg-surface hover:text-ink lg:compact:justify-center lg:compact:px-0"
+        class="mb-3 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-muted transition-colors hover:bg-surface hover:text-ink lg:compact:justify-center lg:compact:px-0"
     >
         <x-ui.icon name="circle-help" :size="19" />
         <span class="lg:compact:hidden">Guida RecApp</span>
@@ -108,7 +108,7 @@
                     type="submit"
                     title="Esci"
                     aria-label="Esci"
-                    class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand"
+                    class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand"
                 >
                     <x-ui.icon name="log-out" :size="17" />
                 </button>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\StudyPlans;
 
+use App\Contracts\SystemParameterContract;
 use App\Enums\StudyItemStatus;
 use App\Models\CourseEnrollment;
 use App\Models\QuizAttempt;
@@ -16,6 +17,12 @@ use Illuminate\Support\Collection;
 
 final class LearningDashboardService
 {
+    private const int CALENDAR_DAYS = 14;
+
+    public function __construct(
+        private readonly SystemParameterContract $parameters,
+    ) {}
+
     /**
      * Build the full server-side learning state snapshot for the authenticated user (RF-3.4, RNF-4.3).
      * All relations are eager-loaded to guarantee zero N+1 queries under strict lazy-loading mode.
@@ -39,6 +46,7 @@ final class LearningDashboardService
      *         progress_id: int,
      *         plan_id: int,
      *         title: string,
+     *         course_id: int,
      *         course_name: string,
      *         course_code: string,
      *         author_name: string,
@@ -54,6 +62,7 @@ final class LearningDashboardService
      *         progress_id: int,
      *         plan_id: int,
      *         title: string,
+     *         course_id: int,
      *         course_name: string,
      *         course_code: string,
      *         author_name: string,
@@ -67,6 +76,7 @@ final class LearningDashboardService
      *         state_id: int,
      *         plan_id: int,
      *         plan_title: string,
+     *         course_id: int,
      *         course_name: string,
      *         item_id: int,
      *         item_title: string,
@@ -77,12 +87,14 @@ final class LearningDashboardService
      *         state_id: int,
      *         plan_id: int,
      *         plan_title: string,
+     *         course_id: int,
      *         course_name: string,
      *         item_id: int,
      *         item_title: string,
      *         consecutive_quiz_passes: int,
      *         next_review_date: CarbonImmutable
      *     }>,
+     *     review_calendar: list<array{date: CarbonImmutable, reviews_count: int}>,
      *     course_breakdown: list<array{
      *         course_id: int,
      *         code: string,
@@ -106,12 +118,14 @@ final class LearningDashboardService
      *         score_percentage: float,
      *         correct_answers: int,
      *         total_questions: int,
+     *         pass_threshold_percent: float,
      *         passed: bool,
      *         completed_at: CarbonImmutable
      *     }>,
      *     available_plans: list<array{
      *         plan_id: int,
      *         title: string,
+     *         course_id: int,
      *         course_name: string,
      *         course_code: string,
      *         author_name: string,
@@ -218,6 +232,7 @@ final class LearningDashboardService
                         'state_id' => $state->id,
                         'plan_id' => $plan->id,
                         'plan_title' => $plan->title,
+                        'course_id' => $plan->course_id,
                         'course_name' => $courseName,
                         'item_id' => $state->study_plan_item_id,
                         'item_title' => $state->item?->material->title ?? 'Materiale di studio',
@@ -247,6 +262,7 @@ final class LearningDashboardService
                     'progress_id' => $progress->id,
                     'plan_id' => $plan->id,
                     'title' => $plan->title,
+                    'course_id' => $plan->course_id,
                     'course_name' => $courseName,
                     'course_code' => $courseCode,
                     'author_name' => $authorName,
@@ -261,6 +277,7 @@ final class LearningDashboardService
                     'progress_id' => $progress->id,
                     'plan_id' => $plan->id,
                     'title' => $plan->title,
+                    'course_id' => $plan->course_id,
                     'course_name' => $courseName,
                     'course_code' => $courseCode,
                     'author_name' => $authorName,
@@ -284,6 +301,23 @@ final class LearningDashboardService
             $upcomingReviews,
             static fn (array $a, array $b): int => $a['next_review_date'] <=> $b['next_review_date'],
         );
+
+        // What is late has to be done today.
+        $today = CarbonImmutable::today();
+        $reviewsPerDay = [$today->toDateString() => count($dueReviews)];
+
+        foreach ($upcomingReviews as $review) {
+            $day = $review['next_review_date']->toDateString();
+            $reviewsPerDay[$day] = ($reviewsPerDay[$day] ?? 0) + 1;
+        }
+
+        $reviewCalendar = [];
+
+        for ($offset = 0; $offset < self::CALENDAR_DAYS; $offset++) {
+            $day = $today->addDays($offset);
+            $reviewCalendar[] = ['date' => $day, 'reviews_count' => $reviewsPerDay[$day->toDateString()] ?? 0];
+        }
+
         $upcomingReviews = array_slice($upcomingReviews, 0, 5);
 
         $courseBreakdown = [];
@@ -331,6 +365,7 @@ final class LearningDashboardService
         }
 
         $recentAttempts = [];
+        $defaultThreshold = $this->parameters->getFloat('study_plans.quiz_pass_threshold_percent', 75.0);
 
         foreach ($recentAttemptsCollection as $attempt) {
             $item = $attempt->quiz?->studyPlanItem;
@@ -345,6 +380,7 @@ final class LearningDashboardService
                 'score_percentage' => $attempt->score_percentage,
                 'correct_answers' => $attempt->correct_answers,
                 'total_questions' => $attempt->total_questions,
+                'pass_threshold_percent' => $attempt->quiz->pass_threshold_percent ?? $defaultThreshold,
                 'passed' => $attempt->passed,
                 'completed_at' => $attempt->completed_at,
             ];
@@ -371,6 +407,7 @@ final class LearningDashboardService
             'completed_plans' => $completedPlans,
             'due_reviews' => $dueReviews,
             'upcoming_reviews' => $upcomingReviews,
+            'review_calendar' => $reviewCalendar,
             'course_breakdown' => $courseBreakdown,
             'recent_attempts' => $recentAttempts,
             'available_plans' => $availablePlans,
@@ -383,6 +420,7 @@ final class LearningDashboardService
      * @return list<array{
      *     plan_id: int,
      *     title: string,
+     *     course_id: int,
      *     course_name: string,
      *     course_code: string,
      *     author_name: string,
@@ -418,6 +456,7 @@ final class LearningDashboardService
             $result[] = [
                 'plan_id' => $plan->id,
                 'title' => $plan->title,
+                'course_id' => $plan->course_id,
                 'course_name' => $plan->course->name ?? 'Insegnamento',
                 'course_code' => $plan->course->code ?? 'N/D',
                 'author_name' => $plan->author->name ?? 'Studente RecApp',

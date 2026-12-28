@@ -1,4 +1,4 @@
-@props(['thread'])
+@props(['thread', 'showOpen' => true])
 
 {{-- Solved and closed are two facts: a discussion can be both. --}}
 @if ($thread->correctReply !== null)
@@ -12,6 +12,6 @@
         <x-ui.icon name="lock-keyhole" :size="13" />
         Chiusa
     </x-ui.pill>
-@elseif ($thread->correctReply === null)
+@elseif ($showOpen && $thread->correctReply === null)
     <x-ui.pill tone="blue">Aperta</x-ui.pill>
 @endif

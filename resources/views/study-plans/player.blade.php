@@ -5,12 +5,29 @@
 @section('content')
     <div class="grid gap-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
-            <div class="min-w-0">
-                <p class="mb-1 font-bold text-brand">{{ $studyPlan->course->name }} ({{ $studyPlan->course->code }})</p>
-                <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em] text-balance md:text-4xl">{{ $studyPlan->title }}</h1>
-                @if ($studyPlan->description)
-                    <p class="mt-2 max-w-3xl leading-relaxed text-muted text-pretty">{{ $studyPlan->description }}</p>
-                @endif
+            <div class="flex min-w-0 flex-[1_1_24rem] items-start gap-4">
+                <x-recapp.course-tile :id="$studyPlan->course_id" :name="$studyPlan->course->name" class="recapp-cover-tile-large mt-1 max-sm:hidden" />
+                <div class="min-w-0">
+                    <a href="{{ route('materials.subject', $studyPlan->course) }}" class="mb-1 inline-block font-bold text-brand hover:underline">{{ $studyPlan->course->name }} ({{ $studyPlan->course->code }})</a>
+                    <h1 class="font-display text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance md:text-4xl">{{ $studyPlan->title }}</h1>
+                    @if ($studyPlan->description)
+                        <p class="mt-2 max-w-3xl leading-relaxed text-muted text-pretty">{{ $studyPlan->description }}</p>
+                    @endif
+                    <p class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-muted tabular-nums">
+                        <span class="flex items-center gap-1.5">
+                            <x-ui.avatar :name="$studyPlan->author?->name ?? 'Studente RecApp'" size="size-6 text-[10px]" aria-hidden="true" />
+                            {{ $studyPlan->author?->name ?? 'Studente RecApp' }}
+                        </span>
+                        <span>{{ $studyPlan->items->count() }} {{ $studyPlan->items->count() === 1 ? 'passaggio' : 'passaggi' }}</span>
+                        <span>{{ $studyPlan->spaced_retrieval_enabled ? 'Spaced Retrieval attivo' : 'Senza ripassi programmati' }}</span>
+                        @if ($progress->average_quiz_score !== null)
+                            <span>Media quiz <strong class="text-ink">{{ \Illuminate\Support\Number::percentage($progress->average_quiz_score, maxPrecision: 1, locale: 'it') }}</strong></span>
+                        @endif
+                        @if ($isArchived)
+                            <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
+                        @endif
+                    </p>
+                </div>
             </div>
 
             <div class="flex flex-wrap gap-2">
@@ -107,22 +124,10 @@
             </div>
         </div>
 
-        <x-ui.panel class="flex flex-wrap items-center gap-x-5 gap-y-2 p-4 text-muted tabular-nums">
-            <span class="font-bold text-ink">Autore: {{ $studyPlan->author?->name ?? 'Studente RecApp' }}</span>
-            <x-ui.pill>{{ $studyPlan->spaced_retrieval_enabled ? 'Spaced Retrieval attivo' : 'Modalità lineare' }}</x-ui.pill>
-            @if ($isArchived)
-                <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
-            @endif
-            <span>{{ $studyPlan->items->count() }} {{ $studyPlan->items->count() === 1 ? 'passaggio' : 'passaggi' }}</span>
-            @if ($progress->average_quiz_score !== null)
-                <span>Media quiz: <strong class="text-ink">{{ \Illuminate\Support\Number::percentage($progress->average_quiz_score, maxPrecision: 1, locale: 'it') }}</strong></span>
-            @endif
-        </x-ui.panel>
-
         @if ($isArchived)
-            <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
+            <x-ui.notice tone="warning" icon="lock-keyhole">
                 Questo insegnamento è archiviato in sola lettura storica: puoi consultare liberamente i materiali PDF e le domande, ma non è possibile salvare avanzamenti, inviare quiz o segnalazioni.
-            </div>
+            </x-ui.notice>
         @endif
 
         @if ($openReports?->isNotEmpty())
@@ -152,69 +157,78 @@
         @endif
 
         <div class="grid items-start gap-4 xl:grid-cols-[290px_minmax(0,1fr)]">
-            <aside class="rounded-2xl border border-line bg-panel p-4">
-                <h2 class="mb-2 font-display text-lg font-extrabold">Indice dei contenuti</h2>
-                <div class="mb-2 flex justify-between gap-2 text-muted tabular-nums">
-                    <span>Completamento</span>
-                    <strong class="text-brand">{{ number_format($progress->completion_percentage, 0) }}%</strong>
+            <aside x-data="{ indexOpen: false }" class="rounded-2xl border border-line bg-panel p-4 sm:p-5">
+                <div class="relative flex items-center justify-between gap-3">
+                    <h2 class="font-display text-lg font-extrabold tracking-[-.025em]">
+                        <button
+                            type="button"
+                            class="after:absolute after:-inset-3 xl:pointer-events-none xl:after:hidden"
+                            x-on:click="indexOpen = ! indexOpen"
+                            :aria-expanded="indexOpen.toString()"
+                            aria-controls="plan-index"
+                        >Indice dei contenuti</button>
+                    </h2>
+                    <span class="flex items-center gap-2">
+                        <strong class="tabular-nums">{{ number_format($progress->completion_percentage, 0) }}%</strong>
+                        <x-ui.icon name="chevron-down" :size="17" class="text-muted transition-transform xl:hidden" ::class="indexOpen && 'rotate-180'" />
+                    </span>
                 </div>
                 <x-ui.progress-bar
                     :value="(int) min(100, round($progress->completion_percentage))"
+                    :steps="$studyPlan->items->count()"
                     :label="'Avanzamento ' . $studyPlan->title"
+                    class="mt-2.5"
                 />
 
-                <ol class="mt-4 grid gap-1.5">
+                <ol id="plan-index" class="recapp-path mt-4 max-xl:hidden" :class="{ 'max-xl:hidden': ! indexOpen }">
                     @foreach ($studyPlan->items as $item)
                         @php
                             $state = $statesByItem->get($item->id);
                             $isLocked = ! $isArchived && ($state === null || $state->isLocked());
                             $isCompleted = $state !== null && $state->isCompleted();
                             $isCurrent = $activeItem !== null && $activeItem->id === $item->id;
+                            $marker = match (true) {
+                                $isCurrent => 'bg-brand text-white dark:bg-indigo-600',
+                                $isCompleted => 'bg-success-soft text-success',
+                                default => 'bg-surface text-muted ring-1 ring-line ring-inset',
+                            };
                         @endphp
-                        <li>
-                            @if ($isLocked)
-                                <div class="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left text-muted">
-                                    <x-ui.icon name="lock-keyhole" :size="17" class="shrink-0" />
-                                    <span class="min-w-0">
-                                        <strong class="block tabular-nums">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
-                                        <span class="block text-xs">Bloccato</span>
-                                    </span>
-                                </div>
-                            @else
-                                <a
-                                    href="{{ route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $item->id]) }}"
-                                    class="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors {{ $isCurrent ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-surface' }}"
-                                    @if ($isCurrent) aria-current="step" @endif
-                                >
-                                    @if ($isCompleted)
-                                        <x-ui.icon name="check" :size="17" class="shrink-0 text-success" />
+                        <li @class(['is-done' => $isCompleted])>
+                            <{{ $isLocked ? 'div' : 'a' }}
+                                @if (! $isLocked) href="{{ route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $item->id]) }}" @endif
+                                @if ($isCurrent) aria-current="step" @endif
+                                class="flex min-h-11 items-start gap-3 rounded-xl px-2 py-2 text-left {{ $isLocked ? 'text-muted' : 'transition-colors' }} {{ $isCurrent ? 'bg-brand-soft' : ($isLocked ? '' : 'hover:bg-surface') }}"
+                            >
+                                <span class="relative z-1 grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums {{ $marker }}">
+                                    @if ($isCompleted && ! $isCurrent)
+                                        <x-ui.icon name="check" :size="15" :stroke-width="2.6" />
+                                    @elseif ($isLocked)
+                                        <x-ui.icon name="lock-keyhole" :size="14" />
                                     @else
-                                        <x-ui.icon name="file-text" :size="17" class="shrink-0" />
+                                        {{ $item->position }}
                                     @endif
-                                    <span class="min-w-0">
-                                        <strong class="block tabular-nums">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
-                                        <span class="block text-xs text-muted tabular-nums">
-                                            {{ $isCompleted ? 'Completato' : 'Disponibile' }}
-                                            @if ($state?->next_review_date && $studyPlan->spaced_retrieval_enabled && ! $isArchived)
-                                                &middot;
-                                                @if ($state->isReviewDue())
-                                                    <strong class="text-warning">Ripasso da fare</strong>
-                                                @else
-                                                    Ripasso {{ $state->next_review_date->format('d/m') }}
-                                                @endif
+                                </span>
+                                <span class="min-w-0 flex-1 pt-1">
+                                    <strong class="block leading-snug text-pretty {{ $isCurrent ? 'text-brand-ink' : '' }}"><span class="sr-only">{{ $item->position }}. </span>{{ $item->title ?? $item->material?->title }}</strong>
+                                    <span class="mt-0.5 block text-xs text-muted tabular-nums">
+                                        {{ match (true) { $isLocked => 'Bloccato', $isCompleted => 'Completato', default => 'Da completare' } }}@if (! $isLocked && $state?->next_review_date && $studyPlan->spaced_retrieval_enabled && ! $isArchived),
+                                            @if ($state->isReviewDue())
+                                                <strong class="text-warning">Ripasso da fare</strong>
+                                            @else
+                                                ripasso il {{ $state->next_review_date->isoFormat('D MMM') }}
                                             @endif
-                                        </span>
+                                        @endif
                                     </span>
-                                </a>
-                            @endif
+                                </span>
+                            </{{ $isLocked ? 'div' : 'a' }}>
                         </li>
                     @endforeach
                 </ol>
             </aside>
 
-            <section class="min-w-0 rounded-2xl border border-line bg-panel p-5">
+            <section class="min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-6">
                 @if ($activeItem === null)
-                    <x-ui.empty title="Nessun contenuto nel piano" description="Questo piano di studio non contiene ancora materiali." />
+                    <x-ui.empty icon="layers-3" title="Nessun contenuto nel piano" description="Questo piano di studio non contiene ancora materiali." />
                 @else
                     @php
                         $activeState = $statesByItem->get($activeItem->id);
@@ -229,15 +243,18 @@
                         })"
                         class="grid gap-5"
                     >
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <h2 class="font-display text-xl font-extrabold tabular-nums">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
-                                <p class="text-xs text-muted tabular-nums">
-                                    Materiale: {{ $activeItem->material?->title }} &middot; Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0 flex-[1_1_18rem]">
+                                <h2 class="font-display text-2xl leading-tight font-extrabold tracking-[-.03em] text-balance tabular-nums">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
+                                <p class="mt-1 text-xs text-muted tabular-nums">
+                                    @if ($activeItem->title !== null && $activeItem->title !== $activeItem->material?->title)
+                                        Materiale: {{ $activeItem->material?->title }} &middot;
+                                    @endif
+                                    Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
                                 </p>
                             </div>
                             @if ($activeCompleted)
-                                <x-ui.pill tone="teal">Completato</x-ui.pill>
+                                <x-ui.pill tone="teal"><x-ui.icon name="check" :size="13" /> Completato</x-ui.pill>
                             @else
                                 <x-ui.pill>In corso</x-ui.pill>
                             @endif
@@ -245,9 +262,10 @@
 
                         <div class="rounded-xl bg-surface p-4">
                             <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <x-ui.button type="button" variant="secondary" x-on:click="loadPdf()" ::disabled="loadingPdf">
-                                        <x-ui.icon name="file-text" :size="16" />
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <x-recapp.file-sheet :format="$activeItem->material?->storedFile?->format" />
+                                    <x-ui.button type="button" x-on:click="loadPdf()" ::disabled="loadingPdf">
+                                        <x-ui.icon name="book-open" :size="16" />
                                         <span x-text="loadingPdf ? 'Caricamento PDF…' : (pdfUrl ? 'Ricarica PDF' : (savedPage > 1 ? `Riprendi da pagina ${savedPage}` : 'Apri documento PDF'))">Apri documento PDF</span>
                                     </x-ui.button>
                                     <template x-if="pdfUrl">
@@ -265,8 +283,8 @@
 
                                 @if (! $isArchived)
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <label class="text-xs font-bold text-muted" for="pdf_page_input">Pagina raggiunta:</label>
-                                        <div class="w-24">
+                                        <label class="font-semibold text-muted" for="pdf_page_input">Sei a pagina</label>
+                                        <div class="w-20">
                                             <x-ui.input
                                                 id="pdf_page_input"
                                                 type="number"
@@ -290,36 +308,47 @@
                             </template>
                         </div>
 
-                        @if (! $isArchived)
-                            <div class="flex flex-wrap items-center gap-3">
-                                <form method="POST" action="{{ route('study-plans.items.complete', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}">
-                                    @csrf
-                                    <input type="hidden" name="page" x-bind:value="currentPage">
-                                    <x-ui.button type="submit" variant="primary" :disabled="$activeCompleted">
-                                        {{ match (true) { $activeCompleted => 'File già completato', $activeItem->is($studyPlan->items->last()) => 'Segna file come completato', default => 'Segna file come completato e sblocca il prossimo' } }}
-                                    </x-ui.button>
-                                </form>
-                            </div>
+                        @if (! $isArchived && ! $activeCompleted)
+                            <form method="POST" action="{{ route('study-plans.items.complete', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}">
+                                @csrf
+                                <input type="hidden" name="page" x-bind:value="currentPage">
+                                <x-ui.button type="submit" variant="soft">
+                                    <x-ui.icon name="check" :size="16" />
+                                    {{ $activeItem->is($studyPlan->items->last()) ? 'Segna file come completato' : 'Segna file come completato e sblocca il prossimo' }}
+                                </x-ui.button>
+                            </form>
                         @endif
 
                         @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
-                            <div class="mt-2 grid gap-4 border-t border-line pt-5">
+                            <div class="mt-1 grid gap-5 border-t border-line pt-6">
                                 <div>
-                                    <h3 class="font-display text-lg font-extrabold">{{ $activeItem->quiz->title }}</h3>
+                                    <h3 class="font-display text-xl font-extrabold tracking-[-.03em] text-balance">{{ $activeItem->quiz->title }}</h3>
                                     @if ($activeItem->quiz->description)
                                         <p class="mt-1 text-sm leading-relaxed text-muted text-pretty">{{ $activeItem->quiz->description }}</p>
                                     @endif
                                 </div>
 
                                 @if ($reviewedAttempt !== null)
-                                    <section tabindex="-1" autofocus aria-labelledby="quiz-results-title" class="scroll-mt-24 rounded-xl border border-line p-4">
-                                        <h4 id="quiz-results-title" class="font-display text-base font-extrabold tabular-nums">
-                                            Risultato del tentativo: {{ $reviewedAttempt->correct_answers }}/{{ $reviewedAttempt->total_questions }} ({{ \Illuminate\Support\Number::percentage($reviewedAttempt->score_percentage, maxPrecision: 1, locale: 'it') }})
-                                        </h4>
-                                        <ol class="mt-2 divide-y divide-line text-sm">
+                                    <section tabindex="-1" autofocus aria-labelledby="quiz-results-title" class="scroll-mt-24 overflow-hidden rounded-xl border {{ $reviewedAttempt->passed ? 'border-success/35' : 'border-danger/35' }}">
+                                        <div class="flex flex-wrap items-center justify-between gap-3 p-4 {{ $reviewedAttempt->passed ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' }}">
+                                            <div>
+                                                <h4 id="quiz-results-title" class="font-display text-lg font-extrabold tracking-[-.02em] tabular-nums">
+                                                    Risultato del tentativo: {{ $reviewedAttempt->correct_answers }} su {{ $reviewedAttempt->total_questions }} ({{ \Illuminate\Support\Number::percentage($reviewedAttempt->score_percentage, maxPrecision: 1, locale: 'it') }})
+                                                </h4>
+                                                <p class="mt-0.5 font-semibold">{{ $reviewedAttempt->passed ? 'Quiz superato.' : 'Quiz da ripetere: rileggi le spiegazioni e riprova.' }}</p>
+                                            </div>
+                                            <span aria-hidden="true" class="flex flex-wrap gap-1">
+                                                @foreach ($reviewedAttempt->answers ?? [] as $answer)
+                                                    <span class="grid size-7 place-items-center rounded-full bg-panel {{ $answer['is_correct'] ? 'text-success' : 'text-danger' }}">
+                                                        <x-ui.icon :name="$answer['is_correct'] ? 'check' : 'x'" :size="15" :stroke-width="2.8" />
+                                                    </span>
+                                                @endforeach
+                                            </span>
+                                        </div>
+                                        <ol class="divide-y divide-line px-4">
                                             @foreach ($reviewedAttempt->answers ?? [] as $answer)
                                                 @php($reviewed = $activeItem->quiz->questions->firstWhere('id', $answer['question_id']))
-                                                <li class="grid gap-1 py-3">
+                                                <li class="grid gap-1 py-3.5">
                                                     <p class="font-bold text-ink">{{ $reviewed?->position }}. {{ $reviewed?->prompt }}</p>
                                                     <p class="flex items-center gap-1.5 font-bold {{ $answer['is_correct'] ? 'text-success' : 'text-danger' }}">
                                                         <x-ui.icon :name="$answer['is_correct'] ? 'check' : 'x'" :size="16" class="shrink-0" />
@@ -340,22 +369,25 @@
 
                                 <form method="POST" action="{{ route('study-plans.quiz.submit', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}" class="grid gap-4">
                                     @csrf
-                                    <div class="divide-y divide-line rounded-xl bg-surface/70 px-4">
+                                    <div class="grid gap-7">
                                         @foreach ($activeItem->quiz->questions as $question)
-                                            <div class="grid gap-2.5 py-4">
+                                            <div class="grid gap-2.5">
                                                 @if ($question->isMultipleChoice() && $question->questionOptions->isNotEmpty())
-                                                    <fieldset class="grid gap-1.5">
-                                                        <legend class="mb-1.5 font-bold text-ink tabular-nums">{{ $question->position }}. {{ $question->prompt }}</legend>
-                                                        @foreach ($question->questionOptions as $option)
-                                                            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-sm text-ink transition-colors hover:bg-panel">
-                                                                <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" @disabled($isArchived) required>
-                                                                <span>{{ $option->label }}</span>
-                                                            </label>
-                                                        @endforeach
+                                                    <fieldset>
+                                                        <legend class="mb-2.5 text-base font-bold text-pretty text-ink tabular-nums">{{ $question->position }}. {{ $question->prompt }}</legend>
+                                                        {{-- Short answers fit in two columns. --}}
+                                                        <div class="grid gap-2 {{ $question->questionOptions->max(static fn ($option): int => mb_strlen($option->label)) <= 42 ? 'sm:grid-cols-2' : '' }}">
+                                                            @foreach ($question->questionOptions as $option)
+                                                                <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-3.5 py-2 transition-colors hover:border-brand/50 has-checked:border-brand has-checked:bg-brand-soft has-checked:font-semibold has-disabled:cursor-default has-disabled:hover:border-line">
+                                                                    <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" @disabled($isArchived) required>
+                                                                    <span class="min-w-0">{{ $option->label }}</span>
+                                                                </label>
+                                                            @endforeach
+                                                        </div>
                                                     </fieldset>
                                                 @else
                                                     <div x-data="{ showReference: false, hasViewedReference: false }" class="grid gap-2.5">
-                                                        <label class="font-bold text-ink tabular-nums" for="open_answer_{{ $question->id }}">
+                                                        <label class="text-base font-bold text-pretty text-ink tabular-nums" for="open_answer_{{ $question->id }}">
                                                             {{ $question->position }}. {{ $question->prompt }}
                                                         </label>
                                                         <x-ui.textarea
@@ -386,7 +418,7 @@
                                                                 </label>
                                                             @endif
                                                         </div>
-                                                        <p x-show="showReference" x-cloak class="rounded-lg bg-panel p-3 text-xs leading-relaxed text-muted">
+                                                        <p x-show="showReference" x-cloak class="rounded-lg bg-surface p-3 leading-relaxed text-muted">
                                                             <strong class="text-ink">Soluzione:</strong> {{ $question->correct_answer }}
                                                         </p>
                                                     </div>

@@ -19,7 +19,7 @@
         <x-ui.title title="Nuova discussione" description="Condividi un dubbio o un quesito con gli studenti iscritti al tuo stesso insegnamento." />
 
         @if ($courses->isEmpty())
-            <x-ui.empty title="Nessun corso attivo" description="Iscriviti prima a un insegnamento per poter aprire una discussione nella community.">
+            <x-ui.empty icon="book-open" title="Nessun corso attivo" description="Iscriviti prima a un insegnamento per poter aprire una discussione nella community.">
                 <x-slot:action>
                     <x-ui.button variant="primary" :href="route('materials.subjects')">Vai alle materie</x-ui.button>
                 </x-slot:action>
@@ -60,7 +60,7 @@
                     <x-ui.field-error name="tags" />
                 </x-ui.label>
 
-                <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
+                <x-ui.label title="Allegato facoltativo (PDF, DOCX, PPTX, PNG, JPG)">
                     <x-ui.input :safe="false" name="attachment" type="file" data-max-mb="{{ $maxUploadSizeMb }}" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                     <p class="mt-1 text-xs text-muted tabular-nums">
                         Max {{ $maxUploadSizeMb }} MB · Quota giornaliera: {{ $dailyUploadQuota }} file. Se l'allegato non è valido, la discussione verrà comunque pubblicata e l'errore sarà segnalato solo sul file.

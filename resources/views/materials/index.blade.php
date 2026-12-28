@@ -228,74 +228,37 @@
         </x-ui.panel>
 
         {{-- Risultati --}}
-        <section aria-label="Elenco materiali didattici" class="space-y-3">
-            @forelse ($materials as $material)
-                @php
-                    $storedFile = $material->storedFile;
-                    $sizeKb = $storedFile !== null ? round($storedFile->size_bytes / 1024, 1) : 0;
-                    $sizeLabel = $sizeKb >= 1024 ? number_format($sizeKb / 1024, 2, ',', '.').' MB' : number_format($sizeKb, 1, ',', '.').' KB';
-                    $reviewsCount = (int) ($material->getAttribute('reviews_count') ?? 0);
-                    $reviewsAvg = $material->getAttribute('reviews_avg_rating');
-                @endphp
-                <article class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-panel p-5 transition hover:border-brand/50">
-                    <div class="min-w-0 flex-[1_1_16rem]">
-                        <div class="mb-2 flex flex-wrap items-center gap-2">
-                            <x-ui.pill>{{ $material->course->code ?? 'Corso' }} · {{ $material->course->name ?? 'Insegnamento' }}</x-ui.pill>
-                            <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
-                            @if ($storedFile !== null)
-                                <x-ui.pill tone="teal" class="tabular-nums">{{ $storedFile->format->label() }} &middot; {{ $sizeLabel }}</x-ui.pill>
+        <section aria-labelledby="materials-count" class="space-y-3">
+            <h2 id="materials-count" class="font-display text-xl font-extrabold tracking-[-.035em] text-ink tabular-nums">
+                {{ trans_choice(':count materiale|:count materiali', $materials->total()) }}{{ $hasAnyFilter ? ' con questi filtri' : '' }}
+            </h2>
+            @if ($materials->isNotEmpty())
+                <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                    @foreach ($materials as $material)
+                        <x-recapp.material-row :$material>
+                            @if (($user->isAdmin() || $material->author_id === $user->id) && ! ($material->course?->isArchived() ?? false))
+                                <x-ui.button
+                                    type="button"
+                                    variant="danger-subtle"
+                                    title="Elimina"
+                                    data-url="{{ route('materials.destroy', $material) }}"
+                                    data-title="{{ $material->title }}"
+                                    x-on:click="askDelete($el.dataset.url, $el.dataset.title)"
+                                >
+                                    <x-ui.icon name="trash-2" :size="16" />
+                                    <span class="sr-only">Elimina {{ $material->title }}</span>
+                                </x-ui.button>
                             @endif
-                            @if ($reviewsCount > 0 && $reviewsAvg !== null)
-                                <x-ui.pill tone="orange" class="tabular-nums">★ {{ number_format((float) $reviewsAvg, 1, ',', '.') }} ({{ $reviewsCount }})</x-ui.pill>
-                            @else
-                                <x-ui.pill tone="neutral">Nessuna recensione</x-ui.pill>
-                            @endif
-                        </div>
-
-                        <h2 class="font-display text-lg font-extrabold text-ink">{{ $material->title }}</h2>
-                        @if ($material->description)
-                            <p class="mt-1 line-clamp-2 text-sm text-pretty text-muted">{{ $material->description }}</p>
-                        @endif
-
-                        <p class="mt-2 text-xs text-muted tabular-nums">
-                            Caricato da <strong>{{ $material->author->name ?? 'Utente eliminato' }}</strong>
-                            &middot; {{ $material->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
-                            &middot; {{ $material->download_count }} download
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                        <x-ui.button variant="primary" :href="route('materials.download', $material)">
-                            <x-ui.icon name="download" :size="15" />
-                            Scarica
-                        </x-ui.button>
-
-                        <x-ui.button variant="secondary" :href="route('materials.reviews.index', $material)">
-                            <x-ui.icon name="star" :size="15" />
-                            Recensioni
-                        </x-ui.button>
-
-                        @if (($user->isAdmin() || $material->author_id === $user->id) && ! ($material->course?->isArchived() ?? false))
-                            <x-ui.button
-                                type="button"
-                                variant="danger-subtle"
-                                data-url="{{ route('materials.destroy', $material) }}"
-                                data-title="{{ $material->title }}"
-                                x-on:click="askDelete($el.dataset.url, $el.dataset.title)"
-                            >
-                                <x-ui.icon name="trash-2" :size="15" />
-                                <span class="max-sm:sr-only">Elimina</span>
-                            </x-ui.button>
-                        @endif
-                    </div>
-                </article>
-            @empty
-                <x-ui.empty title="Nessun materiale trovato" description="Nessun materiale corrisponde ai filtri selezionati oppure non sei ancora iscritto a un corso.">
+                        </x-recapp.material-row>
+                    @endforeach
+                </ul>
+            @else
+                <x-ui.empty icon="folder-open" title="Nessun materiale trovato" description="Nessun materiale corrisponde ai filtri selezionati oppure non sei ancora iscritto a un corso.">
                     <x-slot:action>
                         <x-ui.button variant="primary" :href="route('materials.subjects')">Esplora i corsi</x-ui.button>
                     </x-slot:action>
                 </x-ui.empty>
-            @endforelse
+            @endif
         </section>
 
         @if ($materials->hasPages())

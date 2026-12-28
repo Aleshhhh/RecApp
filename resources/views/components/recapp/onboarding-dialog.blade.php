@@ -35,48 +35,49 @@
                 x-on:click="if ($event.target === $el) { closeDialog(); }"
                 class="recapp-guide-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[min(94vw,540px)] overflow-auto overscroll-contain rounded-[26px] border bg-panel p-0 text-ink backdrop:bg-[#211944]/65 backdrop:backdrop-blur-[3px] motion-safe:animate-[recapp-guide-enter_.36s_ease-out_both]"
             >
-                <div class="recapp-guide-hero relative isolate grid justify-items-center overflow-hidden border-b px-5 pt-4 pb-5">
-                    <div aria-hidden="true" class="recapp-guide-hero-glow pointer-events-none absolute inset-0 -z-10"></div>
+                <div class="recapp-squared relative isolate overflow-hidden border-b border-brand/20 bg-brand-soft px-5 pt-3 pb-6 sm:px-6">
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="font-bold text-brand tabular-nums" x-text="isTutorialActive && stepNumber ? `Tappa ${stepNumber} di ${totalSteps}` : guide.area"></p>
+                        <button
+                            type="button"
+                            x-on:click="closeDialog()"
+                            aria-label="Chiudi tutorial"
+                            class="-mr-2 inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-panel/80 hover:text-brand"
+                        >
+                            <x-ui.icon name="x" :size="18" />
+                        </button>
+                    </div>
 
-                    <div class="flex w-full items-center justify-between gap-2">
-                        <x-ui.pill>
-                            <x-ui.icon name="sparkles" :size="13" />
-                            <span x-text="isTutorialActive && stepNumber ? `Tutorial · Tappa ${stepNumber}/${totalSteps}` : 'Guida sezione'"></span>
-                        </x-ui.pill>
-
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-extrabold tracking-wide text-brand uppercase" x-text="guide.area"></span>
-                            <button
-                                type="button"
-                                x-on:click="closeDialog()"
-                                aria-label="Chiudi tutorial"
-                                class="inline-grid min-h-9 min-w-9 place-items-center rounded-xl text-muted transition-colors hover:bg-panel/80 hover:text-brand"
-                            >
-                                <x-ui.icon name="x" :size="18" />
-                            </button>
+                    <div class="mt-2 flex items-start gap-5 max-sm:flex-col max-sm:gap-4">
+                        {{-- A small notebook, with the icon the page has in the menu. The names are the ones of guide.js. --}}
+                        <span
+                            aria-hidden="true"
+                            class="recapp-cover-tile recapp-cover-tile-large mt-0.5 ml-1 grid shrink-0 -rotate-6 place-items-center"
+                            :class="`recapp-tone-${(stepNumber || 0) % {{ \App\Support\CourseCover::TONES }}}`"
+                        >
+                            @foreach (['house', 'book-open', 'graduation-cap', 'layers-3', 'pencil', 'folder-open', 'messages-square', 'trophy', 'star', 'user-round', 'settings-2', 'play', 'message-circle', 'users', 'clipboard-list'] as $icon)
+                                <x-ui.icon :name="$icon" :size="21" x-show="guide.icon === '{{ $icon }}'" />
+                            @endforeach
+                        </span>
+                        <div class="min-w-0">
+                            {{-- The title takes the focus: neither the close button nor the end of the text should come first. --}}
+                            <h2 id="onboarding-heading" tabindex="-1" autofocus class="outline-none font-display text-2xl leading-tight font-extrabold tracking-[-.03em] text-balance text-ink" x-text="guide.title"></h2>
+                            <p id="onboarding-details" class="mt-2 leading-relaxed text-pretty text-muted" x-text="guide.description"></p>
                         </div>
                     </div>
-
-                    <div aria-hidden="true" class="relative mt-3 grid size-24 place-items-center">
-                        <span class="recapp-guide-orbit absolute inset-1 rounded-[24px] border motion-safe:animate-[recapp-guide-orbit_2.7s_ease-in-out_2]"></span>
-                        <span class="recapp-guide-emblem relative grid size-[76px] place-items-center rounded-[21px] border border-panel bg-panel text-[39px] motion-safe:animate-[recapp-guide-float_2.7s_ease-in-out_2]" x-text="guide.emoji"></span>
-                        <span class="absolute -top-1 -right-2 text-brand"><x-ui.icon name="sparkles" :size="20" /></span>
-                        <span class="absolute -bottom-0.5 -left-2 size-2 rounded-full bg-current text-brand"></span>
-                    </div>
-
-                    <h2 id="onboarding-heading" class="mt-2 text-center font-display text-[clamp(1.35rem,4.6vw,1.7rem)] leading-tight font-extrabold tracking-[-.03em] text-ink" x-text="guide.title"></h2>
-                    <p id="onboarding-details" class="mt-2 max-w-[43ch] text-center leading-relaxed text-pretty text-muted" x-text="guide.description"></p>
                 </div>
 
-                <div class="grid gap-4 p-4 sm:p-6">
-                    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span class="inline-flex items-center gap-2 font-extrabold text-ink">
-                            <span class="grid size-7 place-items-center rounded-full bg-brand-soft text-brand">
-                                <x-ui.icon name="circle-help" :size="14" />
-                            </span>
-                            Tutorial guidato RecApp
-                        </span>
-                        <span class="text-xs font-bold text-muted tabular-nums" x-text="`${completedCount}/${totalSteps} tappe completate`"></span>
+                <div class="grid gap-4 p-5 sm:p-6">
+                    <div class="grid gap-2">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                            <span class="font-bold text-ink">Tutorial guidato RecApp</span>
+                            <span class="text-xs text-muted tabular-nums" x-text="`${completedCount} di ${totalSteps} tappe completate`"></span>
+                        </div>
+                        <div aria-hidden="true" class="flex gap-1">
+                            <template x-for="n in totalSteps" :key="n">
+                                <span class="h-1.5 flex-1 rounded-full" :class="n <= completedCount ? 'bg-brand dark:bg-indigo-500' : 'bg-line'"></span>
+                            </template>
+                        </div>
                     </div>
 
                     <template x-if="sectionKey === 'subjects' && courseChoices.length > 0">
@@ -91,7 +92,7 @@
 
                     <template x-if="sectionKey === 'subject'">
                         <div role="group" aria-label="Scheda del corso da aprire" class="grid gap-2 sm:grid-cols-2">
-                            <template x-for="[val, label, emoji] in subjectTabs" :key="val">
+                            <template x-for="[val, label] in subjectTabs" :key="val">
                                 <button
                                     type="button"
                                     :aria-pressed="(val === subjectTab).toString()"
@@ -99,7 +100,6 @@
                                     class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-brand hover:text-brand"
                                     x-on:click="subjectTab = val"
                                 >
-                                    <span aria-hidden="true" x-text="emoji"></span>
                                     <span x-text="label"></span>
                                 </button>
                             </template>
@@ -109,7 +109,7 @@
                     <template x-if="sectionKey === 'settings'">
                         <div class="grid gap-3 rounded-xl border border-line bg-surface p-3.5 sm:grid-cols-2">
                             <div class="grid gap-1.5">
-                                <span class="text-xs font-extrabold tracking-wide text-muted uppercase">Barra laterale desktop</span>
+                                <span class="text-xs font-semibold text-muted">Barra laterale desktop</span>
                                 <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Stile barra laterale desktop">
                                     <button
                                         type="button"
@@ -133,7 +133,7 @@
                             </div>
 
                             <div class="grid gap-1.5">
-                                <span class="text-xs font-extrabold tracking-wide text-muted uppercase">Tema di studio</span>
+                                <span class="text-xs font-semibold text-muted">Tema di studio</span>
                                 <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Tema di studio">
                                     <button
                                         type="button"
@@ -159,7 +159,7 @@
                     </template>
 
                     <template x-if="!['subject', 'settings'].includes(sectionKey) && !(sectionKey === 'subjects' && courseChoices.length > 0)">
-                        <div class="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-3">
+                        <div class="flex flex-wrap items-center gap-2">
                             <template x-for="(stepLabel, idx) in steps" :key="stepLabel">
                                 <div class="flex items-center gap-2">
                                     <template x-if="idx > 0">
@@ -220,9 +220,8 @@
             class="fixed right-4 bottom-4 left-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/20 bg-panel px-4 py-3 shadow-lg sm:left-auto sm:max-w-lg"
         >
             <div class="flex min-w-0 items-center gap-2.5">
-                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg" aria-hidden="true" x-text="guide?.emoji || '✨'"></span>
                 <div class="min-w-0">
-                    <p class="truncate text-xs font-extrabold text-brand tabular-nums" x-text="stepNumber ? `Tutorial · Tappa ${stepNumber}/${totalSteps}` : `Tutorial · ${completedCount}/${totalSteps} tappe`"></p>
+                    <p class="truncate text-xs font-extrabold text-brand tabular-nums" x-text="stepNumber ? `Tutorial, tappa ${stepNumber} di ${totalSteps}` : `Tutorial, ${completedCount} di ${totalSteps} tappe`"></p>
                     <p class="truncate text-xs text-muted" x-text="nextStep.isFinish ? 'Ultimo passaggio: applica le impostazioni' : `Prossima tappa: ${nextStep.label}`"></p>
                 </div>
             </div>

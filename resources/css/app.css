@@ -36,10 +36,14 @@
     --color-info-soft: #e8f1ff;
     --color-accent: #9b3967;
     --color-accent-soft: #fde9f3;
+    --color-star: #c98500;
+    --color-chart: #4940cf;
+    --color-chart-miss: #d43d3d;
     /* bg-brand carries white text, text-brand sits on the page: the dark theme needs two shades. */
     --background-color-brand: #4940cf;
     --background-color-brand-hover: #3930ae;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -81,6 +85,9 @@ html[data-theme='dark'] {
     --color-info-soft: #182b4d;
     --color-accent: #f9a8d4;
     --color-accent-soft: #381a2b;
+    --color-star: #fbbf24;
+    --color-chart: #7079ee;
+    --color-chart-miss: #e2595b;
     --background-color-brand: #5b54ea;
     --background-color-brand-hover: #4f46e5;
 }
@@ -127,67 +134,13 @@ html[data-theme='dark'] .recapp-select-menu {
     background-color: color-mix(in srgb, var(--color-brand) 60%, transparent);
 }
 
-/* Interactive site guide & study plan editor guide */
+/* Interactive site guide */
 .recapp-guide-dialog {
     border-color: var(--color-panel);
     box-shadow: 0 26px 100px rgb(31 24 87 / 0.31);
 }
 
-.recapp-guide-hero {
-    border-color: #e1dcff;
-    background-color: var(--color-brand-soft);
-}
-
-.recapp-guide-hero-glow {
-    background: radial-gradient(circle at 50% 100%, #d9d0ff, transparent 70%);
-}
-
-.recapp-guide-orbit {
-    border-color: #b9aef2;
-}
-
-.recapp-guide-emblem {
-    box-shadow: 0 8px 20px rgb(68 54 153 / 0.14);
-}
-
-.recapp-plan-guide {
-    border-color: #dfd9fb;
-    background-color: #f0edff;
-}
-
-.recapp-plan-guide-glow {
-    background: radial-gradient(ellipse at top right, #e0d8ff, transparent 63%);
-}
-
 html[data-theme='dark'] .recapp-guide-dialog {
     border-color: var(--color-line);
     box-shadow: 0 28px 90px rgb(0 0 0 / 0.72);
-}
-
-html[data-theme='dark'] .recapp-guide-hero {
-    border-color: #343770;
-    background-color: #1e2046;
-}
-
-html[data-theme='dark'] .recapp-guide-hero-glow {
-    background: radial-gradient(circle at 50% 100%, rgb(129 140 248 / 0.25), transparent 70%);
-}
-
-html[data-theme='dark'] .recapp-guide-orbit {
-    border-color: #4f549e;
-}
-
-html[data-theme='dark'] .recapp-guide-emblem {
-    border-color: #383e66;
-    background-color: var(--color-panel);
-    box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
-}
-
-html[data-theme='dark'] .recapp-plan-guide {
-    border-color: #39396e;
-    background-color: #1e2046;
-}
-
-html[data-theme='dark'] .recapp-plan-guide-glow {
-    background: radial-gradient(ellipse at top right, rgb(129 140 248 / 0.2), transparent 63%);
 }
