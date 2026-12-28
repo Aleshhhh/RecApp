@@ -71,7 +71,7 @@ test('completing items sequentially unlocks the next item, updates completion pe
 
     $storageMock = Mockery::mock(FileStorageContract::class);
     $storageMock->shouldReceive('temporaryUrl')
-        ->once()
+        ->twice()
         ->andReturn('https://silo.local/signed/test.pdf');
     app()->instance(FileStorageContract::class, $storageMock);
 
@@ -95,6 +95,12 @@ test('completing items sequentially unlocks the next item, updates completion pe
             'item_id' => $item1->id,
             'url' => 'https://silo.local/signed/test.pdf',
         ]);
+
+    // A link goes straight to the file: phones cannot show a PDF inside the page
+    $link = route('study-plans.items.pdf-url', ['studyPlan' => $plan, 'item' => $item1]);
+    $this->get(route('study-plans.show', $plan))->assertOk()->assertSee('href="'.$link.'"', false);
+    $this->get($link)->assertRedirect('https://silo.local/signed/test.pdf');
+    $this->get(route('study-plans.items.pdf-url', ['studyPlan' => $plan, 'item' => $item2]))->assertForbidden();
 
     // A page typed wrong can be corrected: the last number saved is the one that counts
     foreach ([140, 14] as $page) {

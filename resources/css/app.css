@@ -153,6 +153,7 @@ html[data-theme='dark'] {
     height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    font-size: 0 !important; /* In Safari a long option makes the page wider, even when nobody sees it. */
     opacity: 0 !important;
     pointer-events: none !important;
 }

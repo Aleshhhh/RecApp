@@ -12,7 +12,7 @@ use App\Models\CourseArchive;
 use App\Models\SystemEventLog;
 use App\Models\SystemParameter;
 use App\Models\User;
-use App\Support\SearchPattern;
+use App\Support\TextSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -57,13 +57,7 @@ final class AdminDashboardService
             ->withCount(['materials', 'studyPlans', 'threads', 'enrollments'])
             ->orderBy('code');
 
-        if ($search !== null && trim($search) !== '') {
-            $term = SearchPattern::contains($search);
-            $query->where(static function ($q) use ($term): void {
-                $q->where('name', 'ilike', $term)
-                    ->orWhere('code', 'ilike', $term);
-            });
-        }
+        TextSearch::apply($query, $search, ['name', 'code']);
 
         return $query->paginate($perPage, ['*'], 'courses_page')
             ->withQueryString()
@@ -98,13 +92,7 @@ final class AdminDashboardService
             $query->where('level', trim($level));
         }
 
-        if ($search !== null && trim($search) !== '') {
-            $term = SearchPattern::contains($search);
-            $query->where(static function ($q) use ($term): void {
-                $q->where('description', 'ilike', $term)
-                    ->orWhere('event_type', 'ilike', $term);
-            });
-        }
+        TextSearch::apply($query, $search, ['description', 'event_type']);
 
         return $query->paginate($perPage)->withQueryString()->fragment('log-eventi');
     }

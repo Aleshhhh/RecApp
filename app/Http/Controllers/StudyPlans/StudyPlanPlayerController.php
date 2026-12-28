@@ -55,7 +55,11 @@ final class StudyPlanPlayerController extends Controller
         ]);
     }
 
-    public function pdfUrl(Request $request, StudyPlan $studyPlan, StudyPlanItem $item): JsonResponse
+    /**
+     * The player asks for the address and shows the PDF inside the page. A link instead is taken straight to the file:
+     * the address lasts a few minutes, so it is made when the link is followed and not when the page opens.
+     */
+    public function pdfUrl(Request $request, StudyPlan $studyPlan, StudyPlanItem $item): RedirectResponse|JsonResponse
     {
         Gate::authorize('view', $studyPlan);
 
@@ -63,10 +67,14 @@ final class StudyPlanPlayerController extends Controller
 
         $url = $this->progressService->temporaryPdfUrl($user, $studyPlan, $item);
 
-        return response()->json([
-            'item_id' => $item->id,
-            'url' => $url,
-        ]);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'item_id' => $item->id,
+                'url' => $url,
+            ]);
+        }
+
+        return redirect()->away($url);
     }
 
     public function updatePage(RecordPageProgressRequest $request, StudyPlan $studyPlan, StudyPlanItem $item): JsonResponse
