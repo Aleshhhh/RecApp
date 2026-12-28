@@ -13,12 +13,12 @@
         <a href="{{ url('/') }}" class="mb-6 inline-flex min-h-11 items-center"><x-ui.brand /></a>
     @endunless
 
-    <section class="relative isolate overflow-hidden rounded-[22px] border border-brand/20 bg-brand-soft px-5 py-8 sm:px-8 lg:px-9 lg:py-12">
+    <section class="relative isolate overflow-hidden rounded-3xl border border-brand/20 bg-brand-soft px-5 py-8 sm:px-8 lg:px-9 lg:py-12">
         <x-ui.study-art />
         <div class="relative max-w-[52ch] sm:max-w-[58%]">
             <p class="font-bold text-brand-ink tabular-nums">Errore {{ $status }}</p>
-            <h1 class="mt-1 font-display text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.12] font-extrabold tracking-[-0.03em] text-balance">@yield('title')</h1>
-            <p class="mt-3 text-[15px] leading-relaxed text-pretty text-muted">@yield('description')</p>
+            <h1 class="mt-1 font-display text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.12] font-extrabold tracking-[-0.03em]">@yield('title')</h1>
+            <p class="mt-3 text-[15px] leading-relaxed text-muted">@yield('description')</p>
             <div class="mt-6 flex flex-wrap gap-2.5">
                 @if ($signedIn)
                     <x-ui.button :href="route('dashboard')">Vai alla dashboard</x-ui.button>

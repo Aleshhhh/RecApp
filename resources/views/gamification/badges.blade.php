@@ -67,7 +67,7 @@
                                     {{ $badge['name'] }}
                                 @endisset
                             </h3>
-                            <p class="mt-1 mb-3 text-xs text-pretty text-muted">{{ $badge['description'] }}</p>
+                            <p class="mt-1 mb-3 text-xs text-muted">{{ $badge['description'] }}</p>
 
                             @if ($badge['earned'])
                                 <p class="mt-auto text-xs font-bold text-success tabular-nums">
@@ -94,7 +94,7 @@
                         <div data-pin-stage x-bind:class="live ? '' : 'invisible'" class="absolute inset-0"></div>
                     </div>
                     <div class="grid gap-3">
-                        <p class="text-base text-pretty text-ink" x-text="badge.description"></p>
+                        <p class="text-base text-ink" x-text="badge.description"></p>
                         <p class="font-bold tabular-nums" x-bind:class="badge.date ? 'text-success' : 'text-muted'" x-text="badge.status"></p>
                         <div x-show="live" class="mt-2 grid justify-items-start gap-2">
                             <x-ui.button type="button" variant="secondary" x-on:click="turn()">

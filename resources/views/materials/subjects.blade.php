@@ -10,21 +10,21 @@
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'enrolled', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
                         @if ($scope === 'enrolled') aria-current="page" @endif
-                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold tabular-nums {{ $scope === 'enrolled' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                        class="recapp-row inline-flex min-h-11 items-center rounded-lg px-3.5 text-xs font-bold tabular-nums {{ $scope === 'enrolled' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         I miei corsi ({{ count($enrolledCourseIds) }})
                     </a>
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'all', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
                         @if ($scope === 'all') aria-current="page" @endif
-                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'all' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                        class="recapp-row inline-flex min-h-11 items-center rounded-lg px-3.5 text-xs font-bold {{ $scope === 'all' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         Tutti i corsi<span class="max-sm:sr-only">&nbsp;(Esami a scelta)</span>
                     </a>
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'archived', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
                         @if ($scope === 'archived') aria-current="page" @endif
-                        class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'archived' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
+                        class="recapp-row inline-flex min-h-11 items-center rounded-lg px-3.5 text-xs font-bold {{ $scope === 'archived' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
                         Archiviati
                     </a>

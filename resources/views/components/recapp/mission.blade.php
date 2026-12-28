@@ -14,7 +14,7 @@
                 {{ $mission['completed'] ? 'Completata' : '+'.$mission['reward_points'].' punti' }}
             </span>
         </p>
-        <p class="mt-0.5 text-xs text-pretty text-muted">{{ $mission['description'] }}</p>
+        <p class="mt-0.5 text-xs text-muted">{{ $mission['description'] }}</p>
         @if ($mission['target_count'] > 1 && ! $mission['completed'])
             <p class="mt-1 text-xs font-semibold text-muted tabular-nums">{{ $mission['progress_count'] }} di {{ $mission['target_count'] }}</p>
         @endif

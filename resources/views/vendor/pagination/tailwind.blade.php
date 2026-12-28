@@ -1,7 +1,7 @@
 @if ($paginator->hasPages())
     @php
-        $box = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold tabular-nums transition-colors';
-        $link = "{$box} border-line bg-panel text-ink hover:border-brand hover:text-brand";
+        $box = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold tabular-nums';
+        $link = "{$box} border-line bg-panel text-ink shadow-(--raised) transition-[color,border-color,scale] duration-160 ease-out hover:border-brand hover:text-brand motion-safe:active:scale-[0.97]";
         $off = "{$box} border-line bg-surface text-muted opacity-60";
     @endphp
     <nav aria-label="Pagine" class="flex flex-wrap items-center justify-between gap-3">

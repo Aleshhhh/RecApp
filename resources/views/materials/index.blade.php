@@ -48,7 +48,7 @@
             <x-slot:action>
                 @if ($uploadableCourses->isNotEmpty())
                     <div class="flex flex-wrap gap-2">
-                        <x-ui.button type="button" variant="primary" x-on:click="uploadOpen = !uploadOpen">
+                        <x-ui.button type="button" variant="primary" aria-controls="carica" ::aria-expanded="uploadOpen.toString()" x-on:click="uploadOpen = !uploadOpen">
                             <x-ui.icon name="upload" :size="16" />
                             Carica materiale
                         </x-ui.button>
@@ -59,7 +59,7 @@
 
         {{-- Form upload materiale --}}
         @if ($uploadableCourses->isNotEmpty())
-            <x-ui.panel id="carica" x-show="uploadOpen" x-cloak class="scroll-mt-24 p-5 sm:p-6">
+            <x-ui.panel id="carica" x-show="uploadOpen" x-cloak class="recapp-enter scroll-mt-24 p-5 sm:p-6">
                 <h2 class="mb-4 font-display text-lg font-extrabold text-ink">Carica un nuovo materiale didattico</h2>
 
                 <form method="POST" action="{{ route('materials.store') }}" enctype="multipart/form-data" class="grid gap-4 md:grid-cols-2">
@@ -165,6 +165,7 @@
                             @if ($advancedFilterCount > 0)
                                 <x-ui.pill class="ml-0.5 tabular-nums">{{ $advancedFilterCount }}</x-ui.pill>
                             @endif
+                            <x-ui.icon name="chevron-down" :size="16" class="transition-[rotate] duration-160 ease-out" ::class="advancedOpen && 'rotate-180'" />
                         </x-ui.button>
                         @if ($hasAnyFilter)
                             <x-ui.button variant="subtle" :href="route('materials.index')">Azzera filtri</x-ui.button>
@@ -172,7 +173,7 @@
                     </div>
                 </div>
 
-                <div x-show="advancedOpen" x-cloak class="grid gap-3 border-t border-line pt-4 md:grid-cols-2 lg:grid-cols-6">
+                <div x-show="advancedOpen" x-cloak class="recapp-enter grid gap-3 border-t border-line pt-4 md:grid-cols-2 lg:grid-cols-6">
                     <x-ui.label title="Anno accademico">
                         <x-ui.select name="academic_year">
                             <option value="">Tutti gli anni</option>
@@ -233,13 +234,14 @@
                 {{ trans_choice(':count materiale|:count materiali', $materials->total()) }}{{ $hasAnyFilter ? ' con questi filtri' : '' }}
             </h2>
             @if ($materials->isNotEmpty())
-                <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                     @foreach ($materials as $material)
                         <x-recapp.material-row :$material>
                             @if (($user->isAdmin() || $material->author_id === $user->id) && ! ($material->course?->isArchived() ?? false))
                                 <x-ui.button
                                     type="button"
                                     variant="danger-subtle"
+                                    class="max-sm:w-11"
                                     title="Elimina"
                                     data-url="{{ route('materials.destroy', $material) }}"
                                     data-title="{{ $material->title }}"
@@ -268,7 +270,7 @@
         @endif
 
         <x-ui.modal title="Conferma eliminazione materiale" open-expr="deleteModalOpen" close-expr="deleteModalOpen = false">
-            <p class="mb-4 text-sm text-pretty text-muted">
+            <p class="mb-4 text-sm text-muted">
                 Vuoi eliminare definitivamente il materiale <strong class="text-ink" x-text="deleteTargetTitle"></strong>? Nessuno potrà più scaricarlo.
             </p>
             <form method="POST" :action="deleteTargetUrl" class="flex flex-wrap justify-end gap-2">

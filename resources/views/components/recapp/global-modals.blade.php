@@ -1,6 +1,6 @@
 <x-ui.modal title="Guida rapida a RecApp" open-expr="$store.recapp.helpOpen" close-expr="$store.recapp.helpOpen = false">
     <div class="grid gap-4 text-sm">
-        <p class="text-pretty text-muted">
+        <p class="text-muted">
             RecApp organizza lo studio universitario al Politecnico di Bari in quattro passaggi.
         </p>
 
@@ -34,7 +34,7 @@
                         x-text="`${$store.recapp.guideCompletedCount()} di ${$store.recapp.guideTotalCount()} tappe completate`"
                     ></span>
                 </div>
-                <p class="text-xs text-pretty text-muted">
+                <p class="text-xs text-muted">
                     Il tutorial si avvia automaticamente al termine della registrazione e ti accompagna passo dopo passo tra materie, piani di studio, editor, materiali, community, classifiche, badge, profilo e impostazioni.
                 </p>
                 <div class="flex flex-wrap gap-2">

@@ -25,14 +25,18 @@
             class="min-h-11 w-full rounded-xl border bg-panel px-3 py-2.5 pr-12 text-sm text-ink placeholder:text-muted transition-colors {{ $hasError ? 'border-danger' : 'border-input-border hover:border-ink/60' }}"
         >
     </x-ui.label>
-    <button
+    {{-- It sits 4px inside the field, with rounder corners to match; "after" gives back the 44px to press. --}}
+    <x-ui.button
         type="button"
-        class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand absolute right-0 bottom-0"
-        :aria-label="show ? 'Nascondi password' : 'Mostra password'"
-        :aria-pressed="show.toString()"
+        variant="icon"
+        class="absolute right-1 bottom-1 !min-h-9 !min-w-9 !rounded-lg after:absolute after:-inset-1"
+        ::aria-label="show ? 'Nascondi password' : 'Mostra password'"
+        ::aria-pressed="show.toString()"
         x-on:click="show = !show"
     >
-        <span x-show="show" x-cloak><x-ui.icon name="eye-off" :size="17" /></span>
-        <span x-show="!show"><x-ui.icon name="eye" :size="17" /></span>
-    </button>
+        <span class="recapp-swap" data-swap="pressed">
+            <x-ui.icon name="eye" :size="17" />
+            <x-ui.icon name="eye-off" :size="17" />
+        </span>
+    </x-ui.button>
 </div>

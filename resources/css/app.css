@@ -14,7 +14,8 @@
 @custom-variant dark (&:where([data-theme='dark'] *));
 @custom-variant compact (&:where([data-compact] *));
 
-@theme {
+/* static: the SCSS files read these tokens too, and Tailwind would leave out the ones it does not use itself. */
+@theme static {
     --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
     --color-ink: #171b35;
@@ -45,6 +46,50 @@
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* What can be pressed stands a little off the page, what is only read stays flat. */
+:root {
+    --raised: 0 1px 2px rgb(23 27 53 / 0.07), 0 2px 5px -2px rgb(23 27 53 / 0.08);
+    --raised-solid: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(23 27 53 / 0.24), 0 3px 7px -3px rgb(23 27 53 / 0.3);
+}
+
+/* DM Sans has no tabular digits: where numbers must line up Manrope lends its own, which have them. */
+@font-face {
+    font-family: 'Digits';
+    src: url('@fontsource/manrope/files/manrope-latin-500-normal.woff2') format('woff2');
+    font-weight: 400 500;
+    font-display: swap;
+    unicode-range: U+30-39;
+}
+
+@font-face {
+    font-family: 'Digits';
+    src: url('@fontsource/manrope/files/manrope-latin-700-normal.woff2') format('woff2');
+    font-weight: 600 800;
+    font-display: swap;
+    unicode-range: U+30-39;
+}
+
+@layer base {
+    h1,
+    h2,
+    h3,
+    h4 {
+        text-wrap: balance;
+    }
+
+    p,
+    li,
+    dd {
+        text-wrap: pretty;
+    }
+}
+
+@layer components {
+    .tabular-nums {
+        font-family: 'Digits', var(--font-sans);
+    }
 }
 
 /* Browser surface theming */
@@ -90,6 +135,8 @@ html[data-theme='dark'] {
     --color-chart-miss: #e2595b;
     --background-color-brand: #5b54ea;
     --background-color-brand-hover: #4f46e5;
+    --raised: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.35);
+    --raised-solid: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.45);
 }
 
 /* Custom RecApp select menu */

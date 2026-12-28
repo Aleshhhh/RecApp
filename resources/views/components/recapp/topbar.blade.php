@@ -28,24 +28,22 @@
 
 <header class="sticky top-0 z-20 flex h-[74px] items-center justify-between gap-2 border-b border-line bg-panel px-3 sm:px-7 lg:px-8">
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
-        <button
-            type="button"
-            aria-label="Apri menu"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand lg:hidden"
-            x-on:click="$store.recapp.mobileOpen = true"
-        >
+        <x-ui.button type="button" variant="icon" aria-label="Apri menu" class="lg:hidden" x-on:click="$store.recapp.mobileOpen = true">
             <x-ui.icon name="menu" :size="20" />
-        </button>
+        </x-ui.button>
 
-        <button
+        <x-ui.button
             type="button"
-            class="hidden min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand lg:inline-grid"
-            :aria-label="$store.recapp.compact ? 'Espandi barra laterale' : 'Comprimi barra laterale'"
+            variant="icon"
+            class="max-lg:hidden"
+            ::aria-label="$store.recapp.compact ? 'Espandi barra laterale' : 'Comprimi barra laterale'"
             x-on:click="$store.recapp.toggleCompact()"
         >
-            <x-ui.icon name="panel-left-open" :size="19" class="hidden compact:block" />
-            <x-ui.icon name="panel-left-close" :size="19" class="compact:hidden" />
-        </button>
+            <span class="recapp-swap" data-swap="compact">
+                <x-ui.icon name="panel-left-close" :size="19" />
+                <x-ui.icon name="panel-left-open" :size="19" />
+            </span>
+        </x-ui.button>
 
         <nav aria-label="Percorso" class="min-w-0">
             <ol class="flex min-w-0 items-center gap-2">
@@ -73,26 +71,12 @@
     </div>
 
     <div class="flex shrink-0 items-center gap-1 sm:gap-2.5">
-        <button
-            type="button"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand"
-            :aria-label="$store.recapp.darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro di studio'"
-            :aria-pressed="$store.recapp.darkMode.toString()"
-            :title="$store.recapp.darkMode ? 'Tema chiaro' : 'Tema scuro di studio'"
-            x-on:click="$store.recapp.toggleDarkMode()"
-        >
-            <x-ui.icon name="sun" :size="19" class="hidden dark:block" />
-            <x-ui.icon name="moon" :size="19" class="dark:hidden" />
-        </button>
+        <x-recapp.theme-toggle />
 
         @auth
-            <a
-                href="{{ route('materials.index') }}"
-                aria-label="Cerca materiali didattici"
-                class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand sm:hidden"
-            >
+            <x-ui.button variant="icon" :href="route('materials.index')" aria-label="Cerca materiali didattici" class="sm:hidden">
                 <x-ui.icon name="search" :size="18" />
-            </a>
+            </x-ui.button>
             <form method="GET" action="{{ route('materials.index') }}" role="search" class="relative w-52 max-sm:hidden xl:w-64">
                 <x-ui.icon name="search" :size="17" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
                 <x-ui.input
@@ -105,8 +89,8 @@
                 />
             </form>
 
-            <a href="{{ route('identity.profile') }}" aria-label="Profilo studente" class="grid size-11 place-items-center rounded-full">
-                <x-ui.avatar :name="auth()->user()?->name" />
+            <a href="{{ route('identity.profile') }}" aria-label="Profilo studente" class="group grid size-11 place-items-center rounded-full transition-[scale] duration-160 ease-out motion-safe:active:scale-[0.96]">
+                <x-ui.avatar :name="auth()->user()?->name" class="transition-shadow group-hover:ring-4 group-hover:ring-brand/15" />
             </a>
         @endauth
     </div>

@@ -52,11 +52,14 @@ export function registerRecAppStore(Alpine) {
 
         setDarkMode(value) {
             this.darkMode = Boolean(value);
+            page.dataset.switching = '';
             if (this.darkMode) {
                 page.dataset.theme = 'dark';
             } else {
                 delete page.dataset.theme;
             }
+            void page.offsetHeight; // Takes the new colours now, while the transitions are off.
+            delete page.dataset.switching;
             savePreference('recapp_theme', this.darkMode ? 'dark' : 'light');
         },
 

@@ -179,32 +179,15 @@
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <strong class="font-display text-base text-brand tabular-nums" x-text="`Passaggio ${idx + 1}`"></strong>
                                     <div class="flex items-center gap-1">
-                                        <button
-                                            type="button"
-                                            x-on:click="moveItem(idx, -1)"
-                                            :disabled="idx === 0"
-                                            x-bind:aria-label="`Sposta su passaggio ${idx + 1}`"
-                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-panel hover:text-brand disabled:opacity-40"
-                                        >
+                                        <x-ui.button type="button" variant="icon" x-on:click="moveItem(idx, -1)" ::disabled="idx === 0" ::aria-label="`Sposta su passaggio ${idx + 1}`">
                                             <x-ui.icon name="arrow-up" :size="16" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            x-on:click="moveItem(idx, 1)"
-                                            :disabled="idx === items.length - 1"
-                                            x-bind:aria-label="`Sposta giù passaggio ${idx + 1}`"
-                                            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-panel hover:text-brand disabled:opacity-40"
-                                        >
+                                        </x-ui.button>
+                                        <x-ui.button type="button" variant="icon" x-on:click="moveItem(idx, 1)" ::disabled="idx === items.length - 1" ::aria-label="`Sposta giù passaggio ${idx + 1}`">
                                             <x-ui.icon name="arrow-down" :size="16" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            x-show="items.length > 1"
-                                            x-on:click="removeItem(idx)"
-                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-danger hover:bg-danger-soft hover:underline"
-                                        >
+                                        </x-ui.button>
+                                        <x-ui.button type="button" variant="danger-subtle" class="!px-3" x-show="items.length > 1" x-on:click="removeItem(idx)">
                                             Rimuovi passaggio
-                                        </button>
+                                        </x-ui.button>
                                     </div>
                                 </div>
 
@@ -238,7 +221,7 @@
                                 </label>
 
                                 <template x-if="item.hasQuiz">
-                                    <div class="grid gap-3 border-l-2 border-brand/30 pl-4">
+                                    <div class="recapp-enter grid gap-3 border-l-2 border-brand/30 pl-4">
                                         @if ($aiQuizEnabled)
                                         <div class="grid gap-3 rounded-xl border border-line bg-panel p-4">
                                             <div class="flex flex-wrap items-center gap-2">
@@ -331,14 +314,9 @@
                                             <template x-for="(q, qIdx) in item.questions" :key="qIdx">
                                                 <div class="grid gap-2.5 py-3">
                                                     <div x-show="item.questions.length > 1" class="flex justify-end">
-                                                        <button
-                                                            type="button"
-                                                            x-on:click="removeQuestion(idx, qIdx)"
-                                                            x-bind:aria-label="`Elimina domanda ${qIdx + 1}`"
-                                                            class="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-bold text-danger hover:bg-danger-soft hover:underline"
-                                                        >
+                                                        <x-ui.button type="button" variant="danger-subtle" class="!px-3" x-on:click="removeQuestion(idx, qIdx)" ::aria-label="`Elimina domanda ${qIdx + 1}`">
                                                             Elimina domanda
-                                                        </button>
+                                                        </x-ui.button>
                                                     </div>
                                                     <x-ui.label :title="$questionTitle">
                                                         <x-ui.input

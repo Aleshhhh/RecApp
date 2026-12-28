@@ -59,7 +59,7 @@
                 </h2>
                 <p class="mt-1 wrap-anywhere text-muted">{{ '@' . $user->username }}, {{ $user->email }}</p>
                 @if ($profile?->bio)
-                    <p class="mt-3 max-w-[65ch] text-pretty">{{ $profile->bio }}</p>
+                    <p class="mt-3 max-w-[65ch]">{{ $profile->bio }}</p>
                 @endif
 
                 <dl class="mt-5 grid gap-x-10 gap-y-3 border-t border-brand/20 pt-4 sm:grid-cols-2 lg:grid-cols-4">

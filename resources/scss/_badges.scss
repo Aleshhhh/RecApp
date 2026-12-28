@@ -9,6 +9,11 @@
             transform: perspective(600px) rotateY(18deg) rotateX(-5deg) scale(1.06);
         }
     }
+
+    a:active &,
+    .group:has(a:active) & {
+        transform: scale(0.96);
+    }
 }
 
 .recapp-pin-won {

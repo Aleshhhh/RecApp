@@ -22,14 +22,14 @@
                     <a
                         href="{{ route('gamification.leaderboard') }}"
                         @if ($activeTab === 'general') aria-current="page" @endif
-                        class="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-bold transition-colors {{ $activeTab === 'general' ? 'bg-brand text-white dark:bg-indigo-600' : 'text-muted hover:text-ink' }}"
+                        class="recapp-row inline-flex min-h-11 items-center rounded-lg px-4 font-bold {{ $activeTab === 'general' ? 'bg-brand text-white dark:bg-indigo-600' : 'text-muted hover:text-ink' }}"
                     >
                         Generale
                     </a>
                     <a
                         href="{{ route('gamification.leaderboard.study-plan', $selectedPlan) }}"
                         @if ($activeTab === 'plan') aria-current="page" @endif
-                        class="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-bold transition-colors {{ $activeTab === 'plan' ? 'bg-brand text-white dark:bg-indigo-600' : 'text-muted hover:text-ink' }}"
+                        class="recapp-row inline-flex min-h-11 items-center rounded-lg px-4 font-bold {{ $activeTab === 'plan' ? 'bg-brand text-white dark:bg-indigo-600' : 'text-muted hover:text-ink' }}"
                     >
                         {{ \Illuminate\Support\Str::limit($selectedPlan->title, 28) }}
                     </a>
@@ -66,8 +66,8 @@
             <section aria-label="Classifica del piano di studio" class="space-y-3">
                 <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                     <div class="min-w-0 flex-[1_1_20rem]">
-                        <h2 class="font-display text-2xl leading-tight font-extrabold tracking-[-.03em] text-balance text-ink">{{ $selectedPlanLeaderboard['plan_title'] }}</h2>
-                        <p class="mt-1 text-pretty text-muted">
+                        <h2 class="font-display text-2xl leading-tight font-extrabold tracking-[-.03em] text-ink">{{ $selectedPlanLeaderboard['plan_title'] }}</h2>
+                        <p class="mt-1 text-muted">
                             {{ $selectedPlanLeaderboard['course_name'] }}. Conta chi segue il piano originale e chi lo ha importato.
                         </p>
                     </div>

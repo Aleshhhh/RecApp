@@ -29,10 +29,10 @@
             @endif
 
             <div class="relative sm:max-w-[56%]">
-                <h1 class="font-display text-[clamp(2rem,4vw,2.875rem)] leading-[1.08] font-extrabold tracking-[-0.035em] text-balance">
+                <h1 class="font-display text-[clamp(2rem,4vw,2.875rem)] leading-[1.08] font-extrabold tracking-[-0.035em]">
                     Ciao, {{ $firstName }}!
                 </h1>
-                <p class="mt-2.5 max-w-[46ch] text-base leading-relaxed text-pretty">
+                <p class="mt-2.5 max-w-[46ch] text-base leading-relaxed">
                     @if ($firstReview !== null)
                         Hai <strong class="tabular-nums">{{ $summary['due_reviews_count'] }}</strong> {{ $summary['due_reviews_count'] === 1 ? 'ripasso' : 'ripassi' }} Spaced Retrieval da fare oggi. Il primo è «{{ $firstReview['item_title'] }}».
                     @elseif ($nextPlan !== null)
@@ -64,7 +64,7 @@
                         </x-ui.button>
                     @endif
                 </div>
-                <p class="mt-6 text-xs font-semibold text-pretty text-muted tabular-nums">
+                <p class="mt-6 text-xs font-semibold text-muted tabular-nums">
                     @if ($degreeProgram !== null)
                         {{ $degreeProgram->name }} ({{ $degreeProgram->code }})<br>
                     @endif
@@ -102,7 +102,7 @@
                             <h2 class="font-display text-xl font-extrabold tracking-[-.035em]">Ripassi Spaced Retrieval in scadenza</h2>
                             <p class="mt-0.5 text-muted">Ripeti questi quiz adesso, prima di dimenticare.</p>
                         </div>
-                        <ul class="m-1.5 mt-0 divide-y divide-line rounded-xl bg-panel">
+                        <ul class="m-1.5 mt-0 divide-y divide-line rounded-[9px] bg-panel">
                             @foreach ($dueReviews as $review)
                                 @php
                                     $daysLate = (int) $review['next_review_date']->startOfDay()->diffInDays(today());
@@ -171,7 +171,7 @@
                 @if (! empty($dailyMissions['missions']))
                     <section>
                         <x-ui.section-title title="Missioni di oggi" :to="route('gamification.badges')" link="Tutti i badge" />
-                        <x-ui.panel class="divide-y divide-line">
+                        <x-ui.panel class="divide-y divide-line overflow-hidden">
                             <ul class="grid gap-4 p-4 sm:p-5">
                                 @foreach ($dailyMissions['missions'] as $mission)
                                     <x-recapp.mission :$mission />
@@ -182,7 +182,7 @@
                             </ul>
 
                             @if ($nextBadge !== null)
-                                <a href="{{ route('gamification.badges') }}#{{ $nextBadge['slug'] }}" class="group flex items-center gap-3.5 p-4 sm:px-5">
+                                <a href="{{ route('gamification.badges') }}#{{ $nextBadge['slug'] }}" class="recapp-row group flex items-center gap-3.5 p-4 sm:px-5">
                                     <x-recapp.badge-pin :badge="$nextBadge" :size="56" raw />
                                     <span class="min-w-0 flex-1">
                                         <span class="block font-bold group-hover:text-brand">Prossimo badge: {{ $nextBadge['name'] }}</span>
@@ -201,7 +201,7 @@
                 @if ($upcomingReviews !== [])
                     <section>
                         <x-ui.section-title title="Prossimi ripassi programmati" />
-                        <x-ui.panel class="divide-y divide-line">
+                        <x-ui.panel class="divide-y divide-line overflow-hidden">
                             <ol class="grid grid-cols-7 gap-1 p-3 text-center tabular-nums sm:p-4">
                                 @foreach ($reviewCalendar as $day)
                                     <li
@@ -228,7 +228,7 @@
                             <ul class="divide-y divide-line">
                                 @foreach ($upcomingReviews as $review)
                                     <li>
-                                        <a href="{{ route('study-plans.show', ['studyPlan' => $review['plan_id'], 'item' => $review['item_id']]) }}" class="group flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+                                        <a href="{{ route('study-plans.show', ['studyPlan' => $review['plan_id'], 'item' => $review['item_id']]) }}" class="recapp-row group flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
                                             <span class="min-w-0">
                                                 <span class="block truncate font-bold group-hover:text-brand">{{ $review['item_title'] }}</span>
                                                 <span class="block truncate text-xs text-muted">{{ $review['plan_title'] }}</span>
@@ -244,7 +244,7 @@
 
                 <section id="andamento-quiz" class="scroll-mt-24">
                     <x-ui.section-title title="Andamento quiz" />
-                    <x-ui.panel>
+                    <x-ui.panel class="overflow-hidden">
                         @if ($recentAttempts !== [])
                             @php
                                 $chartAttempts = array_reverse($recentAttempts);
@@ -267,7 +267,10 @@
                                 </div>
                                 <div class="mt-1.5 flex justify-between gap-3">
                                     <span>{{ $chartAttempts[0]['completed_at']->isoFormat('D MMM') }}</span>
-                                    <span>- - - {{ count($thresholds) === 1 ? 'soglia '.number_format((float) reset($thresholds), 0).'%' : 'soglia di ogni quiz' }}</span>
+                                    <span class="flex items-center gap-1.5">
+                                        <span class="w-5 border-t-[1.5px] border-dashed border-muted"></span>
+                                        {{ count($thresholds) === 1 ? 'soglia '.number_format((float) reset($thresholds), 0).'%' : 'soglia di ogni quiz' }}
+                                    </span>
                                     @if (count($chartAttempts) > 1)
                                         <span>{{ end($chartAttempts)['completed_at']->isoFormat('D MMM') }}</span>
                                     @endif
@@ -277,7 +280,7 @@
                             @foreach (array_chunk($recentAttempts, 4) as $attempts)
                                 @if (! $loop->first)
                                     <details class="group border-t border-line">
-                                        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-bold text-brand sm:px-5 [&::-webkit-details-marker]:hidden">
+                                        <summary class="recapp-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-bold text-brand sm:px-5 [&::-webkit-details-marker]:hidden">
                                             Tentativi precedenti
                                             <x-ui.icon name="chevron-down" :size="16" class="transition-transform group-open:rotate-180" />
                                         </summary>
@@ -304,7 +307,7 @@
                                 @endif
                             @endforeach
                         @else
-                            <p class="p-5 text-pretty text-muted">
+                            <p class="p-5 text-muted">
                                 Nessun tentativo quiz completato finora. Completa un quiz in un piano di studio per visualizzare il grafico di andamento.
                             </p>
                         @endif
@@ -318,9 +321,9 @@
                     <x-ui.section-title title="I miei insegnamenti" :to="route('materials.subjects')" link="Tutte le materie" />
 
                     @if ($courseBreakdown !== [])
-                        <x-ui.panel class="grid gap-x-6 gap-y-1 p-2.5 sm:grid-cols-2">
+                        <x-ui.panel class="grid p-1.5 sm:grid-cols-2">
                             @foreach ($courseBreakdown as $course)
-                                <a href="{{ route('materials.subject', $course['course_id']) }}" class="group flex min-w-0 items-center gap-3.5 rounded-xl p-2 transition-colors hover:bg-surface">
+                                <a href="{{ route('materials.subject', $course['course_id']) }}" class="recapp-row group flex min-w-0 items-center gap-3.5 rounded-[9px] p-2.5 sm:px-3">
                                     <x-recapp.course-tile :id="$course['course_id']" :name="$course['name']" />
                                     <span class="min-w-0 flex-1">
                                         <span class="line-clamp-2 leading-snug font-bold text-balance group-hover:text-brand">{{ $course['name'] }}</span>
@@ -352,7 +355,7 @@
                         <ul class="grid gap-3 sm:grid-cols-2">
                             @foreach ($availablePlans as $plan)
                                 <li>
-                                    <a href="{{ route('study-plans.show', $plan['plan_id']) }}" class="group flex h-full items-start gap-3.5 rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-brand/50">
+                                    <a href="{{ route('study-plans.show', $plan['plan_id']) }}" class="recapp-row group flex h-full items-start gap-3.5 rounded-2xl border border-line bg-panel p-4 hover:border-brand/50">
                                         <x-recapp.course-tile :id="$plan['course_id']" :name="$plan['course_name']" />
                                         <span class="min-w-0 flex-1">
                                             <span class="block font-display text-base leading-snug font-extrabold tracking-[-.015em] group-hover:text-brand">{{ $plan['title'] }}</span>
@@ -369,10 +372,10 @@
                 @if ($completedPlans !== [])
                     <section>
                         <x-ui.section-title title="Piani completati" />
-                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                        <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                             @foreach ($completedPlans as $plan)
                                 <li>
-                                    <a href="{{ route('study-plans.show', $plan['plan_id']) }}" class="group flex items-center gap-4 px-4 py-3.5 sm:px-5">
+                                    <a href="{{ route('study-plans.show', $plan['plan_id']) }}" class="recapp-row group flex items-center gap-4 px-4 py-3.5 sm:px-5">
                                         <x-recapp.course-tile :id="$plan['course_id']" :name="$plan['course_name']" />
                                         <span class="min-w-0 flex-1">
                                             <span class="block font-display text-base leading-snug font-extrabold tracking-[-.015em] group-hover:text-brand">{{ $plan['title'] }}</span>

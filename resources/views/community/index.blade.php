@@ -61,13 +61,13 @@
                     </a>
                 </div>
 
-                <ul class="m-1.5 mt-0 grid grid-cols-[minmax(0,1fr)] rounded-xl bg-panel p-1.5 md:grid-cols-2">
+                <ul class="m-1.5 mt-0 grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[9px] bg-panel md:grid-cols-2">
                     @foreach ($unresolvedThreads as $unresolved)
                         @php
                             $repliesCount = (int) ($unresolved->getAttribute('replies_count') ?? 0);
                         @endphp
                         <li>
-                            <a href="{{ route('community.show', $unresolved) }}" class="group flex items-center gap-3.5 rounded-lg p-2.5 transition-colors hover:bg-surface">
+                            <a href="{{ route('community.show', $unresolved) }}" class="recapp-row group flex h-full items-center gap-3.5 p-3.5">
                                 <x-recapp.course-tile :id="$unresolved->course_id" :name="$unresolved->course->name ?? ''" />
                                 <span class="min-w-0 flex-1">
                                     <span class="line-clamp-2 leading-snug font-bold text-ink group-hover:text-brand">{{ $unresolved->title }}</span>

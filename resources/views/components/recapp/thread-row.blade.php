@@ -11,7 +11,7 @@
 @endphp
 
 {{-- One discussion in a list: the box on the left says at a glance if somebody has already answered. --}}
-<li class="relative flex items-start gap-4 p-4 transition-colors hover:bg-surface/70 sm:px-5">
+<li class="recapp-row relative flex items-start gap-4 p-4 sm:px-5">
     <p class="grid w-[74px] shrink-0 justify-items-center rounded-xl py-2.5 text-xs leading-tight font-semibold tabular-nums max-sm:w-14 {{ $boxTone }}">
         <strong class="flex items-center gap-1 font-display text-lg leading-none font-extrabold">
             @if ($isSolved)
@@ -23,10 +23,10 @@
     </p>
 
     <div class="min-w-0 flex-1">
-        <h3 class="font-display text-base leading-snug font-extrabold tracking-[-.015em] text-ink text-pretty">
-            <a href="{{ route('community.show', $thread) }}" class="after:absolute after:inset-0 hover:text-brand focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand">{{ $thread->title }}</a>
+        <h3 class="font-display text-base leading-snug font-extrabold tracking-[-.015em] text-ink">
+            <a href="{{ route('community.show', $thread) }}" class="recapp-stretch hover:text-brand">{{ $thread->title }}</a>
         </h3>
-        <p class="mt-1 line-clamp-2 max-w-[75ch] text-pretty text-muted">{{ \Illuminate\Support\Str::limit($thread->body, 180) }}</p>
+        <p class="mt-1 line-clamp-2 max-w-[75ch] text-muted">{{ \Illuminate\Support\Str::limit($thread->body, 180) }}</p>
 
         <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted">
             @if ($showCourse)

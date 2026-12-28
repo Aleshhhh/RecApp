@@ -34,7 +34,7 @@
                         <x-recapp.course-tile :id="$plan->course_id" :name="$plan->course->name ?? ''" />
                         <div class="min-w-0 flex-1">
                             <p class="text-xs text-muted">{{ $plan->course->name ?? 'Insegnamento' }}</p>
-                            <h2 class="mt-0.5 font-display text-[17px] leading-snug font-extrabold tracking-[-.02em] text-pretty text-ink">{{ $plan->title }}</h2>
+                            <h2 class="mt-0.5 font-display text-[17px] leading-snug font-extrabold tracking-[-.02em] text-ink">{{ $plan->title }}</h2>
                             <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums">
                                 {{ trans_choice(':count passaggio|:count passaggi', (int) $plan->getAttribute('items_count')) }}, {{ $isMine ? 'creato da te' : 'di '.($plan->author->name ?? 'Studente RecApp') }}
                                 @if (! $plan->is_public)
