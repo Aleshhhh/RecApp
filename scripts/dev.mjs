@@ -69,6 +69,13 @@ switch (cmd) {
   case 'build':
     dockerApp(['npm', 'run', 'build']);
     break;
+  case 'optimize':
+    dockerApp(['composer', 'dump-autoload', '--optimize']);
+    dockerApp(['php', 'artisan', 'optimize']);
+    break;
+  case 'optimize-clear':
+    dockerApp(['php', 'artisan', 'optimize:clear']);
+    break;
   case 'lint':
     dockerApp(['./vendor/bin/pint', '--test']);
     break;
@@ -79,11 +86,13 @@ switch (cmd) {
     dockerApp(['./vendor/bin/phpstan', 'analyse', '--memory-limit=512M']);
     break;
   case 'test':
+    dockerApp(['php', 'artisan', 'config:clear']);
     dockerApp(['./vendor/bin/pest', '--parallel', ...args]);
     break;
   case 'check':
     dockerApp(['./vendor/bin/pint', '--test']);
     dockerApp(['./vendor/bin/phpstan', 'analyse', '--memory-limit=512M']);
+    dockerApp(['php', 'artisan', 'config:clear']);
     dockerApp(['./vendor/bin/pest', '--parallel']);
     break;
   case 'claim':
