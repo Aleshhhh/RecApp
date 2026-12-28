@@ -17,6 +17,7 @@ use App\Models\StoredFile;
 use App\Models\Tag;
 use App\Models\Thread;
 use App\Models\User;
+use App\Support\SearchPattern;
 use DateTimeImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -85,7 +86,7 @@ final class CommunityService
         $trimmedSearch = $search !== null ? trim($search) : '';
 
         if ($trimmedSearch !== '') {
-            $pattern = '%'.$trimmedSearch.'%';
+            $pattern = SearchPattern::contains($trimmedSearch);
             $query->where(static function (Builder $subQuery) use ($pattern): void {
                 $subQuery->where('title', 'ilike', $pattern)
                     ->orWhere('body', 'ilike', $pattern);

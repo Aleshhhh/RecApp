@@ -105,6 +105,10 @@ final class QuizController extends Controller
             ? "Quiz superato con {$score} ({$tally})!"
             : "Quiz completato con {$score} ({$tally}). Ripassa e riprova!";
 
+        if ($attempt->passed && $outcome['next_review_date'] !== null) {
+            $message .= ' Prossimo ripasso: '.$outcome['next_review_date']->format('d/m/Y').'.';
+        }
+
         return redirect()
             ->route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $item->id])
             ->with($attempt->passed ? 'success' : 'warning', $message)
@@ -141,7 +145,7 @@ final class QuizController extends Controller
         }
 
         return redirect()
-            ->route('study-plans.show', $studyPlan)
+            ->route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $question->quiz?->study_plan_item_id])
             ->with('success', 'Segnalazione inviata con successo. Grazie per il tuo contributo!');
     }
 }

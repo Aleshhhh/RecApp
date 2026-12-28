@@ -19,5 +19,6 @@ final readonly class QuizCompleted
         public float $scorePercentage,
         public bool $passed,
         public DateTimeImmutable $occurredAt,
+        public bool $isDueReview = false,
     ) {}
 }

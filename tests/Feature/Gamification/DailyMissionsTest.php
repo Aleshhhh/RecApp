@@ -12,6 +12,7 @@ use App\Models\DailyMissionTemplate;
 use App\Models\User;
 use App\Services\Gamification\DailyMissionService;
 use App\Services\Gamification\GamificationEngineService;
+use App\Services\Gamification\GamificationResult;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DailyMissionTemplateSeeder;
 use Database\Seeders\SystemParameterSeeder;
@@ -158,4 +159,33 @@ test('badges, dashboard, and /missions/daily endpoints expose today daily missio
         ->getJson(route('gamification.badges'))
         ->assertOk()
         ->assertJsonPath('daily_missions.total_count', 3);
+});
+
+test('passing a due review moves the quiz mission but never pays the quiz twice', function (): void {
+    $this->seed(SystemParameterSeeder::class);
+    $this->seed(DailyMissionTemplateSeeder::class);
+    DailyMissionTemplate::query()->where('slug', '!=', 'pass-quiz')->update(['is_active' => false]);
+
+    $student = User::factory()->create();
+    $engine = app(GamificationEngineService::class);
+    $pass = static fn (string $at, bool $isDueReview): GamificationResult => $engine->handleQuizCompleted(
+        new QuizCompleted($student->id, 1, 7, 1, 100.0, true, CarbonImmutable::parse($at, 'Europe/Rome'), $isDueReview),
+    );
+    $reward = (int) DailyMissionTemplate::query()->where('slug', 'pass-quiz')->value('reward_points');
+
+    $first = $pass('2026-12-01 10:00', false);
+    expect($first->basePoints)->toBe(25)->and($first->missionPoints)->toBe($reward + 25);
+
+    $again = $pass('2026-12-02 10:00', false);
+    expect($again->awarded)->toBeFalse()->and($again->missionPoints)->toBe(0);
+
+    $before = $student->refresh()->total_points;
+    $review = $pass('2026-12-04 10:00', true);
+    expect($review->basePoints)->toBe(0)
+        ->and($review->completedMissions)->toHaveCount(1)
+        ->and($review->missionPoints)->toBe($reward + 25)
+        ->and($student->refresh()->total_points)->toBe($before + $reward + 25);
+
+    expect($pass('2026-12-04 11:00', true)->missionPoints)->toBe(0)
+        ->and($student->refresh()->total_points)->toBe($before + $reward + 25);
 });

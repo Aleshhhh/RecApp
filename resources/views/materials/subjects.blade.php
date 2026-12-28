@@ -19,7 +19,7 @@
                         @if ($scope === 'all') aria-current="page" @endif
                         class="inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-bold {{ $scope === 'all' ? 'bg-brand text-white' : 'text-muted hover:text-ink' }}"
                     >
-                        Tutti i corsi (Esami a scelta)
+                        Tutti i corsi<span class="max-sm:sr-only">&nbsp;(Esami a scelta)</span>
                     </a>
                     <a
                         href="{{ route('materials.subjects', array_filter(['scope' => 'archived', 'degree_program' => $selectedDegreeProgramId, 'q' => $search])) }}"
@@ -105,7 +105,8 @@
                                 </a>
                             </h2>
 
-                            <p class="mt-1 text-xs font-semibold text-brand">
+                            {{-- Courses shared by many degree programs would stretch the whole row: the course page lists them all. --}}
+                            <p class="mt-1 line-clamp-2 text-xs font-semibold text-brand">
                                 {{ $course->degreeProgramLabel($selectedDegreeProgramId ?? $userDegreeProgramId) }}
                             </p>
 

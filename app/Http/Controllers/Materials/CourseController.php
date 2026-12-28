@@ -115,8 +115,8 @@ final class CourseController extends Controller
                 'is_archived' => $details['is_archived'],
                 'can_access_content' => $details['can_access_content'],
                 'recent_materials' => $filteredMaterials !== null ? $filteredMaterials->items() : $details['recent_materials'],
-                'study_plans' => $details['study_plans'],
-                'recent_threads' => $details['recent_threads'],
+                'study_plans' => $details['study_plans']->items(),
+                'recent_threads' => $details['recent_threads']->items(),
             ]);
         }
 

@@ -13,6 +13,7 @@ use App\Models\Material;
 use App\Models\StoredFile;
 use App\Models\StudyPlanItem;
 use App\Models\User;
+use App\Support\SearchPattern;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -184,7 +185,7 @@ final class MaterialService
         $rawTerm = $filters['q'] ?? $filters['title'] ?? null;
         $term = $rawTerm !== null ? trim($rawTerm) : '';
         if ($term !== '') {
-            $pattern = '%'.$term.'%';
+            $pattern = SearchPattern::contains($term);
             $query->where(static function (Builder $subQuery) use ($pattern): void {
                 $subQuery->where('title', 'ilike', $pattern)
                     ->orWhere('description', 'ilike', $pattern);
@@ -193,7 +194,7 @@ final class MaterialService
 
         $authorTerm = isset($filters['author']) ? trim($filters['author']) : '';
         if ($authorTerm !== '') {
-            $authorPattern = '%'.$authorTerm.'%';
+            $authorPattern = SearchPattern::contains($authorTerm);
             $query->whereHas('author', static function (Builder $authorQuery) use ($authorPattern): void {
                 $authorQuery->where('name', 'ilike', $authorPattern)
                     ->orWhere('username', 'ilike', $authorPattern);

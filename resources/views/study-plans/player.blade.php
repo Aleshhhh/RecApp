@@ -195,8 +195,13 @@
                                         <strong class="block tabular-nums">{{ $item->position }}. {{ $item->title ?? $item->material?->title }}</strong>
                                         <span class="block text-xs text-muted tabular-nums">
                                             {{ $isCompleted ? 'Completato' : 'Disponibile' }}
-                                            @if ($state?->next_review_date)
-                                                &middot; Ripasso {{ $state->next_review_date->format('d/m') }}
+                                            @if ($state?->next_review_date && $studyPlan->spaced_retrieval_enabled && ! $isArchived)
+                                                &middot;
+                                                @if ($state->isReviewDue())
+                                                    <strong class="text-warning">Ripasso da fare</strong>
+                                                @else
+                                                    Ripasso {{ $state->next_review_date->format('d/m') }}
+                                                @endif
                                             @endif
                                         </span>
                                     </span>
@@ -243,7 +248,7 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     <x-ui.button type="button" variant="secondary" x-on:click="loadPdf()" ::disabled="loadingPdf">
                                         <x-ui.icon name="file-text" :size="16" />
-                                        <span x-text="loadingPdf ? 'Caricamento PDF…' : (pdfUrl ? 'Ricarica PDF' : 'Apri documento PDF')">Apri documento PDF</span>
+                                        <span x-text="loadingPdf ? 'Caricamento PDF…' : (pdfUrl ? 'Ricarica PDF' : (savedPage > 1 ? `Riprendi da pagina ${savedPage}` : 'Apri documento PDF'))">Apri documento PDF</span>
                                     </x-ui.button>
                                     <template x-if="pdfUrl">
                                         <a
@@ -400,8 +405,11 @@
                                 </form>
 
                                 @if (! $isArchived)
-                                    <details class="text-xs text-muted">
-                                        <summary class="inline-flex min-h-11 cursor-pointer items-center font-bold text-ink">Segnala un errore in una domanda</summary>
+                                    <details class="group text-xs text-muted">
+                                        <summary class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg font-bold text-muted transition-colors hover:text-brand">
+                                            <x-ui.icon name="chevron-right" :size="15" class="transition-transform group-open:rotate-90" />
+                                            Segnala un errore in una domanda
+                                        </summary>
                                         <div class="mt-2 divide-y divide-line rounded-xl bg-surface/70 px-3">
                                             @foreach ($activeItem->quiz->questions as $question)
                                                 <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 py-2.5">
@@ -445,7 +453,8 @@ document.addEventListener('alpine:init', () => {
                     throw new Error('Impossibile caricare il documento.');
                 }
                 const data = await res.json();
-                this.pdfUrl = data.url;
+                // PDF viewers of the browsers read the page to open from the fragment.
+                this.pdfUrl = this.savedPage > 1 ? `${data.url}#page=${this.savedPage}` : data.url;
             } catch (error) {
                 this.pdfError = error.message;
             } finally {
@@ -466,10 +475,10 @@ document.addEventListener('alpine:init', () => {
                     },
                     body: JSON.stringify({ page: this.currentPage }),
                 });
+                const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
-                    throw new Error('Impossibile salvare la pagina raggiunta.');
+                    throw new Error((res.status === 422 && data.message) || 'Impossibile salvare la pagina raggiunta.');
                 }
-                const data = await res.json();
                 this.savedPage = Number(data.last_page_viewed ?? this.currentPage);
                 this.currentPage = this.savedPage || this.currentPage;
                 this.pageFeedback = `Pagina ${this.savedPage} salvata`;

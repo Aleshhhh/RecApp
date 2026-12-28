@@ -12,9 +12,8 @@ final class ProcessQuizCompletedGamification extends AbstractGamificationListene
     public function handle(QuizCompleted $event): void
     {
         $result = $this->engine->handleQuizCompleted($event);
-        if (! $result->awarded) {
-            LeaderboardService::forgetStudyPlanCache($event->studyPlanId);
-        }
+        // The plan ranks by quiz average, which can change even when the quiz pays nothing.
+        LeaderboardService::forgetStudyPlanCache($event->studyPlanId);
         $this->notify($event->userId, $result);
     }
 }

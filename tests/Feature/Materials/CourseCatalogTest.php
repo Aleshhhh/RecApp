@@ -219,3 +219,21 @@ test('plan counter and plan list include only the plans the viewer can open', fu
         ->assertSee('Privato, lo vedi solo tu')
         ->assertDontSee('Piano privato di altri');
 });
+
+test('course tabs lead to every material, plan and discussion, not only the latest ones', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    foreach (range(1, 16) as $number) {
+        $data = ['course_id' => $course->id, 'title' => sprintf('Titolo %02d', $number), 'created_at' => now()->addMinutes($number)];
+        Material::factory()->create($data);
+        StudyPlan::factory()->create([...$data, 'is_public' => true]);
+        Thread::factory()->create($data);
+    }
+
+    foreach (['materials', 'plans', 'community'] as $tab) {
+        $url = route('materials.subject', ['course' => $course, 'tab' => $tab]);
+        $this->actingAs($student)->get($url)->assertOk()->assertSee('Titolo 16')->assertDontSee('Titolo 01')->assertSee('page=2');
+        $this->get($url.'?page=2')->assertOk()->assertSee('Titolo 01')->assertDontSee('Titolo 16');
+    }
+});

@@ -122,8 +122,6 @@ final class LearningDashboardService
      */
     public function forUser(User $user): array
     {
-        $now = CarbonImmutable::now();
-
         /** @var Collection<int, StudyPlanProgress> $progresses */
         $progresses = StudyPlanProgress::query()
             ->where('user_id', $user->id)
@@ -227,7 +225,7 @@ final class LearningDashboardService
                         'next_review_date' => $state->next_review_date,
                     ];
 
-                    if ($state->next_review_date->lessThanOrEqualTo($now)) {
+                    if ($state->isReviewDue()) {
                         $dueReviews[] = $reviewPayload;
                     } else {
                         $upcomingReviews[] = $reviewPayload;

@@ -12,8 +12,10 @@ use App\Models\StudentProfile;
 use App\Models\StudyPlan;
 use App\Models\Thread;
 use App\Models\User;
+use App\Support\SearchPattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 final class CourseCatalogService
@@ -101,7 +103,7 @@ final class CourseCatalogService
         $trimmedSearch = $search !== null ? trim($search) : '';
 
         if ($trimmedSearch !== '') {
-            $pattern = '%'.$trimmedSearch.'%';
+            $pattern = SearchPattern::contains($trimmedSearch);
             $query->where(static function (Builder $subQuery) use ($pattern): void {
                 $subQuery->where('name', 'ilike', $pattern)
                     ->orWhere('code', 'ilike', $pattern)
@@ -188,8 +190,8 @@ final class CourseCatalogService
      *     can_access_content: bool,
      *     user_degree_program_id: int|null,
      *     recent_materials: Collection<int, Material>,
-     *     study_plans: Collection<int, StudyPlan>,
-     *     recent_threads: Collection<int, Thread>
+     *     study_plans: LengthAwarePaginator<int, StudyPlan>,
+     *     recent_threads: LengthAwarePaginator<int, Thread>
      * }
      */
     public function courseDetails(User $user, Course $course): array
@@ -222,8 +224,8 @@ final class CourseCatalogService
                 'can_access_content' => false,
                 'user_degree_program_id' => $userDegreeProgramId,
                 'recent_materials' => new Collection,
-                'study_plans' => new Collection,
-                'recent_threads' => new Collection,
+                'study_plans' => new LengthAwarePaginator([], 0, 12),
+                'recent_threads' => new LengthAwarePaginator([], 0, 12),
             ];
         }
 
@@ -238,7 +240,6 @@ final class CourseCatalogService
             ->limit(12)
             ->get();
 
-        /** @var Collection<int, StudyPlan> $studyPlans */
         $studyPlans = StudyPlan::query()
             ->forCourse($course->id)
             ->openableBy($user)
@@ -246,18 +247,15 @@ final class CourseCatalogService
             ->withCount('items')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(12)
-            ->get();
+            ->paginate(12);
 
-        /** @var Collection<int, Thread> $recentThreads */
         $recentThreads = Thread::query()
             ->forCourse($course->id)
             ->with(['author', 'correctReply'])
             ->withCount('replies')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(12)
-            ->get();
+            ->paginate(12);
 
         return [
             'course' => $course,

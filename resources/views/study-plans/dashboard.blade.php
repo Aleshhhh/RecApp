@@ -13,7 +13,7 @@
                 </h1>
                 <p class="mt-2.5 text-[15px] leading-relaxed text-muted text-pretty">
                     @if ($summary['due_reviews_count'] > 0)
-                        Hai <strong class="tabular-nums">{{ $summary['due_reviews_count'] }}</strong> {{ $summary['due_reviews_count'] === 1 ? 'ripasso Spaced Retrieval in scadenza' : 'ripassi Spaced Retrieval in scadenza' }} oggi.
+                        Hai <strong class="tabular-nums">{{ $summary['due_reviews_count'] }}</strong> {{ $summary['due_reviews_count'] === 1 ? 'ripasso' : 'ripassi' }} Spaced Retrieval da fare oggi.
                     @elseif ($inProgressPlans !== [])
                         Continua il tuo percorso di apprendimento attivo e consolida i tuoi risultati.
                     @else
@@ -158,7 +158,7 @@
                                 <p class="text-xs font-bold text-warning">{{ $review['course_name'] }} &middot; {{ $review['plan_title'] }}</p>
                                 <h3 class="font-display text-[15px] font-extrabold text-ink">{{ $review['item_title'] }}</h3>
                                 <p class="mt-0.5 text-xs text-muted tabular-nums">
-                                    Previsto: {{ $review['next_review_date']->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
+                                    {{ $review['next_review_date']->isToday() ? 'Previsto per oggi' : 'Previsto il '.$review['next_review_date']->format('d/m/Y') }}
                                     &middot; Superamenti consecutivi: {{ $review['consecutive_quiz_passes'] }}
                                 </p>
                             </div>

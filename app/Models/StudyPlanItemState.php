@@ -93,12 +93,20 @@ class StudyPlanItemState extends Model
     }
 
     /**
+     * Students read the review as a day, so it is due from that morning, not from the hour of the last quiz.
+     */
+    public function isReviewDue(): bool
+    {
+        return $this->next_review_date?->lessThanOrEqualTo(now()->endOfDay()) === true;
+    }
+
+    /**
      * @param  Builder<StudyPlanItemState>  $query
      */
     #[Scope]
     protected function dueForReview(Builder $query): void
     {
         $query->whereNotNull('next_review_date')
-            ->where('next_review_date', '<=', now());
+            ->where('next_review_date', '<=', now()->endOfDay());
     }
 }

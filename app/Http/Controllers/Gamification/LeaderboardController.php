@@ -59,6 +59,9 @@ final class LeaderboardController extends Controller
             'selectedPlan' => $selectedPlan,
             'selectedPlanLeaderboard' => $selectedPlanLeaderboard,
             'activeTab' => $selectedPlanLeaderboard !== null ? 'plan' : 'general',
+            'ownRank' => $user->isStudent() && ! in_array($user->id, array_column($general, 'user_id'), true)
+                ? LeaderboardService::rankForUser($user)
+                : null,
         ]);
     }
 

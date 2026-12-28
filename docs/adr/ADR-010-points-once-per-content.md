@@ -23,6 +23,8 @@
 2. Awards written with the old keys are recognised too (`equivalentKeys` in `GamificationEngineService`): nobody loses points, nobody is paid twice, and no migration is needed.
 3. The `RecordDailyAccess` middleware records the first page of each day (`Europe/Rome`) as an access. The login form awards the same key (the day), so a day still counts once.
 
+4. *(Added 2026-12-28)* A quiz already paid still moves the quiz mission of the day when the pass is a **due review** (`QuizCompleted::$isDueReview`). The points of the quiz stay paid once; only the mission reward is given. Repeating a quiz before its review is due still gives nothing.
+
 ## Consequences
 
 - **Positive:** repeating the same action gives nothing, and the streak measures real use of the app.
