@@ -12,7 +12,7 @@ use App\Models\StudentProfile;
 use App\Models\StudyPlan;
 use App\Models\Thread;
 use App\Models\User;
-use App\Support\SearchPattern;
+use App\Support\TextSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -100,16 +100,7 @@ final class CourseCatalogService
             $query->forDegreeProgram($degreeProgramId);
         }
 
-        $trimmedSearch = $search !== null ? trim($search) : '';
-
-        if ($trimmedSearch !== '') {
-            $pattern = SearchPattern::contains($trimmedSearch);
-            $query->where(static function (Builder $subQuery) use ($pattern): void {
-                $subQuery->where('name', 'ilike', $pattern)
-                    ->orWhere('code', 'ilike', $pattern)
-                    ->orWhere('professor_name', 'ilike', $pattern);
-            });
-        }
+        TextSearch::apply($query, $search, ['name', 'code', 'professor_name']);
 
         /** @var Collection<int, Course> $courses */
         $courses = $query

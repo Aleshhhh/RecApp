@@ -13,7 +13,7 @@ use App\Models\Material;
 use App\Models\StoredFile;
 use App\Models\StudyPlanItem;
 use App\Models\User;
-use App\Support\SearchPattern;
+use App\Support\TextSearch;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -182,23 +182,11 @@ final class MaterialService
             $query->forAcademicYear($academicYear);
         }
 
-        $rawTerm = $filters['q'] ?? $filters['title'] ?? null;
-        $term = $rawTerm !== null ? trim($rawTerm) : '';
-        if ($term !== '') {
-            $pattern = SearchPattern::contains($term);
-            $query->where(static function (Builder $subQuery) use ($pattern): void {
-                $subQuery->where('title', 'ilike', $pattern)
-                    ->orWhere('description', 'ilike', $pattern);
-            });
-        }
+        TextSearch::apply($query, $filters['q'] ?? $filters['title'] ?? null, ['title', 'description']);
 
         $authorTerm = isset($filters['author']) ? trim($filters['author']) : '';
         if ($authorTerm !== '') {
-            $authorPattern = SearchPattern::contains($authorTerm);
-            $query->whereHas('author', static function (Builder $authorQuery) use ($authorPattern): void {
-                $authorQuery->where('name', 'ilike', $authorPattern)
-                    ->orWhere('username', 'ilike', $authorPattern);
-            });
+            $query->whereHas('author', static fn (Builder $author) => TextSearch::apply($author, $authorTerm, ['name', 'username']));
         }
 
         if (isset($filters['author_id'])) {

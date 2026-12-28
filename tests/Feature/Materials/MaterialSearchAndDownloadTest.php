@@ -6,6 +6,7 @@ use App\Enums\MaterialType;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Material;
+use App\Models\Thread;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -233,4 +234,29 @@ test('percent signs, underscores and backslashes are searched as plain text', fu
         $found = $this->actingAs($student)->getJson(route('materials.index', ['q' => $term]))->assertOk()->json('materials.*.title');
         expect($found)->toBe([$title]);
     }
+});
+
+test('words are found in any order, in the title or in the description, whatever the accents and the capitals', function (): void {
+    $course = Course::factory()->create(['name' => 'Reti', 'professor_name' => 'Niccolò Bianchi']);
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    $author = User::factory()->create(['name' => 'Zoé D’Aquila', 'username' => 'zoe.daquila']);
+    $title = 'Complessità delle reti';
+    Material::factory()->create(['course_id' => $course->id, 'author_id' => $author->id, 'title' => $title, 'description' => 'Perché serve l’algoritmo di Dijkstra']);
+    Material::factory()->create(['course_id' => $course->id, 'title' => 'Altro', 'description' => null]);
+    $titles = fn (array $filters): array => $this->actingAs($student)->getJson(route('materials.index', $filters))->assertOk()->json('materials.*.title');
+
+    foreach (['reti complessita', 'COMPLESSITÀ', 'dijkstra  reti', "perche l'algoritmo", 'compl'] as $text) {
+        expect($titles(['q' => $text]))->toBe([$title], $text);
+    }
+    expect($titles(['q' => 'reti fourier']))->toBe([])
+        ->and($titles(['q' => '   ']))->toHaveCount(2)
+        ->and($titles(['author' => "d'aquila zoe"]))->toBe([$title]);
+
+    // Courses and discussions are searched in the same way.
+    $this->getJson(route('materials.subjects', ['q' => 'bianchi niccolo']))->assertOk()->assertJsonCount(1, 'courses');
+    $this->getJson(route('materials.subjects', ['q' => 'verdi niccolo']))->assertOk()->assertJsonCount(0, 'courses');
+    $thread = Thread::factory()->create(['course_id' => $course->id, 'title' => 'Perché tre messaggi?', 'body' => 'Handshake di TCP']);
+    $this->get(route('community.index', ['q' => 'tcp perche']))->assertOk()->assertSee($thread->title);
+    $this->get(route('community.index', ['q' => 'udp perche']))->assertOk()->assertDontSee($thread->title);
 });
