@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title icon="book-open" :tone="2" title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
+        <x-ui.title icon="book-open" :tone="2" video="subjects" title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
             <x-slot:action>
                 <div class="flex flex-wrap rounded-xl border border-line bg-panel p-1">
                     <a

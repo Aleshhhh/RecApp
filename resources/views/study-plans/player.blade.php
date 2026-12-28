@@ -30,7 +30,9 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <x-recapp.tutorial video="plan-player" />
+
                 <x-ui.button :href="route('study-plans.reviews.index', $studyPlan)" variant="secondary">
                     <x-ui.icon name="star" :size="15" />
                     Recensioni

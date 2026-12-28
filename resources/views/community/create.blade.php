@@ -16,7 +16,7 @@
             </a>
         </div>
 
-        <x-ui.title icon="pencil" :tone="7" title="Nuova discussione" description="Condividi un dubbio o un quesito con gli studenti iscritti al tuo stesso insegnamento." />
+        <x-ui.title icon="pencil" :tone="7" video="community" title="Nuova discussione" description="Condividi un dubbio o un quesito con gli studenti iscritti al tuo stesso insegnamento." />
 
         @if ($courses->isEmpty())
             <x-ui.empty icon="book-open" title="Nessun corso attivo" description="Iscriviti prima a un insegnamento per poter aprire una discussione nella community.">

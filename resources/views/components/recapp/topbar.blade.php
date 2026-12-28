@@ -16,7 +16,7 @@
 
     $detailLabel = match (true) {
         request()->routeIs('materials.subject') => data_get(request()->route('course'), 'name'),
-        request()->routeIs('materials.reviews.*') => 'Recensioni',
+        request()->routeIs('materials.reviews.*', 'study-plans.reviews.*') => 'Recensioni',
         request()->routeIs('study-plans.create') => 'Nuovo piano di studio',
         request()->routeIs('study-plans.show') => 'Lettore del piano',
         request()->routeIs('community.create') => 'Nuova discussione',

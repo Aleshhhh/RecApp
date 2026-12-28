@@ -1,0 +1,374 @@
+{
+  "access": {
+    "title": "Registrarsi e accedere",
+    "seconds": 86,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 9.3,
+        "title": "Creare l’account"
+      },
+      {
+        "at": 42.9,
+        "title": "Confermare l’email"
+      },
+      {
+        "at": 56.6,
+        "title": "Accedere"
+      },
+      {
+        "at": 68,
+        "title": "Password dimenticata"
+      }
+    ]
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "seconds": 91,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 7.2,
+        "title": "I ripassi di oggi"
+      },
+      {
+        "at": 20.8,
+        "title": "I tuoi numeri"
+      },
+      {
+        "at": 35.5,
+        "title": "Riprendere un piano"
+      },
+      {
+        "at": 44.9,
+        "title": "Missioni, calendario e quiz"
+      },
+      {
+        "at": 72.1,
+        "title": "Muoversi nel sito"
+      }
+    ]
+  },
+  "subjects": {
+    "title": "Le mie materie",
+    "seconds": 52,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 7.2,
+        "title": "Trovare un insegnamento"
+      },
+      {
+        "at": 13.8,
+        "title": "Aggiungere un esame a scelta"
+      },
+      {
+        "at": 32.5,
+        "title": "Togliere un insegnamento"
+      },
+      {
+        "at": 41,
+        "title": "Consultare i corsi archiviati"
+      }
+    ]
+  },
+  "subject": {
+    "title": "La pagina di una materia",
+    "seconds": 58,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 9,
+        "title": "La panoramica"
+      },
+      {
+        "at": 16.3,
+        "title": "Le schede"
+      },
+      {
+        "at": 32.9,
+        "title": "Aggiungere qualcosa di tuo"
+      },
+      {
+        "at": 44.4,
+        "title": "Iscriversi alla materia"
+      }
+    ]
+  },
+  "plans": {
+    "title": "Piani di studio",
+    "seconds": 78,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 8.9,
+        "title": "Iniziare o riprendere un piano"
+      },
+      {
+        "at": 20.8,
+        "title": "Importare una copia"
+      },
+      {
+        "at": 30.1,
+        "title": "Recensire un piano"
+      },
+      {
+        "at": 49.5,
+        "title": "Modificare un piano"
+      },
+      {
+        "at": 60.8,
+        "title": "Eliminare un piano"
+      },
+      {
+        "at": 68.5,
+        "title": "Creare un piano"
+      }
+    ]
+  },
+  "plan-editor": {
+    "title": "Creare un piano di studio",
+    "seconds": 84,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 9.8,
+        "title": "Corso e titolo"
+      },
+      {
+        "at": 26.5,
+        "title": "I materiali"
+      },
+      {
+        "at": 40.8,
+        "title": "Il quiz"
+      },
+      {
+        "at": 75.1,
+        "title": "Salvare il piano"
+      }
+    ]
+  },
+  "plan-player": {
+    "title": "Studiare con un piano",
+    "seconds": 87,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 8.1,
+        "title": "Leggere il PDF"
+      },
+      {
+        "at": 21.1,
+        "title": "Rispondere al quiz"
+      },
+      {
+        "at": 44.4,
+        "title": "Completare un passaggio"
+      },
+      {
+        "at": 52.3,
+        "title": "Quando ripassare"
+      },
+      {
+        "at": 65.5,
+        "title": "Segnalare una domanda"
+      },
+      {
+        "at": 75.5,
+        "title": "Se il piano è tuo"
+      }
+    ]
+  },
+  "materials": {
+    "title": "Materiali",
+    "seconds": 94,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 8.6,
+        "title": "Cercare un materiale"
+      },
+      {
+        "at": 27.6,
+        "title": "Scaricare un file"
+      },
+      {
+        "at": 38.9,
+        "title": "Caricare un materiale"
+      },
+      {
+        "at": 62.3,
+        "title": "Recensire un materiale"
+      },
+      {
+        "at": 78.3,
+        "title": "Eliminare un tuo materiale"
+      }
+    ]
+  },
+  "community": {
+    "title": "Community",
+    "seconds": 80,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 6.2,
+        "title": "Cercare una discussione"
+      },
+      {
+        "at": 21.7,
+        "title": "Fare una domanda"
+      },
+      {
+        "at": 39.9,
+        "title": "Rispondere a un collega"
+      },
+      {
+        "at": 54.5,
+        "title": "Segnare la soluzione"
+      },
+      {
+        "at": 68.3,
+        "title": "Chiudere la discussione"
+      }
+    ]
+  },
+  "leaderboard": {
+    "title": "Classifiche",
+    "seconds": 47,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 5.3,
+        "title": "La classifica generale"
+      },
+      {
+        "at": 21.8,
+        "title": "La classifica di un piano"
+      },
+      {
+        "at": 33,
+        "title": "Guadagnare punti"
+      }
+    ]
+  },
+  "badges": {
+    "title": "Badge",
+    "seconds": 39,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 5.7,
+        "title": "Che cosa ti manca"
+      },
+      {
+        "at": 12.7,
+        "title": "Guardare un badge da vicino"
+      },
+      {
+        "at": 30.4,
+        "title": "Le missioni di oggi"
+      }
+    ]
+  },
+  "profile": {
+    "title": "Profilo",
+    "seconds": 36,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 5.7,
+        "title": "Livello, punti e badge"
+      },
+      {
+        "at": 16.9,
+        "title": "Modificare i tuoi dati"
+      }
+    ]
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "seconds": 39,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 7.1,
+        "title": "Cambiare tema"
+      },
+      {
+        "at": 13.2,
+        "title": "Uscire da RecApp"
+      },
+      {
+        "at": 22.5,
+        "title": "Eliminare l’account"
+      }
+    ]
+  },
+  "admin": {
+    "title": "Pannello di amministrazione",
+    "seconds": 52,
+    "chapters": [
+      {
+        "at": 0,
+        "title": "Introduzione"
+      },
+      {
+        "at": 8.2,
+        "title": "Archiviare un insegnamento"
+      },
+      {
+        "at": 21.5,
+        "title": "Cambiare un parametro"
+      },
+      {
+        "at": 31.1,
+        "title": "Leggere gli eventi"
+      },
+      {
+        "at": 41.1,
+        "title": "Controllare gli accessi"
+      }
+    ]
+  }
+}

@@ -15,10 +15,13 @@
     @endphp
 
     <div class="space-y-5">
-        <a href="{{ route('materials.subjects') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
-            <x-ui.icon name="arrow-left" :size="16" />
-            Torna alle materie
-        </a>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <a href="{{ route('materials.subjects') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+                <x-ui.icon name="arrow-left" :size="16" />
+                Torna alle materie
+            </a>
+            <x-recapp.tutorial video="subject" />
+        </div>
 
         <x-recapp.course-cover :id="$course->id" :name="$course->name" class="recapp-cover-wide p-5 pl-8 sm:p-7 sm:pl-12">
             <h1 class="font-display text-2xl leading-tight font-extrabold tracking-[-.025em] sm:text-3xl">{{ $course->name }}</h1>

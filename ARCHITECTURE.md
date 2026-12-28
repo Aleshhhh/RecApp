@@ -11,7 +11,7 @@ RecApp segue rigorosamente la **struttura standard di Laravel 13**, organizzando
 - **Cache, Sessioni & Code:** Redis 7
 - **Object Storage:** Silo (S3-compatibile, fork community di MinIO)
 - **Web Server:** Nginx (reverse proxy + static assets verso PHP-FPM)
-- **Frontend:** Laravel Blade (fornito dal team) + Tailwind CSS + Alpine.js (interazioni leggere) + PDF.js (viewer piani di studio) + three.js (badge 3D da girare, caricato solo nelle pagine che ne mostrano)
+- **Frontend:** Laravel Blade (fornito dal team) + Tailwind CSS + Alpine.js (interazioni leggere) + PDF.js (viewer piani di studio) + three.js (badge 3D da girare, caricato solo nelle pagine che ne mostrano) + un video tutorial per sezione (`public/videos`, rigirabile con `node scripts/record-tutorials.mjs`, ADR-017)
 - **Autenticazione:** Sessioni Laravel su Redis (sostituisce il JWT dei vecchi diagrammi di sequenza; vedi `ADR-001`)
 
 ## 3. Struttura delle Cartelle (Standard Laravel 13)

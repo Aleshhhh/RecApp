@@ -100,6 +100,7 @@
         <x-ui.title
             icon="pencil"
             :tone="5"
+            video="plan-editor"
             title="Crea un piano di studio"
             description="Organizza i materiali del tuo corso in un percorso sequenziale con quiz opzionali e Spaced Retrieval."
         />

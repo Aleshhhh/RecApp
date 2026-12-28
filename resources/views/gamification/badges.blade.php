@@ -25,7 +25,7 @@
     @endphp
 
     <div class="space-y-6">
-        <x-ui.title icon="star" :tone="9" title="I miei badge" description="Sblocca badge studiando con costanza, aiutando la community e condividendo materiali di qualità.">
+        <x-ui.title icon="star" :tone="9" video="badges" title="I miei badge" description="Sblocca badge studiando con costanza, aiutando la community e condividendo materiali di qualità.">
             <x-slot:action>
                 <x-ui.button variant="secondary" :href="route('gamification.leaderboard')">
                     <x-ui.icon name="trophy" :size="16" />

@@ -20,7 +20,7 @@
         yearOfStudy: @js($initialYearOfStudy),
         enrollmentYear: @js($initialEnrollmentYear),
     })">
-        <x-ui.title icon="user-round" :tone="10" title="Il mio profilo" description="Le tue informazioni universitarie, i punti e i progressi su RecApp.">
+        <x-ui.title icon="user-round" :tone="10" video="profile" title="Il mio profilo" description="Le tue informazioni universitarie, i punti e i progressi su RecApp.">
             <x-slot:action>
                 <div class="flex flex-wrap gap-2">
                     @if ($user->isAdmin())
