@@ -56,4 +56,4 @@
 | R3-A2 | Release 3 — Bug Fixing & UI | Track A (UI condivisa e bug fixing, secondo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 21:12:26 |
 | R3-A3 | Release 3 — Bug Fixing & UI | Track A (Bug fixing e UI in tutte le aree, terzo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 09:57:37 |
 | R3-A4 | Release 3 — Bug Fixing & UI | Track A (Estetica e UI in tutte le aree, quarto giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 11:08:36 |
-| R3-A5 | Release 3 — Bug Fixing & UI | Track A (Rifinitura dell'interfaccia in tutte le aree, quinto giro) | In lavorazione | alessandrofusaro | track/identity-admin | 2026-12-28 11:16:55 |
+| R3-A5 | Release 3 — Bug Fixing & UI | Track A (Rifinitura dell'interfaccia in tutte le aree, quinto giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 11:45:37 |
