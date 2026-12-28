@@ -128,6 +128,19 @@ button[aria-busy='true'] {
     background-image: radial-gradient(circle, #fff 34%, transparent 38%);
 }
 
+:placeholder-shown {
+    text-overflow: ellipsis;
+}
+
+// An iPhone enlarges the whole page when a field with letters under 16px is touched, and leaves it like that.
+@media (pointer: coarse) {
+    input,
+    textarea,
+    [role='combobox'] {
+        font-size: 1rem;
+    }
+}
+
 // Windows high contrast removes every background: what is drawn only with one takes the colours of the system.
 @media (forced-colors: active) {
     // A drawing (SVG) keeps the colours of the theme: this one has words in it.

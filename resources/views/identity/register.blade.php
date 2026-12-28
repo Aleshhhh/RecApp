@@ -85,11 +85,11 @@
             <div x-show="step === 0" class="grid gap-3">
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.label title="Nome">
-                        <x-ui.input id="register_first" x-bind:required="step === 0" maxlength="40" x-model="p.first" />
+                        <x-ui.input id="register_first" x-bind:required="step === 0" maxlength="40" autocomplete="given-name" autocapitalize="words" x-model="p.first" />
                         <x-ui.field-error name="first" />
                     </x-ui.label>
                     <x-ui.label title="Cognome">
-                        <x-ui.input id="register_last" x-bind:required="step === 0" maxlength="50" x-model="p.last" />
+                        <x-ui.input id="register_last" x-bind:required="step === 0" maxlength="50" autocomplete="family-name" autocapitalize="words" x-model="p.last" />
                         <x-ui.field-error name="last" />
                     </x-ui.label>
                 </div>
@@ -99,6 +99,7 @@
                         x-bind:required="step === 0"
                         pattern="[a-zA-Z0-9._]{3,30}"
                         title="Da 3 a 30 caratteri: lettere, numeri, punti o trattini bassi"
+                        autocomplete="nickname"
                         autocapitalize="none"
                         spellcheck="false"
                         x-model="p.username"
@@ -110,6 +111,7 @@
                         id="register_email"
                         x-bind:required="step === 0"
                         type="email"
+                        autocomplete="username"
                         :pattern="$emailPattern ?? \App\Services\Identity\InstitutionalEmailValidator::studentClientPattern()"
                         :title="'Inserisci la tua email istituzionale @' . $allowedDomain"
                         placeholder="m.rossi{{ '@' . $allowedDomain }}"

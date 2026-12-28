@@ -321,12 +321,21 @@
                                         </x-ui.button>
                                         <p class="flex-[1_1_16rem] text-pretty text-muted">Solo i PDF si leggono qui dentro: apri questo dal tuo dispositivo, poi torna a segnarlo come completato.</p>
                                     @else
-                                    <x-ui.button type="button" x-on:click="loadPdf()" ::disabled="loadingPdf">
+                                    @php
+                                        $pdfPage = route('study-plans.items.pdf-url', ['studyPlan' => $studyPlan, 'item' => $activeItem]);
+                                    @endphp
+                                    {{-- Inside a page iPhones show only the first page of a PDF, Android none: there it opens in a tab of its own. --}}
+                                    <x-ui.button :href="$pdfPage" target="_blank" class="pointer-fine:hidden">
+                                        <x-ui.icon name="book-open" :size="16" />
+                                        Apri documento PDF
+                                        <span class="sr-only">in una nuova scheda</span>
+                                    </x-ui.button>
+                                    <x-ui.button type="button" x-on:click="loadPdf()" ::disabled="loadingPdf" class="pointer-coarse:hidden">
                                         <x-ui.icon name="book-open" :size="16" />
                                         <span x-text="loadingPdf ? 'Caricamento PDF…' : (pdfUrl ? 'Ricarica PDF' : (savedPage > 1 ? `Riprendi da pagina ${savedPage}` : 'Apri documento PDF'))">Apri documento PDF</span>
                                     </x-ui.button>
                                     <template x-if="pdfUrl">
-                                        <x-ui.button variant="subtle" href="#" ::href="pdfUrl" target="_blank" rel="noopener noreferrer">
+                                        <x-ui.button variant="subtle" :href="$pdfPage" ::href="`{{ $pdfPage }}${savedPage > 1 ? `#page=${savedPage}` : ''}`" target="_blank">
                                             Apri in nuova scheda
                                             <x-ui.icon name="arrow-right" :size="15" />
                                         </x-ui.button>
@@ -341,6 +350,7 @@
                                             <x-ui.input
                                                 id="pdf_page_input"
                                                 type="number"
+                                                inputmode="numeric"
                                                 min="1"
                                                 class="tabular-nums"
                                                 x-model.number="currentPage"

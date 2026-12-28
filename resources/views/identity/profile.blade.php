@@ -118,12 +118,12 @@
                 <x-ui.honeypot />
 
                 <x-ui.label title="Nome e cognome">
-                    <x-ui.input name="name" required maxlength="91" autocomplete="name" value="{{ old('name', $user->name) }}" />
+                    <x-ui.input name="name" required maxlength="91" autocomplete="name" autocapitalize="words" value="{{ old('name', $user->name) }}" />
                     <x-ui.field-error name="name" />
                 </x-ui.label>
 
                 <x-ui.label title="Username">
-                    <x-ui.input name="username" required maxlength="30" autocapitalize="none" spellcheck="false" value="{{ old('username', $user->username) }}" />
+                    <x-ui.input name="username" required maxlength="30" autocomplete="nickname" autocapitalize="none" spellcheck="false" value="{{ old('username', $user->username) }}" />
                     <x-ui.field-error name="username" />
                 </x-ui.label>
 

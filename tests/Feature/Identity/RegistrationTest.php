@@ -36,6 +36,16 @@ test('guest can view registration page with active degree programs and instituti
         ->assertDontSee('<?php', false);
 });
 
+test('the registration tells the browser what each personal field is, so it can fill them in (WCAG 1.3.5)', function (): void {
+    $html = (string) $this->get(route('identity.register'))->assertOk()->getContent();
+
+    // The email is what the student signs in with: password managers save that one, not the public username.
+    foreach (['register_first' => 'given-name', 'register_last' => 'family-name', 'register_username' => 'nickname', 'register_email' => 'username'] as $id => $purpose) {
+        expect(preg_match('/<input\b[^>]*\bid="'.$id.'"[^>]*>/s', $html, $field))->toBe(1)
+            ->and($field[0])->toContain('autocomplete="'.$purpose.'"');
+    }
+});
+
 test('student registration sends a 30-minute signed JWT email and activates account with auto-enrollment only after clicking link', function (): void {
     Event::fake([UserLoggedIn::class]);
     Mail::fake();
