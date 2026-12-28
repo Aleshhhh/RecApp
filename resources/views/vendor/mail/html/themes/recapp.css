@@ -1,0 +1,127 @@
+/* The light colours of app.css, written out: an email cannot read variables. */
+td, p, h1, a {
+    font-family: 'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif;
+}
+
+.mail-desk {
+    margin: 0;
+    padding: 0;
+    background-color: #f1f2fa;
+}
+
+.mail-around {
+    padding: 32px 16px 40px;
+}
+
+.mail-book {
+    max-width: 560px;
+}
+
+.mail-spine {
+    width: 16px;
+    background-color: #3a33a8;
+    font-size: 0;
+}
+
+.mail-spine-top {
+    border-radius: 6px 0 0 0;
+}
+
+.mail-spine-bottom {
+    border-radius: 0 0 0 6px;
+}
+
+.mail-cover {
+    border-radius: 0 22px 0 0;
+    background-color: #4940cf;
+    padding: 26px 28px 30px 24px;
+}
+
+.mail-brand {
+    margin: 0 0 20px;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+}
+
+.mail-label {
+    border-radius: 5px;
+    background-color: #ffffff;
+    padding: 3px;
+}
+
+.mail-label h1 {
+    margin: 0;
+    border: 1px solid #b9b5ec;
+    border-radius: 2px;
+    padding: 12px 16px;
+    color: #171b35;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.25;
+}
+
+.mail-page {
+    border: 1px solid #dfe2ef;
+    border-width: 0 1px 1px 0;
+    border-radius: 0 0 22px 0;
+    background-color: #ffffff;
+    padding: 28px 28px 30px 24px;
+}
+
+.mail-page p {
+    margin: 0 0 24px;
+    color: #171b35;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.mail-page .mail-hello {
+    margin-bottom: 14px;
+}
+
+.mail-action {
+    margin: 0 0 24px;
+}
+
+.mail-action td {
+    border-radius: 12px;
+    background-color: #4940cf;
+}
+
+.mail-action a {
+    display: inline-block;
+    padding: 14px 24px;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.mail-page .mail-note {
+    color: #555d76;
+}
+
+.mail-page .mail-link {
+    margin: 0;
+    border-top: 1px solid #e6e8f2;
+    padding-top: 18px;
+    color: #555d76;
+    font-size: 13px;
+}
+
+.mail-link a {
+    color: #4940cf;
+    word-break: break-all;
+}
+
+.mail-sign {
+    margin: 18px 0 0;
+    color: #555d76;
+    font-size: 13px;
+    line-height: 1.5;
+}

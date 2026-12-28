@@ -212,7 +212,7 @@
             x-cloak
             data-tutorial-dock
             aria-label="Avanzamento tutorial guidato"
-            class="recapp-enter fixed right-4 bottom-4 left-4 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-brand/20 bg-panel px-4 py-2.5 shadow-lg sm:left-auto sm:max-w-lg"
+            class="recapp-enter fixed right-4 bottom-4 left-4 z-30 max-md:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-brand/20 bg-panel px-4 py-2.5 shadow-lg sm:left-auto sm:max-w-lg"
         >
             <div class="flex min-w-0 items-center gap-2.5">
                 <div class="min-w-0">

@@ -20,7 +20,7 @@
         yearOfStudy: @js($initialYearOfStudy),
         enrollmentYear: @js($initialEnrollmentYear),
     })">
-        <x-ui.title title="Il mio profilo" description="Le tue informazioni universitarie, i punti e i progressi su RecApp.">
+        <x-ui.title icon="user-round" :tone="10" title="Il mio profilo" description="Le tue informazioni universitarie, i punti e i progressi su RecApp.">
             <x-slot:action>
                 <div class="flex flex-wrap gap-2">
                     @if ($user->isAdmin())
@@ -73,7 +73,7 @@
             </div>
         </section>
 
-        <x-ui.stat-strip role="group" aria-label="Punti e costanza" class="mb-6 sm:grid-cols-3" :items="[
+        <x-ui.stat-strip role="group" aria-label="Punti e costanza" class="mb-6 grid-cols-2 sm:grid-cols-3" cell="first:max-sm:col-span-2" :items="[
             ['label' => 'Livello', 'value' => $level, 'progress' => (int) round(($user->total_points % 250) / 250 * 100), 'note' => (250 - ($user->total_points % 250)).' punti al livello '.($level + 1)],
             ['label' => 'Punti', 'value' => number_format($user->total_points, 0, ',', '.'), 'note' => 'Vedi la classifica', 'url' => route('gamification.leaderboard')],
             ['label' => 'Streak', 'value' => trans_choice(':count giorno|:count giorni', $user->current_streak), 'note' => 'Record: '.trans_choice(':count giorno|:count giorni', $user->longest_streak)],

@@ -21,7 +21,7 @@
                         <span>{{ $studyPlan->items->count() }} {{ $studyPlan->items->count() === 1 ? 'passaggio' : 'passaggi' }}</span>
                         <span>{{ $studyPlan->spaced_retrieval_enabled ? 'Spaced Retrieval attivo' : 'Senza ripassi programmati' }}</span>
                         @if ($progress->average_quiz_score !== null)
-                            <span>Media quiz <strong class="text-ink">{{ \Illuminate\Support\Number::percentage($progress->average_quiz_score, maxPrecision: 1, locale: 'it') }}</strong></span>
+                            <span>Media quiz <strong class="text-ink">{{ str_replace('.', ',', (string) round($progress->average_quiz_score, 1)) }}%</strong></span>
                         @endif
                         @if ($isArchived)
                             <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
@@ -177,6 +177,7 @@
                     :value="(int) min(100, round($progress->completion_percentage))"
                     :steps="$studyPlan->items->count()"
                     :label="'Avanzamento ' . $studyPlan->title"
+                    :course="$studyPlan->course_id"
                     class="mt-2.5"
                 />
 
@@ -315,7 +316,7 @@
                         @endif
 
                         @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
-                            <div class="mt-1 grid gap-5 border-t border-line pt-6">
+                            <div class="mt-1 grid gap-6 border-t border-line pt-6">
                                 <div>
                                     <h3 class="font-display text-xl font-extrabold tracking-[-.03em]">{{ $activeItem->quiz->title }}</h3>
                                     @if ($activeItem->quiz->description)
@@ -325,10 +326,14 @@
 
                                 @if ($reviewedAttempt !== null)
                                     <section tabindex="-1" autofocus aria-labelledby="quiz-results-title" class="scroll-mt-24 overflow-hidden rounded-xl border {{ $reviewedAttempt->passed ? 'border-success/35' : 'border-danger/35' }}">
-                                        <div class="flex flex-wrap items-center justify-between gap-3 p-4 {{ $reviewedAttempt->passed ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' }}">
-                                            <div>
+                                        <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-5 {{ $reviewedAttempt->passed ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' }}">
+                                            <span aria-hidden="true" class="recapp-mark font-display text-2xl font-extrabold tracking-[-.03em]">
+                                                <svg viewBox="0 0 116 68"><path pathLength="1" d="M76 7C46 1 9 10 6 33c-3 21 27 30 55 29 29-1 51-13 49-32C108 11 74 3 42 12" /></svg>
+                                                {{ (int) round($reviewedAttempt->score_percentage) }}%
+                                            </span>
+                                            <div class="min-w-0 flex-[1_1_16rem]">
                                                 <h4 id="quiz-results-title" class="font-display text-lg font-extrabold tracking-[-.02em] tabular-nums">
-                                                    Risultato del tentativo: {{ $reviewedAttempt->correct_answers }} su {{ $reviewedAttempt->total_questions }} ({{ \Illuminate\Support\Number::percentage($reviewedAttempt->score_percentage, maxPrecision: 1, locale: 'it') }})
+                                                    Risultato del tentativo: {{ $reviewedAttempt->correct_answers }} su {{ $reviewedAttempt->total_questions }} ({{ str_replace('.', ',', (string) round($reviewedAttempt->score_percentage, 1)) }}%)
                                                 </h4>
                                                 <p class="mt-0.5 font-semibold">{{ $reviewedAttempt->passed ? 'Quiz superato.' : 'Quiz da ripetere: rileggi le spiegazioni e riprova.' }}</p>
                                             </div>
@@ -360,6 +365,10 @@
                                             @endforeach
                                         </ol>
                                     </section>
+                                @endif
+
+                                @if ($reviewedAttempt !== null && ! $isArchived)
+                                    <h4 class="font-display text-lg font-extrabold tracking-[-.02em]">{{ $reviewedAttempt->passed ? 'Rifai il quiz' : 'Riprova il quiz' }}</h4>
                                 @endif
 
                                 <form method="POST" action="{{ route('study-plans.quiz.submit', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}" class="grid gap-4">

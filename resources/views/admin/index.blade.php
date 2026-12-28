@@ -9,8 +9,10 @@
         $stackedTable = 'w-full border-collapse text-left text-sm max-md:block max-md:wrap-anywhere max-md:[&_tbody]:block max-md:[&_td]:block max-md:[&_td]:py-1 max-md:[&_td]:pr-0 max-md:[&_thead]:sr-only max-md:[&_tr]:block max-md:[&_tr]:py-2';
     @endphp
 
-    <div class="grid grid-cols-1 gap-6">
+    <div class="space-y-6">
         <x-ui.title
+            icon="clipboard-list"
+            :tone="0"
             title="Pannello Amministrazione"
             description="Gestione dei parametri dinamici di sistema, registro eventi e monitoraggio degli accessi."
         />

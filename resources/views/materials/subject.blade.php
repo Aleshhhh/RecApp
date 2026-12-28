@@ -39,12 +39,15 @@
                         <x-ui.pill tone="teal">Iscritto</x-ui.pill>
                     @endif
                 </p>
-                <p class="tabular-nums">
-                    {{ trans_choice(':count studente iscritto|:count studenti iscritti', $enrollmentsCount) }}@if ($course->professor_name), docente {{ $course->professor_name }}@endif
+                <p class="flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
+                    <span class="inline-flex items-center gap-1.5"><x-ui.icon name="user-round" :size="15" /> {{ trans_choice(':count studente iscritto|:count studenti iscritti', $enrollmentsCount) }}</span>
+                    @if ($course->professor_name)
+                        <span class="inline-flex items-center gap-1.5"><x-ui.icon name="graduation-cap" :size="15" /> Docente {{ $course->professor_name }}</span>
+                    @endif
+                    @if ($course->description)
+                        <span class="max-w-3xl">{{ $course->description }}</span>
+                    @endif
                 </p>
-                @if ($course->description)
-                    <p class="max-w-3xl">{{ $course->description }}</p>
-                @endif
             </div>
 
             @if (! $isArchived && ! $isEnrolled && $course->is_active)
@@ -134,35 +137,34 @@
                             || ($materialFilters['academic_year'] ?? '') !== '';
                     @endphp
 
-                    <x-ui.panel class="p-4">
-                        <form method="GET" action="{{ route('materials.subject', ['course' => $course, 'tab' => 'materials']) }}" class="grid gap-3 md:grid-cols-[1.2fr_1fr_1fr_auto] md:items-end">
+                    <x-ui.filters
+                        :action="route('materials.subject', ['course' => $course, 'tab' => 'materials'])"
+                        :in-use="(int) ($materialFilters['type'] !== '') + (int) ($materialFilters['academic_year'] !== '')"
+                        :reset="$hasCourseMatFilters ? route('materials.subject', ['course' => $course, 'tab' => 'materials']) : null"
+                        class="md:grid-cols-[1.2fr_1fr_1fr_auto]"
+                    >
+                        <x-slot:search>
                             <x-ui.label title="Titolo">
                                 <x-ui.input name="q" type="search" value="{{ $materialFilters['q'] }}" placeholder="Cerca…" />
                             </x-ui.label>
-                            <x-ui.label title="Tipologia">
-                                <x-ui.select name="type">
-                                    <option value="">Tutte</option>
-                                    @foreach ($materialTypes as $type)
-                                        <option value="{{ $type->value }}" @selected($materialFilters['type'] === $type->value)>{{ $type->label() }}</option>
-                                    @endforeach
-                                </x-ui.select>
-                            </x-ui.label>
-                            <x-ui.label title="Anno accademico">
-                                <x-ui.select name="academic_year">
-                                    <option value="">Tutti</option>
-                                    @foreach ($academicYears as $year)
-                                        <option value="{{ $year }}" @selected($materialFilters['academic_year'] === $year)>{{ $year }}</option>
-                                    @endforeach
-                                </x-ui.select>
-                            </x-ui.label>
-                            <div class="flex flex-wrap gap-2">
-                                <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
-                                @if ($hasCourseMatFilters)
-                                    <x-ui.button variant="subtle" :href="route('materials.subject', ['course' => $course, 'tab' => 'materials'])">Azzera filtri</x-ui.button>
-                                @endif
-                            </div>
-                        </form>
-                    </x-ui.panel>
+                        </x-slot:search>
+                        <x-ui.label title="Tipologia">
+                            <x-ui.select name="type">
+                                <option value="">Tutte</option>
+                                @foreach ($materialTypes as $type)
+                                    <option value="{{ $type->value }}" @selected($materialFilters['type'] === $type->value)>{{ $type->label() }}</option>
+                                @endforeach
+                            </x-ui.select>
+                        </x-ui.label>
+                        <x-ui.label title="Anno accademico">
+                            <x-ui.select name="academic_year">
+                                <option value="">Tutti</option>
+                                @foreach ($academicYears as $year)
+                                    <option value="{{ $year }}" @selected($materialFilters['academic_year'] === $year)>{{ $year }}</option>
+                                @endforeach
+                            </x-ui.select>
+                        </x-ui.label>
+                    </x-ui.filters>
 
                     @php
                         $courseMaterials = $filteredMaterials ?? $recentMaterials;
@@ -260,7 +262,7 @@
                 @if ($studyPlans->isNotEmpty())
                     <section>
                         <x-ui.section-title title="Piani di studio" :to="route('materials.subject', ['course' => $course, 'tab' => 'plans'])" link="Vedi tutti" />
-                        <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-3">
                             @foreach ($studyPlans->take(3) as $plan)
                                 <li>
                                     <a href="{{ route('study-plans.show', $plan) }}" class="recapp-row group flex h-full items-start justify-between gap-3 rounded-2xl border border-line bg-panel p-4 hover:border-brand/50">

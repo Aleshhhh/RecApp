@@ -4,14 +4,17 @@
 
 @section('content')
     <div x-data="{ confirmDeleteOpen: @js($errors->has('current_password')) }">
-        <x-ui.title title="Impostazioni" description="Gestisci la sessione attiva, il tema di studio e la sicurezza del tuo account." />
+        <x-ui.title icon="settings-2" :tone="11" title="Impostazioni" description="Gestisci la sessione attiva, il tema di studio e la sicurezza del tuo account." />
 
-        <div class="grid max-w-3xl gap-4">
-            <x-ui.panel class="p-5">
-                <h2 class="mb-1 font-display text-lg font-extrabold tracking-[-.025em]">Aspetto e tema di studio</h2>
-                <p class="mb-4 text-muted">
-                    Il tema scuro affatica meno la vista nelle sessioni serali.
-                </p>
+        {{-- On the left what it is, on the right what can be done. --}}
+        <x-ui.panel class="max-w-5xl divide-y divide-line">
+            <section class="grid gap-x-10 gap-y-4 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+                <div>
+                    <h2 class="font-display text-lg font-extrabold tracking-[-.025em]">Aspetto e tema di studio</h2>
+                    <p class="mt-1 text-muted">
+                        Il tema scuro affatica meno la vista nelle sessioni serali.
+                    </p>
+                </div>
                 <div class="grid max-w-md grid-cols-2 gap-3">
                     @foreach ([['Chiaro', 'sun', 'false', 'border-brand dark:border-line', 'bg-[#f7f8fc]', 'bg-white', 'bg-[#4940cf]', 'bg-[#d5d9e8]'], ['Scuro', 'moon', 'true', 'border-line dark:border-brand', 'bg-[#0e1222]', 'bg-[#1c2440]', 'bg-[#818cf8]', 'bg-[#3a4467]']] as [$theme, $icon, $isDark, $border, $page, $card, $accent, $text])
                         <button
@@ -34,33 +37,36 @@
                         </button>
                     @endforeach
                 </div>
-            </x-ui.panel>
+            </section>
 
-            <x-ui.panel class="p-5">
-                <h2 class="mb-1 font-display text-lg font-extrabold tracking-[-.025em]">Sessione attiva</h2>
-                <p class="mb-4 text-muted">
-                    Connesso come <strong>{{ $user->name }}</strong> ({{ $user->email }}), {{ mb_strtolower($user->role->label()) }}.
-                </p>
-                <form method="POST" action="{{ route('identity.logout') }}">
+            <section class="grid gap-x-10 gap-y-4 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+                <div>
+                    <h2 class="font-display text-lg font-extrabold tracking-[-.025em]">Sessione attiva</h2>
+                    <p class="mt-1 text-muted">
+                        Connesso come <strong>{{ $user->name }}</strong> ({{ $user->email }}), {{ mb_strtolower($user->role->label()) }}.
+                    </p>
+                </div>
+                <form method="POST" action="{{ route('identity.logout') }}" class="self-center">
                     @csrf
                     <x-ui.button type="submit" variant="secondary">
                         Esci dalla sessione
                     </x-ui.button>
                 </form>
-            </x-ui.panel>
+            </section>
 
-            <x-ui.panel class="border-danger/40 p-5">
-                <h2 class="mb-2 font-display text-lg font-extrabold text-danger">Eliminazione account (GDPR)</h2>
-                <p class="mb-4 text-muted">
-                    Non si può annullare. Cancella i tuoi dati personali, il profilo, i piani privati e le iscrizioni ai corsi. Materiali, piani pubblici e messaggi che hai condiviso restano, ma senza il tuo nome.
-                </p>
-
-                <x-ui.button type="button" variant="danger-subtle" class="-ml-4" x-on:click="confirmDeleteOpen = true">
+            <section class="grid gap-x-10 gap-y-4 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+                <div>
+                    <h2 class="font-display text-lg font-extrabold tracking-[-.025em] text-danger">Eliminazione account (GDPR)</h2>
+                    <p class="mt-1 text-muted">
+                        Non si può annullare. Cancella i tuoi dati personali, il profilo, i piani privati e le iscrizioni ai corsi. Materiali, piani pubblici e messaggi che hai condiviso restano, ma senza il tuo nome.
+                    </p>
+                </div>
+                <x-ui.button type="button" variant="danger-subtle" class="justify-self-start self-center -ml-4" x-on:click="confirmDeleteOpen = true">
                     <x-ui.icon name="trash-2" :size="16" />
                     Elimina definitivamente il mio account
                 </x-ui.button>
-            </x-ui.panel>
-        </div>
+            </section>
+        </x-ui.panel>
 
         <x-ui.modal title="Conferma eliminazione account" open-expr="confirmDeleteOpen" close-expr="confirmDeleteOpen = false">
             <p class="mb-4 text-sm text-muted">

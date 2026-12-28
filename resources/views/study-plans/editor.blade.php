@@ -95,9 +95,11 @@
             aiQuizEnabled: @js((bool) ($aiQuizEnabled ?? false)),
             aiQuizEndpoint: @js(route('study-plans.quiz.generate-ai')),
         })"
-        class="grid gap-6"
+        class="space-y-6"
     >
         <x-ui.title
+            icon="pencil"
+            :tone="5"
             title="Crea un piano di studio"
             description="Organizza i materiali del tuo corso in un percorso sequenziale con quiz opzionali e Spaced Retrieval."
         />

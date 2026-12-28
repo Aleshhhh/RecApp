@@ -100,3 +100,4 @@
 - [x] **R3-A3** Track A (Cross-Area): terzo giro di bug fixing e UI (ripassi a giornata, ricerca, schede dei corsi, sessioni dopo il cambio password, missione del quiz, classifiche).
 - [x] **R3-A4** Track A (Cross-Area): quarto giro, estetica di tutto il sito: ogni corso è un quaderno con colore e disegno propri (ADR-013), dashboard con calendario dei ripassi, home, accesso, guida e pannello admin.
 - [x] **R3-A5** Track A (Cross-Area): quinto giro, rifinitura dell'interfaccia: righe interamente cliccabili con risposta alla pressione, aree da toccare più grandi, cifre allineate, icone e pannelli che si aprono con gradualità, segnale di attesa sui pulsanti.
+- [x] **R3-A6** Track A (Cross-Area): sesto giro, grafica e layout: copertine più realistiche, un quaderno anche per le sezioni del sito, barra di navigazione e filtri richiudibili su telefono, voto del quiz cerchiato a penna, stati vuoti disegnati, email e anteprima dei link con la grafica del sito.

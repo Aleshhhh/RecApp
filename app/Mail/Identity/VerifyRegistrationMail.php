@@ -14,6 +14,9 @@ final class VerifyRegistrationMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** @var string */
+    public $theme = 'recapp';
+
     public function __construct(
         public readonly string $recipientName,
         public readonly string $verificationUrl,
@@ -30,7 +33,7 @@ final class VerifyRegistrationMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.identity.verify-registration',
+            markdown: 'emails.identity.verify-registration',
         );
     }
 }

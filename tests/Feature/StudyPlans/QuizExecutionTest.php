@@ -375,3 +375,19 @@ test('after reporting a question the student is still on the same step', functio
         ->assertRedirect(route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]))
         ->assertSessionHas('success');
 });
+
+test('the score is written the Italian way and the quiz can be tried again', function (): void {
+    ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    $others = collect([2, 3])->map(fn (int $position): Question => Question::factory()->withOptions(['Si', 'No'], 'Si')
+        ->create(['quiz_id' => $question->quiz_id, 'position' => $position]));
+
+    $this->actingAs($student)
+        ->post(route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]), [
+            'answers' => [$question->id => 'Si'] + $others->mapWithKeys(fn (Question $other): array => [$other->id => 'No'])->all(),
+        ])
+        ->assertSessionHas('warning', 'Quiz completato con 33,3% (1/3 risposte corrette). Ripassa e riprova!');
+
+    $this->get(route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]))->assertOk()
+        ->assertSee('Risultato del tentativo: 1 su 3 (33,3%)')
+        ->assertSee('Riprova il quiz');
+});

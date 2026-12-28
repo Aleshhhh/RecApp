@@ -299,6 +299,23 @@ test('badges page shows the goal for badges still to unlock and the story for ea
         ->assertDontSee('1 giorni');
 });
 
+test('a student below the podium sees how many points are missing for the next place', function (): void {
+    foreach ([500, 400, 300, 200] as $points) {
+        User::factory()->create(['total_points' => $points]);
+    }
+    $student = User::factory()->create();
+    // The first page of the day gives points and a badge for the access: from here on only the points set below count.
+    $this->actingAs($student)->get(route('gamification.leaderboard'))->assertOk();
+    $student->userBadges()->delete();
+
+    foreach ([130 => 'Ti mancano 70 punti per il 4° posto', 199 => 'Ti manca 1 punto per il 4° posto', 200 => 'Stessi punti del 4° posto'] as $points => $gap) {
+        $student->forceFill(['total_points' => $points])->save();
+        Cache::flush();
+
+        $this->get(route('gamification.leaderboard'))->assertOk()->assertSee($gap);
+    }
+});
+
 test('a student outside the listed positions still sees their own', function (): void {
     User::factory()->count(50)->create(['total_points' => 500]);
     $student = User::factory()->create(['total_points' => 20]);

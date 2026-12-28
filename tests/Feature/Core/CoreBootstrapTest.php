@@ -34,6 +34,19 @@ test('home page renders Italian guest Blade layout with CSRF meta tag', function
         ->assertSee('RecApp');
 });
 
+test('the head carries the theme colour, the icons and the card shown when the link is shared', function (): void {
+    $this->get(route('home'))->assertOk()
+        ->assertSee('<meta name="theme-color" content="#ffffff">', false)
+        ->assertSee('<meta property="og:image" content="'.asset('images/share.png').'">', false);
+
+    $this->withUnencryptedCookie('recapp_theme', 'dark')->get(route('identity.login'))->assertOk()
+        ->assertSee('<meta name="theme-color" content="#151b2e">', false);
+
+    foreach (['images/share.png', 'apple-touch-icon.png', 'favicon.svg', 'favicon.ico'] as $file) {
+        expect(public_path($file))->toBeFile();
+    }
+});
+
 test('all six domain route files exist and web routes are loaded', function (): void {
     $routeFiles = [
         'routes/identity.php',
@@ -96,5 +109,6 @@ test('authenticated app Blade layout renders flash messages and badge unlock ban
         ->toContain('<html lang="it">')
         ->toContain('name="csrf-token"')
         ->toContain('Navigazione principale')
+        ->toContain('aria-label="Sezioni principali"')
         ->toContain('Politecnico di Bari');
 });

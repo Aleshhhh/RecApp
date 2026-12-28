@@ -11,8 +11,8 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'grid justify-items-center gap-2 rounded-2xl border border-line bg-panel p-8 text-center']) }}>
-    <span class="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
-        <x-ui.icon :name="$icon" :size="22" />
+    <span aria-hidden="true" class="recapp-blank">
+        <x-ui.icon :name="$icon" :size="34" :stroke-width="1.5" />
     </span>
     <{{ $tag }} class="{{ $headingClass }}">{{ $title }}</{{ $tag }}>
     <p class="text-muted">{{ $description }}</p>

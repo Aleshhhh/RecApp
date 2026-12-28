@@ -137,7 +137,7 @@
                                         <h3 class="font-display text-base leading-snug font-extrabold tracking-[-.015em]">{{ $plan['title'] }}</h3>
                                         <p class="mt-0.5 text-xs text-muted">{{ $plan['course_name'] }}, di {{ $plan['author_name'] }}</p>
                                         <div class="mt-2.5 flex items-center gap-3">
-                                            <x-ui.progress-bar :value="$plan['completion_percentage']" :steps="$plan['total_items']" :label="'Avanzamento '.$plan['title']" class="max-w-72 flex-1" />
+                                            <x-ui.progress-bar :value="$plan['completion_percentage']" :steps="$plan['total_items']" :label="'Avanzamento '.$plan['title']" :course="$plan['course_id']" class="max-w-72 flex-1" />
                                             <span class="text-xs font-semibold text-muted tabular-nums">{{ $plan['completed_items'] }} di {{ $plan['total_items'] }} file</span>
                                         </div>
                                         @if ($plan['average_quiz_score'] !== null || $plan['next_review_date'] !== null)
@@ -329,7 +329,7 @@
                                         <span class="line-clamp-2 leading-snug font-bold text-balance group-hover:text-brand">{{ $course['name'] }}</span>
                                         @if ($course['total_items'] > 0)
                                             <span class="mt-1.5 flex items-center gap-2.5 text-xs text-muted tabular-nums">
-                                                <x-ui.progress-bar :value="$course['average_completion']" :label="'Avanzamento '.$course['name']" class="max-w-36 flex-1" />
+                                                <x-ui.progress-bar :value="$course['average_completion']" :label="'Avanzamento '.$course['name']" :course="$course['course_id']" class="max-w-36 flex-1" />
                                                 {{ $course['completed_items'] }} di {{ $course['total_items'] }} file
                                             </span>
                                         @else
