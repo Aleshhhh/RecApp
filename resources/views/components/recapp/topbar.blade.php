@@ -47,7 +47,7 @@
 
         <nav aria-label="Percorso" class="min-w-0">
             <ol class="flex min-w-0 items-center gap-2">
-                <li class="hidden items-center gap-2 text-muted sm:flex">
+                <li class="hidden shrink-0 items-center gap-2 text-muted {{ $detailLabel === null ? 'sm:flex' : 'xl:flex' }}">
                     <span>Area studio</span>
                     <x-ui.icon name="chevron-right" :size="15" class="shrink-0 text-muted" />
                 </li>

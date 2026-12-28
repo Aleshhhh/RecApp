@@ -14,6 +14,9 @@ final class ResetPasswordMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** @var string */
+    public $theme = 'recapp';
+
     public function __construct(
         public readonly string $recipientName,
         public readonly string $resetUrl,
@@ -30,7 +33,7 @@ final class ResetPasswordMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.identity.reset-password',
+            markdown: 'emails.identity.reset-password',
         );
     }
 }

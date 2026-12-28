@@ -1,21 +1,10 @@
 <svg aria-hidden="true" viewBox="0 0 470 224" fill="none" class="pointer-events-none absolute right-0 bottom-0 hidden h-full w-[45%] min-w-[360px] sm:block" preserveAspectRatio="xMidYMid meet">
     <defs>
-        <pattern id="grid-recapp" width="24" height="24" patternUnits="userSpaceOnUse">
-            <path d="M0 24V0H24" stroke="#c8c3fc" stroke-width=".7" />
-        </pattern>
-        <linearGradient id="hero-grid" x1="40" y1="215" x2="422" y2="90" gradientUnits="userSpaceOnUse">
-            <stop stop-color="white" stop-opacity="0" />
-            <stop offset="1" stop-color="white" />
-        </linearGradient>
-        <mask id="hero-mask">
-            <path fill="url(#hero-grid)" d="M0 0h470v224H0z" />
-        </mask>
         <linearGradient id="book-cover" x1="140" x2="358" y1="115" y2="201" gradientUnits="userSpaceOnUse">
             <stop stop-color="#a191ff" />
             <stop offset="1" stop-color="#6652e5" />
         </linearGradient>
     </defs>
-    <path fill="url(#grid-recapp)" mask="url(#hero-mask)" d="M0 0h470v224H0z" />
     <ellipse cx="276" cy="115" rx="157" ry="60" transform="rotate(-13 276 115)" stroke="#a99af4" stroke-width="1.1" stroke-dasharray="4 6" />
     <ellipse cx="267" cy="188" rx="140" ry="17" fill="#d9d2ff" />
     <g stroke="#3f329f" stroke-linejoin="round" stroke-width="1.5">

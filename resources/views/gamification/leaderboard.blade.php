@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title title="Classifiche" description="Confronta i tuoi punti, i badge ottenuti e l'avanzamento nei piani di studio con gli altri studenti.">
+        <x-ui.title icon="trophy" :tone="8" title="Classifiche" description="Confronta i tuoi punti, i badge ottenuti e l'avanzamento nei piani di studio con gli altri studenti.">
             <x-slot:action>
                 <div class="flex flex-wrap gap-2">
                     <x-ui.button variant="secondary" :href="route('gamification.badges')">
@@ -156,6 +156,10 @@
                                     <div class="min-w-0">
                                         <p class="font-bold text-ink">{{ $row['name'] }} @if ($isMe)<x-ui.pill tone="solid" class="ml-1">Tu</x-ui.pill>@endif</p>
                                         <p class="truncate text-xs text-muted">{{ '@' . $row['username'] }}<span class="md:hidden">, livello {{ $row['level'] }}</span></p>
+                                        @if ($isMe)
+                                            @php($above = $generalLeaderboard[$loop->index + 2])
+                                            <p class="mt-0.5 text-xs font-semibold text-brand-ink">{{ trans_choice('{0} Stessi punti del :rank° posto|{1} Ti manca :count punto per il :rank° posto|[2,*] Ti mancano :count punti per il :rank° posto', $above['total_points'] - $row['total_points'], ['rank' => $above['rank']]) }}</p>
+                                        @endif
                                     </div>
                                     <p class="flex items-center gap-1 text-xs text-muted max-md:hidden">
                                         @foreach (array_slice($row['badges'], 0, 4) as $badge)

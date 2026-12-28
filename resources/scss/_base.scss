@@ -9,10 +9,19 @@ html:has(dialog[data-onboarding][open]) {
     overflow: hidden;
 }
 
+// On a phone the bar at the bottom must not cover the field or the link that has the focus.
+@media (width < 48rem) {
+    html {
+        scroll-padding-bottom: 5rem;
+    }
+}
+
 body {
     background-color: var(--color-surface, $recapp-surface);
     font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     color: var(--color-ink, $recapp-ink);
+    // A phone on its side: nothing under the camera.
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     font-size: 0.875rem;
     line-height: 1.4;
     // A link or a file name without spaces wraps, instead of widening the page of everyone who reads it.

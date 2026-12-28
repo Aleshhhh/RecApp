@@ -3,7 +3,7 @@
 @section('title', 'Piani di studio')
 
 @section('content')
-    <x-ui.title title="Piani di studio" description="I tuoi percorsi e quelli che i colleghi condividono nelle tue materie.">
+    <x-ui.title icon="layers-3" :tone="4" title="Piani di studio" description="I tuoi percorsi e quelli che i colleghi condividono nelle tue materie.">
         <x-slot:action>
             <x-ui.button :href="route('study-plans.create')">
                 <x-ui.icon name="plus" :size="16" />
@@ -49,7 +49,7 @@
 
                     <div class="flex items-center gap-3">
                         @if ($progress !== null)
-                            <x-ui.progress-bar :value="$percent" :steps="(int) $plan->getAttribute('items_count')" :label="'Avanzamento '.$plan->title" class="flex-1" />
+                            <x-ui.progress-bar :value="$percent" :steps="(int) $plan->getAttribute('items_count')" :label="'Avanzamento '.$plan->title" :course="$plan->course_id" class="flex-1" />
                             <span class="text-xs font-semibold text-muted tabular-nums">{{ $percent }}%</span>
                         @else
                             <span class="flex-1 text-xs text-muted">Non ancora iniziato</span>

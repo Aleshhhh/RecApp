@@ -44,7 +44,7 @@
             }
         }"
     >
-        <x-ui.title title="Materiali didattici" description="Cerca dispense, appunti, mappe concettuali ed esercizi svolti oppure carica nuovi file per i tuoi corsi.">
+        <x-ui.title icon="folder-open" :tone="6" title="Materiali didattici" description="Cerca dispense, appunti, mappe concettuali ed esercizi svolti oppure carica nuovi file per i tuoi corsi.">
             <x-slot:action>
                 @if ($uploadableCourses->isNotEmpty())
                     <div class="flex flex-wrap gap-2">
@@ -124,56 +124,58 @@
         @endif
 
         {{-- Filtri combinati con progressive disclosure --}}
-        <x-ui.panel class="p-4 sm:p-5">
-            <form method="GET" action="{{ route('materials.index') }}" class="grid gap-4">
-                <div class="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_auto] md:items-end">
-                    <x-ui.label title="Titolo o parola chiave">
-                        <x-ui.input name="q" type="search" value="{{ $filters['q'] }}" placeholder="Es. Fourier, esercizi…" />
-                    </x-ui.label>
+        <x-ui.filters
+            :action="route('materials.index')"
+            :in-use="$advancedFilterCount + (int) ($filters['course'] !== null) + (int) ($filters['type'] !== '')"
+            :reset="$hasAnyFilter ? route('materials.index') : null"
+            submit="Applica filtri"
+            class="md:grid-cols-[1.4fr_1fr_1fr_auto]"
+        >
+            <x-slot:search>
+                <x-ui.label title="Titolo o parola chiave">
+                    <x-ui.input name="q" type="search" value="{{ $filters['q'] }}" placeholder="Es. Fourier, esercizi…" />
+                </x-ui.label>
+            </x-slot:search>
 
-                    <x-ui.label title="Insegnamento">
-                        <x-ui.select name="course">
-                            <option value="">Tutti i tuoi corsi</option>
-                            @foreach ($courses as $course)
-                                <option value="{{ $course->id }}" @selected($filters['course'] === $course->id)>
-                                    {{ $course->code }} · {{ $course->name }}
-                                </option>
-                            @endforeach
-                        </x-ui.select>
-                    </x-ui.label>
+            <x-ui.label title="Insegnamento">
+                <x-ui.select name="course">
+                    <option value="">Tutti i tuoi corsi</option>
+                    @foreach ($courses as $course)
+                        <option value="{{ $course->id }}" @selected($filters['course'] === $course->id)>
+                            {{ $course->code }} · {{ $course->name }}
+                        </option>
+                    @endforeach
+                </x-ui.select>
+            </x-ui.label>
 
-                    <x-ui.label title="Tipologia">
-                        <x-ui.select name="type">
-                            <option value="">Tutte le tipologie</option>
-                            @foreach ($materialTypes as $type)
-                                <option value="{{ $type->value }}" @selected($filters['type'] === $type->value)>
-                                    {{ $type->label() }}
-                                </option>
-                            @endforeach
-                        </x-ui.select>
-                    </x-ui.label>
+            <x-ui.label title="Tipologia">
+                <x-ui.select name="type">
+                    <option value="">Tutte le tipologie</option>
+                    @foreach ($materialTypes as $type)
+                        <option value="{{ $type->value }}" @selected($filters['type'] === $type->value)>
+                            {{ $type->label() }}
+                        </option>
+                    @endforeach
+                </x-ui.select>
+            </x-ui.label>
 
-                    <div class="flex flex-wrap gap-2">
-                        <x-ui.button type="submit" variant="primary">Applica filtri</x-ui.button>
-                        <x-ui.button
-                            type="button"
-                            variant="secondary"
-                            x-on:click="advancedOpen = !advancedOpen"
-                            ::aria-expanded="advancedOpen.toString()"
-                        >
-                            Filtri avanzati
-                            @if ($advancedFilterCount > 0)
-                                <x-ui.pill class="ml-0.5 tabular-nums">{{ $advancedFilterCount }}</x-ui.pill>
-                            @endif
-                            <x-ui.icon name="chevron-down" :size="16" class="transition-[rotate] duration-160 ease-out" ::class="advancedOpen && 'rotate-180'" />
-                        </x-ui.button>
-                        @if ($hasAnyFilter)
-                            <x-ui.button variant="subtle" :href="route('materials.index')">Azzera filtri</x-ui.button>
-                        @endif
-                    </div>
-                </div>
+            <x-slot:extra>
+                <x-ui.button
+                    type="button"
+                    variant="secondary"
+                    x-on:click="advancedOpen = !advancedOpen"
+                    ::aria-expanded="advancedOpen.toString()"
+                >
+                    Filtri avanzati
+                    @if ($advancedFilterCount > 0)
+                        <x-ui.pill class="ml-0.5 tabular-nums">{{ $advancedFilterCount }}</x-ui.pill>
+                    @endif
+                    <x-ui.icon name="chevron-down" :size="16" class="transition-[rotate] duration-160 ease-out" ::class="advancedOpen && 'rotate-180'" />
+                </x-ui.button>
+            </x-slot:extra>
 
-                <div x-show="advancedOpen" x-cloak class="recapp-enter grid gap-3 border-t border-line pt-4 md:grid-cols-2 lg:grid-cols-6">
+            <x-slot:more>
+                <div x-show="advancedOpen" x-cloak class="recapp-enter col-span-full grid gap-3 border-t border-line pt-4 md:grid-cols-2 lg:grid-cols-6">
                     <x-ui.label title="Anno accademico">
                         <x-ui.select name="academic_year">
                             <option value="">Tutti gli anni</option>
@@ -225,8 +227,8 @@
                         </label>
                     </div>
                 </div>
-            </form>
-        </x-ui.panel>
+            </x-slot:more>
+        </x-ui.filters>
 
         {{-- Risultati --}}
         <section aria-labelledby="materials-count" class="space-y-3">

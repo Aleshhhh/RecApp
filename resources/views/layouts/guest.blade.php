@@ -1,17 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"@if (request()->cookie('recapp_theme') === 'dark') data-theme="dark"@endif>
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-
-    <title>@yield('title', 'Benvenuto') — {{ config('app.name', 'RecApp') }}</title>
-
-    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-        @vite(['resources/css/app.css', 'resources/scss/app.scss', 'resources/js/app.js'])
-    @endif
-
-    @stack('styles')
+    @include('layouts.partials.head', ['defaultTitle' => 'Benvenuto'])
 </head>
 <body class="flex min-h-dvh flex-col bg-surface font-sans text-sm text-ink antialiased" x-data>
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2 focus:font-bold focus:text-white focus:shadow-lg">

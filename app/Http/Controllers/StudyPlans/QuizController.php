@@ -19,7 +19,6 @@ use App\Services\StudyPlans\QuizExecutionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Number;
 
 final class QuizController extends Controller
 {
@@ -94,7 +93,8 @@ final class QuizController extends Controller
             ]);
         }
 
-        $score = Number::percentage($attempt->score_percentage, maxPrecision: 1, locale: 'it');
+        // Not Number::percentage(): the PHP image has no Italian data, and it would write "33.3%".
+        $score = str_replace('.', ',', (string) round($attempt->score_percentage, 1)).'%';
         $tally = sprintf(
             '%d/%d %s',
             $attempt->correct_answers,

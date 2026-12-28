@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
+        <x-ui.title icon="book-open" :tone="2" title="Le mie materie" description="Esplora gli insegnamenti del tuo Corso di Laurea e aggiungi eventuali esami a scelta.">
             <x-slot:action>
                 <div class="flex flex-wrap rounded-xl border border-line bg-panel p-1">
                     <a
@@ -32,33 +32,30 @@
             </x-slot:action>
         </x-ui.title>
 
-        <x-ui.panel class="p-4">
-            <form method="GET" action="{{ route('materials.subjects') }}" class="grid gap-3 md:grid-cols-[1fr_260px_auto] md:items-end">
+        <x-ui.filters
+            :action="route('materials.subjects')"
+            :in-use="(int) ($selectedDegreeProgramId !== null)"
+            :reset="$selectedDegreeProgramId !== null || $search !== '' ? route('materials.subjects', ['scope' => $scope]) : null"
+            class="md:grid-cols-[1fr_260px_auto]"
+        >
+            <x-slot:search>
                 <input type="hidden" name="scope" value="{{ $scope }}">
-
                 <x-ui.label title="Cerca insegnamento o codice">
                     <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Es. Analisi Matematica, 4000MATBA" />
                 </x-ui.label>
+            </x-slot:search>
 
-                <x-ui.label title="Corso di Laurea">
-                    <x-ui.select name="degree_program">
-                        <option value="">Tutti i Corsi di Laurea</option>
-                        @foreach ($degreePrograms as $program)
-                            <option value="{{ $program->id }}" @selected($selectedDegreeProgramId === $program->id)>
-                                {{ $program->code }} · {{ $program->name }}
-                            </option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.label>
-
-                <div class="flex gap-2">
-                    <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
-                    @if ($selectedDegreeProgramId !== null || $search !== '')
-                        <x-ui.button variant="secondary" :href="route('materials.subjects', ['scope' => $scope])">Azzera filtri</x-ui.button>
-                    @endif
-                </div>
-            </form>
-        </x-ui.panel>
+            <x-ui.label title="Corso di Laurea">
+                <x-ui.select name="degree_program">
+                    <option value="">Tutti i Corsi di Laurea</option>
+                    @foreach ($degreePrograms as $program)
+                        <option value="{{ $program->id }}" @selected($selectedDegreeProgramId === $program->id)>
+                            {{ $program->code }} · {{ $program->name }}
+                        </option>
+                    @endforeach
+                </x-ui.select>
+            </x-ui.label>
+        </x-ui.filters>
 
         @if ($courses->isNotEmpty())
             <div class="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">

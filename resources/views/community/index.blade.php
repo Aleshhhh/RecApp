@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title title="Community Q&A" description="Confrontati con i colleghi dei tuoi corsi, consulta i quesiti irrisolti e condividi soluzioni utili.">
+        <x-ui.title icon="messages-square" :tone="7" title="Community Q&A" description="Confrontati con i colleghi dei tuoi corsi, consulta i quesiti irrisolti e condividi soluzioni utili.">
             <x-slot:action>
                 <x-ui.button variant="primary" :href="route('community.create', array_filter(['course' => $selectedCourseId]))">
                     <x-ui.icon name="plus" :size="16" />
@@ -14,41 +14,39 @@
         </x-ui.title>
 
         {{-- Filtri ricerca e stato --}}
-        <x-ui.panel class="p-4">
-            <form method="GET" action="{{ route('community.index') }}" class="grid gap-3 md:grid-cols-[1fr_220px_200px_auto] md:items-end">
+        <x-ui.filters
+            :action="route('community.index')"
+            :in-use="(int) ($selectedCourseId !== null) + (int) ($activeFilter !== 'all')"
+            :reset="$selectedCourseId !== null || $activeFilter !== 'all' || $search !== '' ? route('community.index') : null"
+            class="md:grid-cols-[1fr_220px_200px_auto]"
+        >
+            <x-slot:search>
                 <x-ui.label title="Cerca nelle discussioni">
                     <x-ui.input name="q" type="search" value="{{ $search }}" placeholder="Titolo o contenuto della domanda…" />
                 </x-ui.label>
+            </x-slot:search>
 
-                <x-ui.label title="Insegnamento">
-                    <x-ui.select name="course">
-                        <option value="">Tutti i tuoi corsi</option>
-                        @foreach ($courses as $course)
-                            <option value="{{ $course->id }}" @selected($selectedCourseId === $course->id)>
-                                {{ $course->code }} · {{ $course->name }}
-                            </option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.label>
+            <x-ui.label title="Insegnamento">
+                <x-ui.select name="course">
+                    <option value="">Tutti i tuoi corsi</option>
+                    @foreach ($courses as $course)
+                        <option value="{{ $course->id }}" @selected($selectedCourseId === $course->id)>
+                            {{ $course->code }} · {{ $course->name }}
+                        </option>
+                    @endforeach
+                </x-ui.select>
+            </x-ui.label>
 
-                <x-ui.label title="Stato">
-                    <x-ui.select name="filter">
-                        <option value="all" @selected($activeFilter === 'all')>Tutte</option>
-                        <option value="unresolved" @selected($activeFilter === 'unresolved')>Quesiti irrisolti</option>
-                        <option value="resolved" @selected($activeFilter === 'resolved')>Risolte</option>
-                        <option value="open" @selected($activeFilter === 'open')>Aperte</option>
-                        <option value="closed" @selected($activeFilter === 'closed')>Chiuse</option>
-                    </x-ui.select>
-                </x-ui.label>
-
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button type="submit" variant="primary">Filtra</x-ui.button>
-                    @if ($selectedCourseId !== null || $activeFilter !== 'all' || $search !== '')
-                        <x-ui.button variant="secondary" :href="route('community.index')">Azzera filtri</x-ui.button>
-                    @endif
-                </div>
-            </form>
-        </x-ui.panel>
+            <x-ui.label title="Stato">
+                <x-ui.select name="filter">
+                    <option value="all" @selected($activeFilter === 'all')>Tutte</option>
+                    <option value="unresolved" @selected($activeFilter === 'unresolved')>Quesiti irrisolti</option>
+                    <option value="resolved" @selected($activeFilter === 'resolved')>Risolte</option>
+                    <option value="open" @selected($activeFilter === 'open')>Aperte</option>
+                    <option value="closed" @selected($activeFilter === 'closed')>Chiuse</option>
+                </x-ui.select>
+            </x-ui.label>
+        </x-ui.filters>
 
         {{-- Quesiti irrisolti: solo in apertura, non sopra i risultati di una ricerca o di un filtro --}}
         @if ($unresolvedThreads->isNotEmpty() && $activeFilter === 'all' && $search === '' && $threads->onFirstPage())
@@ -66,7 +64,7 @@
                         @php
                             $repliesCount = (int) ($unresolved->getAttribute('replies_count') ?? 0);
                         @endphp
-                        <li>
+                        <li class="md:last:odd:col-span-2">
                             <a href="{{ route('community.show', $unresolved) }}" class="recapp-row group flex h-full items-center gap-3.5 p-3.5">
                                 <x-recapp.course-tile :id="$unresolved->course_id" :name="$unresolved->course->name ?? ''" />
                                 <span class="min-w-0 flex-1">

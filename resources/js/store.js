@@ -59,6 +59,7 @@ export function registerRecAppStore(Alpine) {
                 delete page.dataset.theme;
             }
             void page.offsetHeight; // Takes the new colours now, while the transitions are off.
+            document.querySelector('meta[name="theme-color"]').content = getComputedStyle(page).getPropertyValue('--color-panel');
             delete page.dataset.switching;
             savePreference('recapp_theme', this.darkMode ? 'dark' : 'light');
         },
