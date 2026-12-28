@@ -228,3 +228,16 @@ test('the editor starts from a course that has materials and says how many each 
         ->assertSeeInOrder(['Algebra (ALG), nessun materiale', 'Zoologia (ZOO), 2 materiali']);
     $this->get(route('study-plans.create', ['course' => $empty->id]))->assertViewHas('selectedCourseId', $empty->id);
 });
+
+test('the editor does not save on Enter and offers back what is removed', function (): void {
+    $student = User::factory()->create();
+    $course = Course::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    Material::factory()->create(['course_id' => $course->id]);
+
+    // A saved plan cannot change its files and quizzes: Enter in the title of a step must not save half of it.
+    $this->actingAs($student)->get(route('study-plans.create'))->assertOk()
+        ->assertSee('x-on:keydown.enter="$event.target.matches(\'input\') && $event.preventDefault()"', false)
+        ->assertSee('id="give-back"', false)
+        ->assertSee('Ripristina');
+});
