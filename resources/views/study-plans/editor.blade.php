@@ -66,24 +66,6 @@
                 ];
             }
         }
-
-        if ($initialItems === []) {
-            $initialItems = [[
-                'material_id' => '',
-                'title' => '',
-                'notes' => '',
-                'hasQuiz' => false,
-                'quizTitle' => '',
-                'questions' => [],
-                'aiQuestionCount' => '5',
-                'aiDifficulty' => 'intermedio',
-                'aiIncludeOpenEnded' => true,
-                'aiFocusNotes' => '',
-                'aiLoading' => false,
-                'aiError' => '',
-                'aiSuccess' => '',
-            ]];
-        }
     @endphp
 
     <div
@@ -119,6 +101,8 @@
                 action="{{ route('study-plans.store') }}"
                 class="grid gap-5 rounded-2xl border border-line bg-panel p-5 sm:p-6"
                 x-init="$watch('items', () => $el.dispatchEvent(new Event('input', { bubbles: true })))"
+                {{-- Enter in a field must not save a plan half written: its files and quizzes cannot change afterwards. --}}
+                x-on:keydown.enter="$event.target.matches('input') && $event.preventDefault()"
                 x-on:recapp-draft-keep="$event.detail.state = items"
                 x-on:recapp-draft-back="$nextTick(() => { items = $event.detail.state.map((item) => ({ ...item, aiLoading: false })); })"
             >
@@ -195,7 +179,7 @@
                                         <x-ui.button type="button" variant="icon" x-on:click="moveItem(idx, 1)" ::disabled="idx === items.length - 1" ::aria-label="`Sposta giù passaggio ${idx + 1}`">
                                             <x-ui.icon name="arrow-down" :size="16" />
                                         </x-ui.button>
-                                        <x-ui.button type="button" variant="danger-subtle" class="!px-3" x-show="items.length > 1" x-on:click="removeItem(idx)">
+                                        <x-ui.button type="button" variant="danger-subtle" class="!px-3" x-show="items.length > 1" x-on:click="removeItem(idx)" ::aria-label="`Rimuovi passaggio ${idx + 1}`">
                                             Rimuovi passaggio
                                         </x-ui.button>
                                     </div>
@@ -416,6 +400,18 @@
                     </div>
                 </div>
 
+                <template x-if="removed.length > 0">
+                    <div class="recapp-enter fixed right-4 bottom-4 left-4 z-40 flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel py-2 pr-2 pl-4 shadow-lg max-md:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] sm:left-auto sm:max-w-lg">
+                        <p id="removed-text" role="status" class="min-w-0 text-sm font-bold text-ink" x-text="removed.at(-1)?.text"></p>
+                        <div class="flex shrink-0 items-center gap-1">
+                            <x-ui.button type="button" variant="secondary" id="give-back" aria-describedby="removed-text" x-on:click="removed.pop().giveBack()">Ripristina</x-ui.button>
+                            <x-ui.button type="button" variant="icon" aria-label="Chiudi avviso" x-on:click="removed = []">
+                                <x-ui.icon name="x" :size="17" />
+                            </x-ui.button>
+                        </div>
+                    </div>
+                </template>
+
                 <div class="flex flex-wrap gap-2 pt-2">
                     <x-ui.button type="submit" variant="primary">
                         Salva piano di studio
@@ -451,29 +447,42 @@ document.addEventListener('alpine:init', () => {
         },
     ];
 
+    const blankItem = () => ({
+        material_id: '',
+        title: '',
+        notes: '',
+        hasQuiz: false,
+        quizTitle: '',
+        questions: [],
+        aiQuestionCount: '5',
+        aiDifficulty: 'intermedio',
+        aiIncludeOpenEnded: true,
+        aiFocusNotes: '',
+        aiLoading: false,
+        aiError: '',
+        aiSuccess: '',
+    });
+    const blankQuestion = () => ({
+        type: 'multiple_choice',
+        prompt: '',
+        optionA: '',
+        optionB: '',
+        optionC: '',
+        optionD: '',
+        correct_answer: '',
+        correctKey: '',
+        explanation: '',
+    });
+    const isBlank = (piece, blank) => JSON.stringify(piece) === JSON.stringify(blank);
+
     window.Alpine.data('studyPlanEditor', ({ courses, initialCourseId, initialTitle = '', initialItems, aiQuizEnabled, aiQuizEndpoint }) => ({
         courses,
         courseId: initialCourseId,
         planTitle: String(initialTitle ?? ''),
         aiQuizEnabled: Boolean(aiQuizEnabled),
         aiQuizEndpoint,
-        items: Array.isArray(initialItems) && initialItems.length > 0
-            ? initialItems
-            : [{
-                material_id: '',
-                title: '',
-                notes: '',
-                hasQuiz: false,
-                quizTitle: '',
-                questions: [],
-                aiQuestionCount: '5',
-                aiDifficulty: 'intermedio',
-                aiIncludeOpenEnded: true,
-                aiFocusNotes: '',
-                aiLoading: false,
-                aiError: '',
-                aiSuccess: '',
-            }],
+        items: initialItems.length > 0 ? initialItems : [blankItem()],
+        removed: [], // What was taken away and can still come back, the latest at the end.
         init() {
             this.items.forEach((item) => item.questions.forEach((q) => { q.correctKey = this.keyOfAnswer(q); }));
             // The old course's materials are not offered anymore: forget them.
@@ -559,21 +568,7 @@ document.addEventListener('alpine:init', () => {
                 && new Set(this.optionChoices(question).map((choice) => choice.text)).size >= 2;
         },
         addItem() {
-            this.items.push({
-                material_id: '',
-                title: '',
-                notes: '',
-                hasQuiz: false,
-                quizTitle: '',
-                questions: [],
-                aiQuestionCount: '5',
-                aiDifficulty: 'intermedio',
-                aiIncludeOpenEnded: true,
-                aiFocusNotes: '',
-                aiLoading: false,
-                aiError: '',
-                aiSuccess: '',
-            });
+            this.items.push(blankItem());
         },
         moveItem(index, delta) {
             const target = index + delta;
@@ -583,26 +578,25 @@ document.addEventListener('alpine:init', () => {
             const [moved] = this.items.splice(index, 1);
             this.items.splice(target, 0, moved);
         },
+        takeOut(list, index, blank, text) {
+            const [gone] = list.splice(index, 1);
+            if (isBlank(gone, blank)) {
+                return;
+            }
+            this.removed.push({ text, giveBack: () => list.splice(index, 0, gone) });
+            // Not a $ref: those are looked for from the button just pressed, which may be gone with its step.
+            this.$nextTick(() => document.getElementById('give-back').focus({ preventScroll: true }));
+        },
         removeItem(index) {
             if (this.items.length > 1) {
-                this.items.splice(index, 1);
+                this.takeOut(this.items, index, blankItem(), `Passaggio ${index + 1} rimosso.`);
             }
         },
         addQuestion(itemIndex) {
-            this.items[itemIndex].questions.push({
-                type: 'multiple_choice',
-                prompt: '',
-                optionA: '',
-                optionB: '',
-                optionC: '',
-                optionD: '',
-                correct_answer: '',
-                correctKey: '',
-                explanation: '',
-            });
+            this.items[itemIndex].questions.push(blankQuestion());
         },
         removeQuestion(itemIndex, qIndex) {
-            this.items[itemIndex].questions.splice(qIndex, 1);
+            this.takeOut(this.items[itemIndex].questions, qIndex, blankQuestion(), `Domanda ${qIndex + 1} del passaggio ${itemIndex + 1} eliminata.`);
         },
         async generateAiQuiz(itemIndex) {
             const item = this.items[itemIndex];
@@ -655,7 +649,7 @@ document.addEventListener('alpine:init', () => {
                 }
 
                 const generatedQuestions = Array.isArray(data.questions) ? data.questions : [];
-                item.questions = generatedQuestions.map((q) => {
+                const drafted = generatedQuestions.map((q) => {
                     const opts = Array.isArray(q.options) ? q.options : [];
                     return {
                         type: String(q.type || 'multiple_choice'),
@@ -668,7 +662,12 @@ document.addEventListener('alpine:init', () => {
                         explanation: String(q.explanation || ''),
                     };
                 });
-                item.questions.forEach((q) => { q.correctKey = this.keyOfAnswer(q); });
+                drafted.forEach((q) => { q.correctKey = this.keyOfAnswer(q); });
+                const replaceQuestions = (questions) => item.questions.splice(0, item.questions.length, ...questions);
+                const before = replaceQuestions(drafted);
+                if (before.some((q) => !isBlank(q, blankQuestion()))) {
+                    this.removed.push({ text: 'La bozza AI ha sostituito le domande di prima.', giveBack: () => replaceQuestions(before) });
+                }
 
                 item.aiSuccess = item.questions.length === 1
                     ? 'Bozza AI pronta (1 domanda). Controllala prima di salvare il piano.'
