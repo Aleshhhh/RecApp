@@ -55,4 +55,4 @@
 | R3-D2 | Release 3 — Bug Fixing & UI | Track D (Badge 3D) | Completato | alessandrofusaro | track/community-gamification | 2026-12-27 21:12:30 |
 | R3-A2 | Release 3 — Bug Fixing & UI | Track A (UI condivisa e bug fixing, secondo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 21:12:26 |
 | R3-A3 | Release 3 — Bug Fixing & UI | Track A (Bug fixing e UI in tutte le aree, terzo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 09:57:37 |
-| R3-A4 | Release 3 — Bug Fixing & UI | Track A (Estetica e UI in tutte le aree, quarto giro) | In lavorazione | alessandrofusaro | track/identity-admin | 2026-12-28 10:21:09 |
+| R3-A4 | Release 3 — Bug Fixing & UI | Track A (Estetica e UI in tutte le aree, quarto giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 11:08:36 |
