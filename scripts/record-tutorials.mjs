@@ -24,8 +24,9 @@ import { readAloud } from './tutorials/voice.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const videos = path.join(root, 'public/videos');
 const catalog = path.join(root, 'resources/data/tutorials.json');
-// Kept between one run and the next: the voice model is a large download.
-const tools = path.join(os.tmpdir(), 'recapp-tutorials');
+// Kept between one run and the next: the voice model is a large download. In the home folder, because on a shared
+// computer anyone can write in the temporary one, and the program that drives Chrome is loaded from here.
+const tools = path.join(os.homedir(), '.cache', 'recapp-tutorials');
 
 const APP = process.env.RECAPP_APP ?? 'recapp-app';
 const DATABASE = process.env.RECAPP_DBC ?? 'recapp-postgres';
@@ -55,7 +56,8 @@ async function buildSet(browser) {
   const network = Object.keys(NetworkSettings.Networks)[0];
   docker('rm', '-f', STAGE);
   docker('run', '-d', '--rm', '--name', STAGE, '--network', network, '--volumes-from', APP, ...Config.Env.flatMap((one) => ['-e', one]),
-    '-p', `${PORT}-${PORT + SCENES.length}:${PORT}-${PORT + SCENES.length}`, Config.Image, 'sleep', 'infinity');
+    // Only for this computer: the password of the invented students is written in the repository.
+    '-p', `127.0.0.1:${PORT}-${PORT + SCENES.length}:${PORT}-${PORT + SCENES.length}`, Config.Image, 'sleep', 'infinity');
 
   const page = await browser.newPage();
   fs.mkdirSync(path.join(tools, 'files'), { recursive: true });
@@ -135,7 +137,7 @@ async function inPairs(list, work) {
 
 execFileSync('ffmpeg', ['-version']); // missing tools are better found out now than after the filming
 for (const folder of [videos, path.dirname(catalog), tools]) fs.mkdirSync(folder, { recursive: true });
-execSync('npm install --silent --no-audit --no-fund --prefix . playwright-core', { cwd: tools, stdio: 'inherit' });
+execSync('npm install --silent --no-audit --no-fund --prefix . playwright-core@1.66.1', { cwd: tools, stdio: 'inherit' });
 const { chromium } = createRequire(path.join(tools, 'index.js'))('playwright-core');
 
 const texts = Object.fromEntries(await Promise.all(scenes.map(async (scene) => [scene.key, await script(scene)])));
