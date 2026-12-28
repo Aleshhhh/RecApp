@@ -31,6 +31,11 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
+                <x-ui.button :href="route('study-plans.reviews.index', $studyPlan)" variant="secondary">
+                    <x-ui.icon name="star" :size="15" />
+                    Recensioni
+                </x-ui.button>
+
                 @can('clone', $studyPlan)
                     <form method="POST" action="{{ route('study-plans.clone', $studyPlan) }}">
                         @csrf

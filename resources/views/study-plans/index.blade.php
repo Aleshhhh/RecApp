@@ -54,6 +54,10 @@
                         @else
                             <span class="flex-1 text-xs text-muted">Non ancora iniziato</span>
                         @endif
+                        <x-ui.button :href="route('study-plans.reviews.index', $plan)" variant="quiet" title="Recensioni del piano">
+                            <x-ui.icon name="star" :size="15" />
+                            <span class="sr-only">Recensioni {{ $plan->title }}</span>
+                        </x-ui.button>
                         <x-ui.button :href="route('study-plans.show', $plan)" :variant="$percent < 100 ? 'soft' : 'quiet'" aria-label="{{ match (true) { $percent === 0 => 'Inizia', $percent < 100 => 'Continua', default => 'Rivedi' } }} {{ $plan->title }}">
                             {{ match (true) { $percent === 0 => 'Inizia', $percent < 100 => 'Continua', default => 'Rivedi' } }}
                         </x-ui.button>

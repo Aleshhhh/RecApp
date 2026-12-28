@@ -119,6 +119,14 @@ class StudyPlan extends Model
     }
 
     /**
+     * @return HasMany<StudyPlanReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(StudyPlanReview::class);
+    }
+
+    /**
      * @param  Builder<StudyPlan>  $query
      */
     #[Scope]

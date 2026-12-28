@@ -125,6 +125,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($key);
         });
 
+        RateLimiter::for('study-plans.review', static function (Request $request): Limit {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.(string) $request->ip();
+
+            return Limit::perMinute(20)->by($key);
+        });
+
         RateLimiter::for('materials.upload', static function (Request $request): Limit {
             $key = $request->user() !== null
                 ? 'user:'.$request->user()->id

@@ -6,6 +6,7 @@ use App\Http\Controllers\StudyPlans\DashboardController;
 use App\Http\Controllers\StudyPlans\QuizController;
 use App\Http\Controllers\StudyPlans\StudyPlanController;
 use App\Http\Controllers\StudyPlans\StudyPlanPlayerController;
+use App\Http\Controllers\StudyPlans\StudyPlanReviewController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,6 +44,18 @@ Route::middleware('auth')->group(static function (): void {
         ->whereNumber('studyPlan')
         ->middleware('honeypot')
         ->name('study-plans.clone');
+
+    Route::get('/plans/{studyPlan}/reviews', [StudyPlanReviewController::class, 'index'])
+        ->whereNumber('studyPlan')
+        ->name('study-plans.reviews.index');
+    Route::post('/plans/{studyPlan}/reviews', [StudyPlanReviewController::class, 'store'])
+        ->whereNumber('studyPlan')
+        ->middleware(['honeypot', 'throttle:study-plans.review'])
+        ->name('study-plans.reviews.store');
+    Route::delete('/plans/{studyPlan}/reviews/{review}', [StudyPlanReviewController::class, 'destroy'])
+        ->whereNumber(['studyPlan', 'review'])
+        ->middleware('honeypot')
+        ->name('study-plans.reviews.destroy');
 
     Route::get('/plans/{studyPlan}/items/{item}/pdf-url', [StudyPlanPlayerController::class, 'pdfUrl'])
         ->whereNumber(['studyPlan', 'item'])

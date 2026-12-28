@@ -86,13 +86,13 @@ switch (cmd) {
     dockerApp(['./vendor/bin/phpstan', 'analyse', '--memory-limit=512M']);
     break;
   case 'test':
-    dockerApp(['php', 'artisan', 'config:clear']);
+    dockerApp(['php', 'artisan', 'optimize:clear']);
     dockerApp(['./vendor/bin/pest', '--parallel', ...args]);
     break;
   case 'check':
     dockerApp(['./vendor/bin/pint', '--test']);
     dockerApp(['./vendor/bin/phpstan', 'analyse', '--memory-limit=512M']);
-    dockerApp(['php', 'artisan', 'config:clear']);
+    dockerApp(['php', 'artisan', 'optimize:clear']);
     dockerApp(['./vendor/bin/pest', '--parallel']);
     break;
   case 'claim':
