@@ -64,3 +64,4 @@
 | R3-A10 | Release 3 — Bug Fixing & UI | Track A (Rifiniture e bug fixing in tutte le aree, decimo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 20:27:44 |
 | R3-A11 | Release 3 — Bug Fixing & UI | Track A (Ricerca senza accenti e in ogni ordine, PDF dal telefono) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 20:39:59 |
 | R3-A12 | Release 3 — Bug Fixing & UI | Track A (L'editor dei piani non perde quello che si scrive) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 21:06:43 |
+| R3-A13 | Release 3 — Bug Fixing & UI | Track A (Il sito su un server: HTTPS, link nelle email, password admin) | Da iniziare | — | track/identity-admin | — |
