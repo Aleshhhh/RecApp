@@ -141,6 +141,15 @@ export function initClientSecurity() {
     }
     clientSecurityInitialized = true;
 
+    // Block stale form pages restored via browser Back/Forward cache.
+    window.addEventListener('pageshow', (event) => {
+        const navEntry = performance.getEntriesByType?.('navigation')?.[0];
+        const isBackForward = event.persisted || navEntry?.type === 'back_forward';
+        if (isBackForward && document.querySelector('form[method="post" i]')) {
+            window.location.reload();
+        }
+    });
+
     document.addEventListener('input', (event) => {
         const target = event.target;
         if (target instanceof HTMLElement && target.matches('[data-safe-input]')) {
