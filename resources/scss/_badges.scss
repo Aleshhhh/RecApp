@@ -1,6 +1,10 @@
-// The badge pins: photographs in the pages, the live 3D model on the stage of the badge dialog.
-.recapp-pin {
+// The badges: photographs that turn into their 3D medal under the pointer.
+.recapp-pin,
+.recapp-pin-live canvas {
     filter: drop-shadow(0 5px 6px rgb(23 27 53 / 0.2));
+}
+
+.recapp-pin {
     transition: transform 220ms var(--ease-out);
 
     // The photograph is taken slightly from the side: on hover the pin turns to face you.
@@ -13,6 +17,33 @@
     a:active &,
     .group:has(a:active) & {
         transform: scale(0.96);
+    }
+}
+
+// A drag across the card turns its medal; moving up and down still scrolls the page.
+.recapp-pin-card {
+    touch-action: pan-y;
+    user-select: none;
+
+    &:active {
+        cursor: grabbing;
+    }
+}
+
+// The medal in the place of its photograph, which stays there to give the size and the description.
+.recapp-pin-live {
+    position: relative;
+    display: grid;
+
+    > img {
+        visibility: hidden;
+    }
+
+    canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
     }
 }
 

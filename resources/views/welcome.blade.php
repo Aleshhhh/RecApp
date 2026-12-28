@@ -150,8 +150,8 @@
             </div>
             <ul class="flex gap-1 sm:gap-4" aria-hidden="true">
                 @foreach (['costanza-5', 'lettore-attivo', 'tutor', 'maestro-del-ripasso', 'costanza-100'] as $slug)
-                    <li class="group">
-                        <x-recapp.badge-pin :badge="['slug' => $slug, 'icon_key' => 'star']" :size="104" class="max-sm:size-14" />
+                    <li class="recapp-pin-card group">
+                        <x-recapp.badge-pin :badge="['slug' => $slug, 'icon_key' => 'star']" :size="104" class="max-sm:size-14" live :spins="1" />
                     </li>
                 @endforeach
             </ul>

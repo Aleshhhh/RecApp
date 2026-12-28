@@ -42,7 +42,7 @@
         <x-ui.stat-strip role="group" aria-label="Riepilogo" class="grid-cols-2 sm:grid-cols-3" cell="last:max-sm:col-span-2" :items="[
             ['label' => 'Punti totali', 'value' => number_format($user->total_points, 0, ',', '.'), 'note' => 'Livello '.(intdiv($user->total_points, 250) + 1)],
             ['label' => 'Streak accessi', 'value' => trans_choice(':count giorno|:count giorni', $user->activeStreak()), 'note' => 'Record personale: '.trans_choice(':count giorno|:count giorni', $user->longest_streak)],
-            ['label' => 'Badge sbloccati', 'value' => $showcase['earned_count'].' di '.$showcase['total_count'], 'note' => $showcase['earned_count'] === $showcase['total_count'] ? 'Li hai vinti tutti' : 'Apri un badge per vederlo in 3D'],
+            ['label' => 'Badge sbloccati', 'value' => $showcase['earned_count'].' di '.$showcase['total_count'], 'note' => $showcase['earned_count'] === $showcase['total_count'] ? 'Li hai vinti tutti' : 'Quelli grigi sono ancora da vincere'],
         ]" />
 
         {{-- Bacheca: le foto dei badge, ognuna apre il suo modello 3D --}}
@@ -52,14 +52,15 @@
             x-on:hashchange.window="follow()"
         >
             <x-ui.section-title title="Catalogo badge" />
+            <p class="-mt-2 mb-4 text-muted">Trascina un badge per farlo girare. Aprilo per vederlo grande e leggere cosa c’è inciso sul retro.</p>
 
             @if ($showcase['badges'] === [])
                 <x-ui.empty icon="star" title="Nessun badge disponibile" description="Il catalogo badge non è ancora stato configurato." />
             @else
                 <ul class="grid grid-cols-2 gap-x-4 gap-y-8 rounded-2xl border border-line bg-panel px-4 py-6 sm:grid-cols-3 sm:px-6 lg:grid-cols-4 xl:grid-cols-5 min-[87.5rem]:grid-cols-7">
                     @foreach ($showcase['badges'] as $badge)
-                        <li class="group relative flex flex-col items-center rounded-2xl text-center" x-on:pointerenter.once="preload()">
-                            <x-recapp.badge-pin :badge="$badge" :size="124" :raw="! $badge['earned']" />
+                        <li id="pin-{{ $badge['slug'] }}" class="recapp-pin-card group relative flex flex-col items-center rounded-2xl text-center">
+                            <x-recapp.badge-pin :badge="$badge" :size="132" :raw="! $badge['earned']" live :spins="$badge['earned'] ? 1 : 0" />
                             <h3 class="mt-3 font-display text-base leading-tight font-extrabold text-ink">
                                 @isset($board[$badge['slug']])
                                     <a href="#{{ $badge['slug'] }}" class="after:absolute after:-inset-2 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">{{ $badge['name'] }}</a>
@@ -101,7 +102,7 @@
                                 <x-ui.icon name="rotate-cw" :size="16" />
                                 <span x-text="turned ? 'Guarda il fronte' : 'Guarda il retro'"></span>
                             </x-ui.button>
-                            <p class="text-xs text-muted">Trascina il badge per girarlo come vuoi.</p>
+                            <p class="text-xs text-muted">Trascinalo per girarlo: con un colpo deciso gira da solo.</p>
                         </div>
                         <p x-show="flat" x-cloak class="text-xs text-muted">Questo browser non riesce a mostrare il 3D: quella che vedi è una foto del badge.</p>
                     </div>

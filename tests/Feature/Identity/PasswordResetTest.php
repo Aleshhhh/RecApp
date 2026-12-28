@@ -17,7 +17,7 @@ test('guest can view password reset request page with institutional email regex'
         ->assertOk()
         ->assertViewIs('identity.reset-password')
         ->assertSee('Recupera la password')
-        ->assertSee('pattern="^[a-zA-Z0-9._%+-]+@(?:studenti\.poliba\.it|poliba\.it)$"', false);
+        ->assertSee('pattern="^[a-zA-Z0-9._%+\-]+@(?:studenti\.poliba\.it|poliba\.it)$"', false);
 });
 
 test('password reset sends signed JWT link without changing password until link is used, and link is single-use', function (): void {

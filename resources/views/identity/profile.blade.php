@@ -93,8 +93,8 @@
                 <ul class="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border border-line bg-panel px-4 py-5 sm:grid-cols-4 lg:grid-cols-7">
                     {{-- Prima quelli vinti, dal più difficile, poi i più vicini --}}
                     @foreach (collect($badgeShowcase['badges'])->sortByDesc(static fn (array $badge): array => [$badge['earned'], $badge['earned'] ? $badge['points'] : $badge['progress_percent']])->take(7) as $badge)
-                        <li class="group relative flex flex-col items-center text-center">
-                            <x-recapp.badge-pin :badge="$badge" :size="88" :raw="! $badge['earned']" />
+                        <li class="recapp-pin-card group relative flex flex-col items-center text-center">
+                            <x-recapp.badge-pin :badge="$badge" :size="92" :raw="! $badge['earned']" live />
                             <h3 class="mt-2 font-display text-sm leading-tight font-extrabold text-ink">
                                 <a href="{{ route('gamification.badges') }}#{{ $badge['slug'] }}" class="after:absolute after:-inset-1.5 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">{{ $badge['name'] }}</a>
                             </h3>

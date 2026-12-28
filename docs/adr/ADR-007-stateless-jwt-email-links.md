@@ -1,6 +1,6 @@
 # ADR-007: Link Email Firmati con JWT Stateless (Verifica Registrazione e Recupero Password)
 
-- **Stato:** Approvato
+- **Stato:** Approvato. Il limite per email alla registrazione è cambiato da ADR-016.
 - **Data:** 2026-12-27
 - **Relazione con ADR precedenti:** Integra e conferma `ADR-001` (l'autenticazione web rimane a sessioni Laravel su Redis, senza Passport né Sanctum).
 

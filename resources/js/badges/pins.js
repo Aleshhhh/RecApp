@@ -1,7 +1,9 @@
 /**
- * The badges as enamel pins in 3D, one drawing per badge slug. The metal tells how hard the badge
+ * The badges as enamel medals in 3D, one drawing per badge slug. The metal tells how hard the badge
  * is to win, the enamel what it is for. Shapes are SVG paths on a 100x100 grid (y down); each part
- * is [finish, path, { from, to, grow, bevel }], where from/to are heights in the finished pin.
+ * is [finish, path, { from, to, grow, bevel }], where from/to are heights in the finished medal.
+ * Parts that start from 0 are its body: they reach through to the back, which gets its own enamel
+ * and a plate with the name and the date, because a medal that spins is seen from every side.
  *
  * public/images/badges holds photographs of these models: after changing or adding a drawing run
  * `node scripts/photograph-badges.mjs`.
@@ -28,20 +30,29 @@ import {
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const METALS = {
-    bronze: { color: '#cf8450', roughness: 0.3 },
-    silver: { color: '#d9deea', roughness: 0.24 },
-    gold: { color: '#f3b93f', roughness: 0.24 },
-    rainbow: { color: '#ffffff', roughness: 0.2, rainbow: true },
-    raw: { color: '#9aa1b3', roughness: 0.52 },
+const metal = (color, roughness, more) => new MeshPhysicalMaterial({ color, roughness, metalness: 1, ...more });
+
+/** The materials, shared by every medal of the page. */
+export const FINISHES = {
+    bronze: metal('#d98a55', 0.2),
+    silver: metal('#dfe4f2', 0.15),
+    gold: metal('#ffc247', 0.16),
+    // Holographic: its hues move with the angle you look from.
+    rainbow: metal('#ffffff', 0.14, { vertexColors: true, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMaximum: 460 }),
+    raw: metal('#9aa3ba', 0.4),
+    enamel: new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 }),
 };
 
+// Each enamel goes from its light, at the top of a part, to its shade at the bottom.
 const ENAMELS = {
-    indigo: '#3a31bd', violet: '#7657ee', lilac: '#b7a9f7', night: '#211c6b',
-    teal: '#0d8d78', mint: '#62d8bb', cream: '#fff1d2', sky: '#86c1ff', blue: '#2a66d9',
-    pink: '#dd3f7b', rose: '#ff8bb0', red: '#d62539', orange: '#f9671a', amber: '#ffbd2e',
-    green: '#2f9c58', forest: '#0e5e46',
+    indigo: ['#4f43ee', '#2419a0'], violet: ['#a088ff', '#5a3be0'], lilac: ['#d9d0ff', '#a08cf5'], night: ['#322ba0', '#17124a'],
+    teal: ['#18bd9f', '#067262'], mint: ['#a4f3df', '#43c9a9'], cream: ['#fffaf0', '#ffe3b5'], sky: ['#b9deff', '#5aa2f6'],
+    blue: ['#4c8dff', '#1748b8'], pink: ['#ff66a3', '#c41c63'], rose: ['#ffbdd3', '#ff6f9f'], red: ['#fb4c5e', '#b30f2b'],
+    orange: ['#e81f0c', '#ff8a14'], amber: ['#ffb01f', '#ffe07a'], honey: ['#ffd95c', '#ff9c12'],
+    green: ['#3cc46f', '#136b35'], forest: ['#168b68', '#073f30'],
 };
+
+const BODY = 0.13; // How far the body reaches behind the drawing.
 
 // --- Path helpers: everything is SVG path data, so a shape can also be drawn in any SVG editor. ---
 
@@ -112,16 +123,17 @@ const FLAME = 'M50 4C55 21 79 34 79 62C79 81 66 94 50 94C34 94 21 81 21 62C21 49
 const FLAME_CORE = 'M51 36C55 49 67 55 67 70C67 82 59 89 50 89C41 89 33 82 33 71C33 62 38 57 42 49C44 54 46 56 48 56C47 48 48 41 51 36Z';
 
 /** A streak pin: the flame is always the same, what is around it grows with the days. */
-const streak = (metal, days, height, frame = [], flame = { x: 0, y: 0, k: 1 }) => {
+const streak = (metal, days, height, back, frame = [], flame = { x: 0, y: 0, k: 1 }) => {
     const f = (d) => place(d, flame.x, flame.y, flame.k);
     const base = flame.y + 82 * flame.k;
     return {
         metal,
+        back,
         parts: [
             ...frame,
             ['metal', f(FLAME), { grow: 0.06, from: metal === 'rainbow' ? 0.04 : 0, to: 0.2 }],
-            ['orange', f(FLAME), { from: 0.18, to: 0.26, grow: -0.01 }],
-            ['amber', f(FLAME_CORE), { from: 0.22, to: 0.3 }],
+            ['orange', f(FLAME), { from: 0.18, to: 0.26, grow: -0.01, bevel: 0.02 }],
+            ['amber', f(FLAME_CORE), { from: 0.22, to: 0.3, bevel: 0.02 }],
             ['night', text(days, 50, base, height), { from: 0.2, to: 0.35, grow: 0.046 }],
             ['cream', text(days, 50, base, height), { from: 0.3, to: 0.41, bevel: 0.015 }],
         ],
@@ -146,18 +158,19 @@ const wing = (side) => [[30, 0], [26, 11], [20, 21]].map(([length, drop]) => {
 });
 
 const BUBBLE = 'M36 10H64C80 10 92 22 92 40C92 58 80 70 64 70H46L24 92C25 84 25 77 24 68C14 63 8 53 8 40C8 22 20 10 36 10Z';
+const RIBBON = [poly([[52, 78], [66, 96], [56, 96], [50.5, 85]], 1.5), poly([[48, 78], [49.5, 85], [44, 96], [34, 96]], 1.5)];
 const PENCIL = new Vector3(0.52, 0.6, 0.6).normalize();
 
 const PINS = {
     'primo-passo': {
         metal: 'bronze',
-        clutch: [64, 57],
+        back: { enamel: 'indigo', at: [64, 74], width: 50 },
         parts: [
             ['metal', poly([[8, 91], [8, 71], [35, 71], [35, 56], [62, 56], [62, 41], [92, 41], [92, 91]], 4), { grow: 0.05, to: 0.16 }],
             ['metal', 'M73 45V6H80V45Z', { grow: 0.02, to: 0.2 }],
             ['metal', 'M78 8L99 17L78 27Z', { grow: 0.05, to: 0.14 }],
-            ['red', poly([[79, 10], [97, 17.4], [79, 25]], 1), { from: 0.12, to: 0.21 }],
-            ['amber', rect(9, 72, 25, 18, 2.5), { from: 0.14, to: 0.42 }],
+            ['red', poly([[79, 10], [97, 17.4], [79, 25]], 1.5), { from: 0.12, to: 0.21, bevel: 0.012 }],
+            ['honey', rect(9, 72, 25, 18, 2.5), { from: 0.14, to: 0.42 }],
             ['violet', rect(37, 57, 24, 33, 2.5), { from: 0.14, to: 0.3 }],
             ['indigo', rect(64, 42, 27, 48, 2.5), { from: 0.14, to: 0.22 }],
             ['metal', circle(21.5, 45, 7) + poly([[21.5, 48], [31, 71], [12, 71]], 5), { grow: 0.05, to: 0.18 }],
@@ -165,36 +178,37 @@ const PINS = {
             ['cream', circle(21.5, 45, 6.6), { from: 0.14, to: 0.34, bevel: 0.06 }],
         ],
     },
-    'costanza-5': streak('bronze', '5', 38),
-    'costanza-10': streak('silver', '10', 30, [
+    'costanza-5': streak('bronze', '5', 38, { enamel: 'orange', at: [50, 65], width: 48 }),
+    'costanza-10': streak('silver', '10', 30, { enamel: 'indigo', at: [50, 53], width: 66 }, [
         ['metal', circle(50, 53, 45), { to: 0.14 }],
         ['indigo', circle(50, 53, 40), { from: 0.12, to: 0.17 }],
     ], { x: 4, y: 0, k: 0.92 }),
-    'costanza-20': streak('gold', '20', 28, [
+    'costanza-20': streak('gold', '20', 28, { enamel: 'indigo', at: [50, 50], width: 66 }, [
         ['metal', star(12, 50, 42, 5), { to: 0.14 }],
         ['indigo', star(12, 44, 37, 4), { from: 0.12, to: 0.17 }],
     ], { x: 6.5, y: 3, k: 0.87 }),
-    'costanza-50': streak('gold', '50', 27, [
+    'costanza-50': streak('gold', '50', 27, { enamel: 'violet', at: [50, 56], width: 50 }, [
         ...[1, -1].flatMap(wing).map((d) => ['metal', d, { grow: 0.045, to: 0.12 }]),
-        ...[1, -1].flatMap(wing).map((d, i) => [['cream', 'lilac', 'violet'][i % 3], d, { from: 0.1, to: 0.17 + (i % 3) * 0.02 }]),
+        ...[1, -1].flatMap(wing).map((d, i) => [['cream', 'lilac', 'violet'][i % 3], d, { from: 0.1, to: 0.17 + (i % 3) * 0.02, bevel: 0.025 }]),
     ], { x: 9, y: 8, k: 0.82 }),
-    'costanza-100': streak('rainbow', '100', 21, [
+    'costanza-100': streak('rainbow', '100', 21, { enamel: 'night', at: [50, 50], width: 62 }, [
         ['metal', star(16, 50, 41, 2.5), { to: 0.16, bevel: 0.05 }],
         ['night', circle(50, 50, 33), { from: 0.14, to: 0.19 }],
         ...Array.from({ length: 16 }, (_, i) => ['gem', ((i + 0.5) / 8) * Math.PI]),
     ], { x: 11, y: 8, k: 0.78 }),
     'primo-contributo': {
         metal: 'bronze',
+        back: { enamel: 'teal', at: [50, 58], width: 50 },
         parts: [
             ['metal', poly([[20, 7], [60, 7], [81, 28], [81, 93], [20, 93]], 5), { grow: 0.055, to: 0.16 }],
             ['cream', poly([[21, 8], [57, 8], [57, 32], [80, 32], [80, 92], [21, 92]], 4), { from: 0.14, to: 0.22 }],
-            ['mint', poly([[60.5, 9.5], [79, 28.5], [60.5, 28.5]], 3), { from: 0.14, to: 0.28 }],
-            ['teal', poly([[50.5, 38], [70, 59], [58, 59], [58, 80], [43, 80], [43, 59], [31, 59]], 3), { from: 0.2, to: 0.4 }],
+            ['mint', poly([[60.5, 9.5], [79, 28.5], [60.5, 28.5]], 3), { from: 0.14, to: 0.28, bevel: 0.02 }],
+            ['teal', poly([[50.5, 38], [70, 59], [58, 59], [58, 80], [43, 80], [43, 59], [31, 59]], 3), { from: 0.2, to: 0.4, bevel: 0.025 }],
         ],
     },
     archivista: {
         metal: 'gold',
-        clutch: [50, 53],
+        back: { enamel: 'teal', at: [50, 67], width: 70 },
         parts: [
             ['metal', rect(16, 7, 54, 50, 4), { grow: 0.045, to: 0.1 }],
             ['sky', rect(17, 8, 52, 48, 3), { from: 0.08, to: 0.14 }],
@@ -209,29 +223,31 @@ const PINS = {
     },
     curioso: {
         metal: 'bronze',
+        back: { enamel: 'pink', at: [50, 40], width: 68 },
         parts: [
             ['metal', BUBBLE, { grow: 0.06, to: 0.18 }],
-            ['pink', BUBBLE, { from: 0.16, to: 0.25 }],
-            ['cream', text('?', 50, 61, 41), { from: 0.2, to: 0.4 }],
+            ['pink', BUBBLE, { from: 0.16, to: 0.25, bevel: 0.03 }],
+            ['cream', text('?', 50, 61, 41), { from: 0.2, to: 0.4, bevel: 0.03 }],
         ],
     },
     collaboratore: {
         metal: 'silver',
-        clutch: [42, 44],
+        back: { enamel: 'violet', at: [37, 57], width: 50 },
         parts: [
             ['metal', 'M56 5H76C88 5 96 14 96 27C96 36 92 43 85 47C85 53 86 58 88 64L70 49H56C44 49 36 40 36 27C36 14 44 5 56 5Z', { grow: 0.05, to: 0.12 }],
-            ['rose', 'M56 5H76C88 5 96 14 96 27C96 36 92 43 85 47C85 53 86 58 88 64L70 49H56C44 49 36 40 36 27C36 14 44 5 56 5Z', { from: 0.1, to: 0.18 }],
-            ['cream', text('?', 71, 40, 26), { from: 0.16, to: 0.27 }],
+            ['rose', 'M56 5H76C88 5 96 14 96 27C96 36 92 43 85 47C85 53 86 58 88 64L70 49H56C44 49 36 40 36 27C36 14 44 5 56 5Z', { from: 0.1, to: 0.18, bevel: 0.025 }],
+            ['cream', text('?', 71, 40, 26), { from: 0.16, to: 0.27, bevel: 0.02 }],
             ['metal', 'M26 34H48C61 34 70 44 70 57C70 71 61 80 48 80H34L16 95C17 89 17 83 16 77C8 73 4 66 4 57C4 44 13 34 26 34Z', { grow: 0.05, to: 0.26 }],
-            ['violet', 'M26 34H48C61 34 70 44 70 57C70 71 61 80 48 80H34L16 95C17 89 17 83 16 77C8 73 4 66 4 57C4 44 13 34 26 34Z', { from: 0.24, to: 0.33 }],
-            ['amber', text('!', 37, 72, 30), { from: 0.28, to: 0.45 }],
+            ['violet', 'M26 34H48C61 34 70 44 70 57C70 71 61 80 48 80H34L16 95C17 89 17 83 16 77C8 73 4 66 4 57C4 44 13 34 26 34Z', { from: 0.24, to: 0.33, bevel: 0.03 }],
+            ['honey', text('!', 37, 72, 30), { from: 0.28, to: 0.45, bevel: 0.025 }],
         ],
     },
     tutor: {
         metal: 'gold',
+        back: { enamel: 'green', at: [50, 47], width: 48 },
         parts: [
-            ['metal', poly([[50, 74], [68, 97], [55, 97], [50, 88], [45, 97], [32, 97]], 2.5), { grow: 0.03, to: 0.12, bevel: 0.02 }],
-            ['red', poly([[52, 78], [66, 96], [56, 96], [50.5, 85]], 1.5) + poly([[48, 78], [49.5, 85], [44, 96], [34, 96]], 1.5), { from: 0.1, to: 0.2, bevel: 0.015 }],
+            ...RIBBON.map((tail) => ['metal', tail, { grow: 0.045, to: 0.12, bevel: 0.02 }]),
+            ...RIBBON.map((tail) => ['red', tail, { from: 0.1, to: 0.2, bevel: 0.015 }]),
             ['metal', circle(50, 47, 29), { to: 0.18 }],
             ...laurel.map((d) => ['metal', d, { grow: 0.04, to: 0.14 }]),
             ...laurel.map((d) => ['green', d, { from: 0.12, to: 0.24, bevel: 0.035 }]),
@@ -242,6 +258,7 @@ const PINS = {
     },
     'lettore-attivo': {
         metal: 'silver',
+        back: { enamel: 'blue', at: [50, 52], width: 68 },
         parts: [
             ['metal', 'M4 24C20 15 38 17 50 26C62 17 80 15 96 24V84C80 76 62 78 50 87C38 78 20 76 4 84Z', { grow: 0.045, to: 0.12 }],
             ['blue', 'M4 24C20 15 38 17 50 26C62 17 80 15 96 24V84C80 76 62 78 50 87C38 78 20 76 4 84Z', { from: 0.1, to: 0.17 }],
@@ -256,6 +273,7 @@ const PINS = {
     },
     'maestro-del-ripasso': {
         metal: 'silver',
+        back: { enamel: 'indigo', at: [50, 50], width: 70 },
         parts: [
             ['metal', circle(50, 50, 48), { to: 0.15 }],
             ['indigo', ring(50, 50, 45, 35), { from: 0.13, to: 0.2 }],
@@ -273,17 +291,31 @@ export const PIN_SLUGS = Object.keys(PINS);
 
 const unit = (p) => new Vector2((p.x - 50) / 50, (50 - p.y) / 50);
 
-function shapesOf(d) {
-    const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`);
-    return paths.flatMap((path) => path.toShapes()).map((source) => {
-        const shape = new Shape(source.getPoints(16).map(unit));
-        shape.holes = source.holes.map((hole) => new Path(hole.getPoints(16).map(unit)));
-        return shape;
-    });
+/** Points along a closed path, as many as its curves need: a tight corner takes fewer than a wide arc. */
+function outline({ curves }) {
+    const points = curves.flatMap((curve) => (
+        curve.getPoints(curve.isLineCurve ? 1 : Math.min(32, Math.ceil(curve.getLength() / 2.5) + 3)).slice(1)
+    ));
+    const start = curves[0].getPoint(0);
+    if (start.distanceTo(points.at(-1)) > 0.001) points.unshift(start); // Closed by a straight line that is not among its curves.
+    return points.map(unit);
 }
 
-/** Rounded solid between two heights. Flat faces are shaded as a shallow dome, like poured enamel. */
-function solid(d, { from = 0, to, grow = 0, bevel = 0.03 }) {
+const drawn = new Map();
+function shapesOf(d) {
+    if (!drawn.has(d)) {
+        const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`);
+        drawn.set(d, paths.flatMap((path) => path.toShapes()).map((source) => {
+            const shape = new Shape(outline(source));
+            shape.holes = source.holes.map((hole) => new Path(outline(hole)));
+            return shape;
+        }));
+    }
+    return drawn.get(d);
+}
+
+/** Rounded solid between two heights. Flat faces are shaded as a shallow dome around `crown`, like poured enamel. */
+function solid(d, { from = 0, to, grow = 0, bevel = 0.045, crown = new Vector2() }) {
     const edge = Math.min(bevel, (to - from) / 2);
     let geometry = new ExtrudeGeometry(shapesOf(d), {
         depth: to - from - edge * 2,
@@ -304,11 +336,27 @@ function solid(d, { from = 0, to, grow = 0, bevel = 0.03 }) {
         n.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
         if (Math.abs(n.z) < 0.999) continue;
         [a, b, c].forEach((p, k) => {
-            n.set(p.x * 0.32, p.y * 0.32, Math.sign(n.z) || 1).normalize();
+            n.set((p.x - crown.x) * 0.36, (p.y - crown.y) * 0.36, Math.sign(n.z) || 1).normalize();
             normal.setXYZ(i + k, n.x, n.y, n.z);
         });
     }
     return geometry;
+}
+
+/** Colours a part from its light to its shade, darker down its sides, where less light gets in. */
+function paint(geometry, [light, shade], front = 1) {
+    const { position } = geometry.attributes;
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox;
+    const [top, bottom, color] = [new Color(light), new Color(shade), new Color()];
+    const colors = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++) {
+        const height = (position.getZ(i) - min.z) / (max.z - min.z);
+        color.lerpColors(bottom, top, (position.getY(i) - min.y) / (max.y - min.y));
+        color.multiplyScalar(0.55 + 0.45 * Math.min(1, (front > 0 ? height : 1 - height) * 1.6));
+        color.toArray(colors, i * 3);
+    }
+    geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
 }
 
 function paintRainbow(geometry) {
@@ -317,26 +365,22 @@ function paintRainbow(geometry) {
     const color = new Color();
     for (let i = 0; i < position.count; i++) {
         const turn = Math.atan2(position.getY(i), position.getX(i)) / (Math.PI * 2);
-        color.setHSL((turn * 2 + 1.55) % 1, 0.85, 0.66);
+        color.setHSL((turn * 2 + 1.55) % 1, 0.8, 0.72);
         colors.push(color.r, color.g, color.b);
     }
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
 }
 
-/** The pin as a group facing +z, about 2 units wide. `raw` gives the bare metal of a badge not won yet. */
+/** The medal as a group facing +z, about 2 units wide. `raw` gives the bare metal of a badge not won yet. */
 export function buildPin(slug, { raw = false, engraving = [] } = {}) {
-    const { metal: tier, parts, clutch = [50, 36] } = PINS[slug];
-    const metalSpec = METALS[raw ? 'raw' : tier];
-    const metal = new MeshStandardMaterial({ color: metalSpec.color, roughness: metalSpec.roughness, metalness: 1, vertexColors: Boolean(metalSpec.rainbow) });
-    const enamels = {};
-    const enamel = (name) => {
-        if (raw) return metal;
-        return enamels[name] ??= new MeshPhysicalMaterial({ color: ENAMELS[name], roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06 });
-    };
+    const { metal: tier, parts, back } = PINS[slug];
+    const body = FINISHES[raw ? 'raw' : tier];
 
     const pin = new Group();
-    const add = (geometry, material) => {
-        if (material.vertexColors) paintRainbow(geometry);
+    const add = (geometry, finish, front) => {
+        const material = raw || finish === 'metal' ? body : FINISHES.enamel;
+        if (material === FINISHES.enamel) paint(geometry, ENAMELS[finish], front);
+        if (material === FINISHES.rainbow) paintRainbow(geometry);
         const mesh = new Mesh(geometry, material);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -346,53 +390,57 @@ export function buildPin(slug, { raw = false, engraving = [] } = {}) {
 
     for (const [finish, shape, options] of parts) {
         if (finish === 'gem') {
-            const gem = add(new OctahedronGeometry(0.066, 0), enamel('sky'));
+            const gem = add(new OctahedronGeometry(0.066, 0), 'sky');
             gem.position.set(0.78 * Math.sin(shape), 0.78 * Math.cos(shape), 0.17);
             gem.rotation.z = -shape;
         } else if (finish === 'pencil') {
-            for (const [geometry, material, distance] of [
-                [new ConeGeometry(0.03, 0.08, 6).rotateX(Math.PI), enamel('night'), 0.04],
-                [new CylinderGeometry(0.1, 0.03, 0.2, 6), enamel('cream'), 0.18],
-                [new CylinderGeometry(0.1, 0.1, 0.62, 6), enamel('amber'), 0.59],
-                [new CylinderGeometry(0.105, 0.105, 0.09, 24), metal, 0.945],
-                [new CylinderGeometry(0.1, 0.1, 0.1, 24), enamel('rose'), 1.04],
+            for (const [geometry, tint, distance] of [
+                [new ConeGeometry(0.03, 0.08, 6).rotateX(Math.PI), 'night', 0.04],
+                [new CylinderGeometry(0.1, 0.03, 0.2, 6), 'cream', 0.18],
+                [new CylinderGeometry(0.1, 0.1, 0.62, 6), 'honey', 0.59],
+                [new CylinderGeometry(0.105, 0.105, 0.09, 24), 'metal', 0.945],
+                [new CylinderGeometry(0.1, 0.1, 0.1, 24), 'rose', 1.04],
             ]) {
-                const piece = add(toCreasedNormals(geometry, 0.6), material);
+                const piece = add(toCreasedNormals(geometry, 0.6), tint);
                 piece.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), PENCIL);
                 piece.position.copy(PENCIL).multiplyScalar(distance).add(new Vector3(0, 0, 0.3));
             }
+        } else if (options.from) {
+            add(solid(shape, options), finish);
         } else {
-            add(solid(shape, options), finish === 'metal' ? metal : enamel(finish));
+            add(solid(shape, { ...options, from: -BODY }), finish);
+            add(solid(shape, { from: -BODY - 0.03, to: -BODY + 0.03, grow: (options.grow ?? 0) - 0.045, bevel: 0.03 }), back.enamel, -1);
         }
     }
-
-    addBack(add, metal, clutch, engraving);
+    if (engraving.length) {
+        const { at: [x, y], width } = back;
+        const crown = unit({ x, y: y + width / 4 });
+        add(solid(rect(x - width / 2, y - width / 4, width, width / 2, 4), { from: -BODY - 0.08, to: -BODY, bevel: 0.02, crown }), 'metal');
+        pin.add(engrave(engraving, unit({ x, y }), width / 50));
+    }
     return pin;
 }
 
-/** What only shows when the pin is turned: the clutch that holds it and an engraved plate. */
-function addBack(add, metal, at, engraving) {
-    const { x, y } = unit({ x: at[0], y: at[1] });
-    const post = add(new CylinderGeometry(0.17, 0.17, 0.05, 32).rotateX(Math.PI / 2), metal);
-    post.position.set(x, y, -0.02);
-    const clutch = add(new CylinderGeometry(0.1, 0.12, 0.12, 32).rotateX(Math.PI / 2), metal);
-    clutch.position.set(x, y, -0.1);
-    if (!engraving.length) return;
-
+/** The words on the plate at the back, cut into the metal: dark, with light on their lower edge. */
+function engrave(lines, { x, y }, width) {
     const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 320;
+    canvas.width = 768;
+    canvas.height = 384;
     const pen = canvas.getContext('2d');
     pen.textAlign = 'center';
-    pen.fillStyle = '#1c1d2b';
-    engraving.forEach((line, i) => {
-        pen.font = `800 ${i ? 66 : 52}px Manrope, sans-serif`;
-        pen.fillText(line, 320, 80 + i * 92, 630);
+    lines.forEach((line, i) => {
+        const size = [54, 82, 62][i];
+        pen.font = `800 ${size}px Manrope, sans-serif`;
+        pen.font = `800 ${size * Math.min(1, 690 / pen.measureText(line).width)}px Manrope, sans-serif`;
+        for (const [shift, ink] of [[3, 'rgb(255 255 255 / 0.55)'], [0, '#1b1c2e']]) {
+            pen.fillStyle = ink;
+            pen.fillText(line, 384, [92, 208, 318][i] + shift);
+        }
     });
     const map = new CanvasTexture(canvas);
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 8;
-    const plate = add(new PlaneGeometry(1.1, 0.55).rotateY(Math.PI), new MeshStandardMaterial({ map, transparent: true, roughness: 0.7 }));
-    plate.position.set(x, y - 0.42, -0.004);
-    plate.castShadow = false;
+    const words = new Mesh(new PlaneGeometry(width, width / 2).rotateY(Math.PI), new MeshStandardMaterial({ map, transparent: true, roughness: 0.6 }));
+    words.position.set(x, y, -BODY - 0.0815);
+    return words;
 }
