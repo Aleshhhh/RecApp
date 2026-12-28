@@ -61,4 +61,4 @@
 | R3-A7 | Release 3 — Bug Fixing & UI | Track A (Badge 3D da girare con le dita, registrazione e testo HTML nei messaggi) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 14:50:32 |
 | R3-A8 | Release 3 — Bug Fixing & UI | Track A (Video tutorial in ogni sezione) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 19:09:07 |
 | R3-A9 | Release 3 — Bug Fixing & UI | Track A (Protezione dei moduli: quiz lunghi e più schede aperte) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 19:31:58 |
-| R3-A10 | Release 3 — Bug Fixing & UI | Track A (Rifiniture e bug fixing in tutte le aree, decimo giro) | In lavorazione | alessandrofusaro | track/identity-admin | 2026-12-28 19:35:34 |
+| R3-A10 | Release 3 — Bug Fixing & UI | Track A (Rifiniture e bug fixing in tutte le aree, decimo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 20:27:44 |
