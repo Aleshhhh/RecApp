@@ -54,3 +54,4 @@
 | R3-D1 | Release 3 — Bug Fixing & UI | Track D (Bug fixing Community e Gamification) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 20:01:35 |
 | R3-D2 | Release 3 — Bug Fixing & UI | Track D (Badge 3D) | Completato | alessandrofusaro | track/community-gamification | 2026-12-27 21:12:30 |
 | R3-A2 | Release 3 — Bug Fixing & UI | Track A (UI condivisa e bug fixing, secondo giro) | Completato | alessandrofusaro | track/identity-admin | 2026-12-27 21:12:26 |
+| R3-A3 | Release 3 — Bug Fixing & UI | Track A (Bug fixing e UI in tutte le aree, terzo giro) | Da iniziare | - | - | - |
