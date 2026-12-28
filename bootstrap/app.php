@@ -25,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
             RecordDailyAccess::class,
         ]);
 
+        // The links in the emails carry the site name written in the request: outside local only the one in APP_URL
+        // gets an answer (ADR-021).
+        $middleware->trustHosts();
+
         // A new password signs out the sessions opened with the old one.
         $middleware->authenticateSessions();
 

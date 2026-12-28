@@ -25,6 +25,10 @@ class AdminUserSeeder extends Seeder
             throw new RuntimeException('Configurazione account Admin incompleta in config/recapp.php.');
         }
 
+        if (app()->isProduction() && $password === 'ChangeMeRecApp2026!') {
+            throw new RuntimeException('Scegli una password per RECAPP_ADMIN_PASSWORD: quella di esempio la conosce chiunque abbia il codice.');
+        }
+
         User::query()->firstOrCreate(
             ['email' => strtolower(trim($email))],
             [

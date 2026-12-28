@@ -153,6 +153,28 @@ docker exec -it app sh -c "composer install && npm ci && npm run build && php ar
 
 ---
 
+## Su un server
+
+GitHub Actions costruisce a ogni push l'immagine di produzione `ghcr.io/aleshhhh/recapp:latest`: codice, librerie, CSS e JS sono già dentro e non si monta nessuna cartella. `compose.yml` serve solo a sviluppare: apre le porte di PostgreSQL, Redis e Silo con le password scritte in `.env.example`, quindi non va acceso su una macchina raggiungibile da Internet. Un file Compose per il server non c'è ancora (`ROADMAP.md`, F3-D1).
+
+Che cosa cambiare rispetto a `.env.example` ([ADR-021](docs/adr/ADR-021-a-server-knows-its-own-address.md)):
+
+| Variabile | Sul server |
+|---|---|
+| `APP_ENV`, `APP_DEBUG` | `production` e `false` |
+| `APP_KEY` | una chiave nuova: `php artisan key:generate --show` |
+| `APP_URL` | l'indirizzo vero, con `https://`. Il sito risponde solo a questo nome e ai suoi sottodomini, agli altri dà errore 400 |
+| `TRUSTED_PROXIES` | chi gestisce HTTPS davanti a Nginx (Caddy, Traefik, un bilanciatore): il suo indirizzo IP, o `private_ranges` se è nella stessa rete Docker. Se manca, le pagine chiedono CSS e JS in `http`, il browser li blocca, e tutti gli studenti contano come uno solo nei limiti di accesso e registrazione |
+| `AWS_PUBLIC_ENDPOINT` | l'indirizzo `https://` da cui i browser raggiungono Silo: i PDF si aprono da lì |
+| `DB_PASSWORD`, `AWS_SECRET_ACCESS_KEY`, `RECAPP_ADMIN_PASSWORD` | password nuove. Con quella di esempio l'account admin non viene creato |
+| `MAIL_*` | un server SMTP vero: Mailpit non consegna le email |
+
+- **Primo avvio e aggiornamenti:** `php artisan migrate --force --seed` nel container dell'applicazione.
+- **Missioni di mezzanotte e pulizie:** un secondo container della stessa immagine con `php artisan schedule:work`.
+- **Nginx:** usa `docker/nginx/default.conf`, raggiunge l'applicazione con il nome `app` e gli serve la cartella `public/` della stessa versione dell'immagine. Se la passi con un volume Docker, svuotalo a ogni aggiornamento, altrimenti restano CSS e JS vecchi.
+
+---
+
 ## Porte e servizi
 
 | Servizio | URL / Porta | Note |
