@@ -255,3 +255,22 @@ test('a thread view counts once per person per session and never for its author'
 
     expect($thread->refresh()->views_count)->toBe(2);
 });
+
+test('the student chooses the course of a new discussion or upload, unless there is only one', function (): void {
+    $student = User::factory()->create();
+    $courses = Course::factory()->count(2)->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $courses[0]->id]);
+
+    $this->actingAs($student);
+    foreach ([route('community.create'), route('materials.index')] as $page) {
+        $this->get($page)->assertOk()->assertDontSee("Scegli l'insegnamento…", false);
+    }
+
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $courses[1]->id]);
+    foreach ([route('community.create'), route('materials.index')] as $page) {
+        $this->get($page)->assertOk()->assertSee("<option value=\"\">Scegli l'insegnamento…</option>", false);
+    }
+
+    // Coming from a course, that one is already chosen.
+    $this->get(route('community.create', ['course' => $courses[1]->id]))->assertOk()->assertViewHas('selectedCourseId', $courses[1]->id);
+});

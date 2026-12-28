@@ -9,6 +9,7 @@ use App\Http\Requests\StudyPlans\CloneStudyPlanRequest;
 use App\Http\Requests\StudyPlans\DeleteStudyPlanRequest;
 use App\Http\Requests\StudyPlans\StoreStudyPlanRequest;
 use App\Http\Requests\StudyPlans\UpdateStudyPlanRequest;
+use App\Models\Course;
 use App\Models\StudyPlan;
 use App\Services\StudyPlans\StudyPlanService;
 use Illuminate\Contracts\View\View;
@@ -38,7 +39,10 @@ final class StudyPlanController extends Controller
 
         return view('study-plans.editor', [
             'courses' => $courses,
-            'selectedCourseId' => is_numeric($request->query('course')) ? (int) $request->query('course') : ($courses->first()?->id),
+            // Without materials there is nothing to put in a plan: start from a course that has some.
+            'selectedCourseId' => is_numeric($request->query('course'))
+                ? (int) $request->query('course')
+                : ($courses->first(static fn (Course $course): bool => $course->materials->isNotEmpty()) ?? $courses->first())?->id,
             'aiQuizEnabled' => (bool) config('services.ai_quiz.enabled', false),
         ]);
     }

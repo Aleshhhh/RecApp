@@ -212,3 +212,19 @@ test('enrolled peer can clone a public StudyPlan with deep-copied items and quiz
     expect(StudyPlan::query()->whereKey($source->id)->exists())->toBeFalse()
         ->and($cloned->fresh()?->source_study_plan_id)->toBeNull();
 });
+
+test('the editor starts from a course that has materials and says how many each one has', function (): void {
+    $student = User::factory()->create();
+    [$empty, $full] = Course::factory()->count(2)->sequence(['name' => 'Algebra', 'code' => 'ALG'], ['name' => 'Zoologia', 'code' => 'ZOO'])->create()->all();
+    foreach ([$empty, $full] as $course) {
+        CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    }
+
+    $this->actingAs($student)->get(route('study-plans.create'))->assertOk()->assertViewHas('selectedCourseId', $empty->id);
+
+    Material::factory()->count(2)->create(['course_id' => $full->id]);
+    $this->get(route('study-plans.create'))->assertOk()
+        ->assertViewHas('selectedCourseId', $full->id)
+        ->assertSeeInOrder(['Algebra (ALG), nessun materiale', 'Zoologia (ZOO), 2 materiali']);
+    $this->get(route('study-plans.create', ['course' => $empty->id]))->assertViewHas('selectedCourseId', $empty->id);
+});

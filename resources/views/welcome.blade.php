@@ -94,7 +94,7 @@
                     <p class="mt-1 text-muted">Dispense, appunti, slide ed esercizi svolti, divisi per insegnamento e anno accademico.</p>
                 </li>
                 <li>
-                    <div aria-hidden="true" class="grid h-52 content-center rounded-2xl border border-line bg-panel px-4">
+                    <div aria-hidden="true" class="grid min-h-52 content-center rounded-2xl border border-line bg-panel px-4">
                         <ol class="recapp-path">
                             @foreach ([['Modello ISO/OSI', 'Completato, quiz all’86%', 'done'], ['Livello di collegamento', 'Sei a pagina 12 di 30', 'now'], ['Livello di rete', 'Bloccato', 'locked']] as [$step, $note, $state])
                                 <li @class(['flex items-start gap-3 rounded-xl px-2 py-2', 'is-done' => $state === 'done', 'bg-brand-soft' => $state === 'now'])>
@@ -122,7 +122,7 @@
                     <p class="mt-1 text-muted">Leggi il PDF, supera il quiz e sblocchi la tappa dopo. RecApp ti dice quando ripassare.</p>
                 </li>
                 <li>
-                    <div aria-hidden="true" class="grid h-52 content-center gap-3 overflow-hidden rounded-2xl border border-line bg-panel px-4">
+                    <div aria-hidden="true" class="grid min-h-52 content-center gap-3 rounded-2xl border border-line bg-panel px-4">
                         <div class="flex items-end gap-2.5">
                             <x-ui.avatar name="Marta Lisi" size="size-8 text-xs" />
                             <p class="max-w-[85%] rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5">Perché TCP usa tre messaggi per aprire la connessione, e non due?</p>

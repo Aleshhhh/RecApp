@@ -5,6 +5,7 @@
 @section('auth_description', 'Entra nel tuo spazio di studio con le credenziali del tuo account RecApp.')
 
 @section('content')
+    <x-ui.notice data-draft-waiting hidden class="mb-4">Accedi di nuovo: quello che avevi iniziato a scrivere è ancora qui.</x-ui.notice>
     <div x-data="{ email: @js(old('email', '')), password: '' }">
         <form method="POST" action="{{ route('identity.login.submit') }}" class="grid gap-4">
             @csrf

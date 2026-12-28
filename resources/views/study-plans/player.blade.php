@@ -163,6 +163,33 @@
             </x-ui.panel>
         @endif
 
+        @if (session('plan_completed'))
+            @php
+                $firstReview = $studyPlan->spaced_retrieval_enabled
+                    ? $statesByItem->whereNotNull('next_review_date')->sortBy('next_review_date')->first()
+                    : null;
+            @endphp
+            <x-ui.panel class="recapp-enter flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5">
+                <div class="min-w-0 flex-[1_1_20rem]">
+                    <h2 class="font-display text-lg font-extrabold tracking-[-.025em]">E adesso?</h2>
+                    <p class="mt-1 text-pretty text-muted">
+                        {{ match (true) {
+                            $firstReview === null => 'Guarda la tua posizione tra i colleghi, oppure scegli un altro percorso.',
+                            $firstReview->isReviewDue() => 'Hai già un ripasso da fare: lo trovi nella dashboard.',
+                            default => 'Il primo ripasso è il '.$firstReview->next_review_date->isoFormat('D MMMM').': quel giorno lo trovi nella dashboard.',
+                        } }}
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @can('create', [\App\Models\StudyPlanReview::class, $studyPlan])
+                        <x-ui.button :href="route('study-plans.reviews.index', $studyPlan)">Lascia una recensione</x-ui.button>
+                    @endcan
+                    <x-ui.button variant="secondary" :href="route('gamification.leaderboard.study-plan', $studyPlan)">Classifica del piano</x-ui.button>
+                    <x-ui.button variant="secondary" :href="route('study-plans.index')">Altri piani</x-ui.button>
+                </div>
+            </x-ui.panel>
+        @endif
+
         <div class="grid items-start gap-4 xl:grid-cols-[290px_minmax(0,1fr)]">
             <aside x-data="{ indexOpen: false }" class="rounded-2xl border border-line bg-panel p-4 sm:p-5">
                 <div class="relative flex items-center justify-between gap-3">
@@ -232,6 +259,16 @@
                         </li>
                     @endforeach
                 </ol>
+                @unless (session('plan_completed'))
+                <a
+                    href="{{ route('gamification.leaderboard.study-plan', $studyPlan) }}"
+                    class="recapp-row mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 font-bold text-brand max-xl:hidden"
+                    :class="{ 'max-xl:hidden': ! indexOpen }"
+                >
+                    <x-ui.icon name="trophy" :size="17" />
+                    Classifica del piano
+                </a>
+                @endunless
             </aside>
 
             <section class="min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-6">
@@ -241,6 +278,9 @@
                     @php
                         $activeState = $statesByItem->get($activeItem->id);
                         $activeCompleted = (bool) $activeState?->isCompleted();
+                        $activeFormat = $activeItem->material?->storedFile?->format;
+                        $isPdf = $activeFormat === null || $activeFormat === \App\Enums\FileFormat::Pdf;
+                        $justPassed = ! $isArchived && $reviewedAttempt?->passed === true;
                     @endphp
                     <div
                         x-data="studyPlanPlayer({
@@ -256,9 +296,11 @@
                                 <h2 class="font-display text-2xl leading-tight font-extrabold tracking-[-.03em] tabular-nums">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
                                 <p class="mt-1 text-xs text-muted tabular-nums">
                                     @if ($activeItem->title !== null && $activeItem->title !== $activeItem->material?->title)
-                                        Materiale: {{ $activeItem->material?->title }} &middot;
+                                        Materiale: {{ $activeItem->material?->title }} @if ($isPdf) &middot; @endif
                                     @endif
-                                    Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
+                                    @if ($isPdf)
+                                        Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
+                                    @endif
                                 </p>
                             </div>
                             @if ($activeCompleted)
@@ -271,7 +313,14 @@
                         <div class="rounded-xl bg-surface p-4">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex flex-wrap items-center gap-3">
-                                    <x-recapp.file-sheet :format="$activeItem->material?->storedFile?->format" />
+                                    <x-recapp.file-sheet :format="$activeFormat" />
+                                    @if (! $isPdf)
+                                        <x-ui.button :href="route('materials.download', $activeItem->material)">
+                                            <x-ui.icon name="download" :size="16" />
+                                            Scarica il file
+                                        </x-ui.button>
+                                        <p class="flex-[1_1_16rem] text-pretty text-muted">Solo i PDF si leggono qui dentro: apri questo dal tuo dispositivo, poi torna a segnarlo come completato.</p>
+                                    @else
                                     <x-ui.button type="button" x-on:click="loadPdf()" ::disabled="loadingPdf">
                                         <x-ui.icon name="book-open" :size="16" />
                                         <span x-text="loadingPdf ? 'Caricamento PDF…' : (pdfUrl ? 'Ricarica PDF' : (savedPage > 1 ? `Riprendi da pagina ${savedPage}` : 'Apri documento PDF'))">Apri documento PDF</span>
@@ -282,9 +331,10 @@
                                             <x-ui.icon name="arrow-right" :size="15" />
                                         </x-ui.button>
                                     </template>
+                                    @endif
                                 </div>
 
-                                @if (! $isArchived)
+                                @if (! $isArchived && $isPdf)
                                     <div class="flex flex-wrap items-center gap-2">
                                         <label class="font-semibold text-muted" for="pdf_page_input">Sei a pagina</label>
                                         <div class="w-20 max-sm:w-18">
@@ -311,15 +361,8 @@
                             </template>
                         </div>
 
-                        @if (! $isArchived && ! $activeCompleted)
-                            <form method="POST" action="{{ route('study-plans.items.complete', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}">
-                                @csrf
-                                <input type="hidden" name="page" x-bind:value="currentPage">
-                                <x-ui.button type="submit" variant="soft">
-                                    <x-ui.icon name="check" :size="16" />
-                                    {{ $activeItem->is($studyPlan->items->last()) ? 'Segna file come completato' : 'Segna file come completato e sblocca il prossimo' }}
-                                </x-ui.button>
-                            </form>
+                        @if (! $isArchived && ! $justPassed && ! ($activeCompleted && $activeItem->is($studyPlan->items->last())))
+                            <x-recapp.next-step :plan="$studyPlan" :item="$activeItem" :completed="$activeCompleted" />
                         @endif
 
                         @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
@@ -332,7 +375,7 @@
                                 </div>
 
                                 @if ($reviewedAttempt !== null)
-                                    <section tabindex="-1" autofocus aria-labelledby="quiz-results-title" class="scroll-mt-24 overflow-hidden rounded-xl border {{ $reviewedAttempt->passed ? 'border-success/35' : 'border-danger/35' }}">
+                                    <section tabindex="-1" autofocus aria-labelledby="quiz-results-title" class="scroll-mt-24 overflow-clip rounded-xl border {{ $reviewedAttempt->passed ? 'border-success/35' : 'border-danger/35' }}">
                                         <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-5 {{ $reviewedAttempt->passed ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' }}">
                                             <span aria-hidden="true" class="recapp-mark font-display text-2xl font-extrabold tracking-[-.03em]">
                                                 <svg viewBox="0 0 116 68"><path pathLength="1" d="M76 7C46 1 9 10 6 33c-3 21 27 30 55 29 29-1 51-13 49-32C108 11 74 3 42 12" /></svg>
@@ -342,7 +385,12 @@
                                                 <h4 id="quiz-results-title" class="font-display text-lg font-extrabold tracking-[-.02em] tabular-nums">
                                                     Risultato del tentativo: {{ $reviewedAttempt->correct_answers }} su {{ $reviewedAttempt->total_questions }} ({{ str_replace('.', ',', (string) round($reviewedAttempt->score_percentage, 1)) }}%)
                                                 </h4>
-                                                <p class="mt-0.5 font-semibold">{{ $reviewedAttempt->passed ? 'Quiz superato.' : 'Quiz da ripetere: rileggi le spiegazioni e riprova.' }}</p>
+                                                <p class="mt-0.5 font-semibold tabular-nums">
+                                                    {{ $reviewedAttempt->passed ? 'Quiz superato.' : 'Quiz da ripetere: rileggi le spiegazioni e riprova.' }}
+                                                    @if ($justPassed && $studyPlan->spaced_retrieval_enabled && $activeState?->next_review_date)
+                                                        Prossimo ripasso il {{ $activeState->next_review_date->isoFormat('D MMMM') }}.
+                                                    @endif
+                                                </p>
                                             </div>
                                             <span aria-hidden="true" class="flex flex-wrap gap-1">
                                                 @foreach ($reviewedAttempt->answers ?? [] as $answer)
@@ -371,11 +419,23 @@
                                                 </li>
                                             @endforeach
                                         </ol>
+                                        @if ($justPassed)
+                                            {{-- In sight while the answers are read; on phones above the tab bar. --}}
+                                            <div class="sticky bottom-0 border-t border-line bg-panel px-4 py-3 max-md:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]">
+                                                <x-recapp.next-step :plan="$studyPlan" :item="$activeItem" :completed="$activeCompleted" :review="$nextReview" variant="primary" />
+                                            </div>
+                                        @endif
                                     </section>
                                 @endif
 
-                                @if ($reviewedAttempt !== null && ! $isArchived)
-                                    <h4 class="font-display text-lg font-extrabold tracking-[-.02em]">{{ $reviewedAttempt->passed ? 'Rifai il quiz' : 'Riprova il quiz' }}</h4>
+                                @if ($justPassed)
+                                    <details class="group/again">
+                                        <summary class="recapp-row mb-4 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 font-display text-lg font-extrabold tracking-[-.02em] [&::-webkit-details-marker]:hidden">
+                                            Rifai il quiz
+                                            <x-ui.icon name="chevron-down" :size="17" class="text-muted transition-transform group-open/again:rotate-180" />
+                                        </summary>
+                                @elseif ($reviewedAttempt !== null && ! $isArchived)
+                                    <h4 class="font-display text-lg font-extrabold tracking-[-.02em]">Riprova il quiz</h4>
                                 @endif
 
                                 <form method="POST" action="{{ route('study-plans.quiz.submit', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}" class="grid gap-4">
@@ -447,6 +507,9 @@
                                         </div>
                                     @endif
                                 </form>
+                                @if ($justPassed)
+                                    </details>
+                                @endif
 
                                 @if (! $isArchived)
                                     <details class="group text-xs text-muted">

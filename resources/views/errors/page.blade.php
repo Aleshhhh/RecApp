@@ -19,6 +19,9 @@
             <p class="font-bold text-brand-ink tabular-nums">Errore {{ $status }}</p>
             <h1 class="mt-1 font-display text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.12] font-extrabold tracking-[-0.03em]">@yield('title')</h1>
             <p class="mt-3 text-[15px] leading-relaxed text-muted">@yield('description')</p>
+            @unless (request()->isMethod('GET'))
+                <p data-draft-waiting hidden class="mt-3 font-semibold">Quello che avevi scritto non è andato perso: riapri la pagina e lo ritrovi nel modulo.</p>
+            @endunless
             <div class="mt-6 flex flex-wrap gap-2.5">
                 @if ($signedIn)
                     <x-ui.button :href="route('dashboard')">Vai alla dashboard</x-ui.button>

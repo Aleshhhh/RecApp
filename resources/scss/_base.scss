@@ -128,6 +128,40 @@ button[aria-busy='true'] {
     background-image: radial-gradient(circle, #fff 34%, transparent 38%);
 }
 
+// Windows high contrast removes every background: what is drawn only with one takes the colours of the system.
+@media (forced-colors: active) {
+    // A drawing (SVG) keeps the colours of the theme: this one has words in it.
+    .recapp-curve {
+        --color-ink: CanvasText;
+        --color-muted: CanvasText;
+        --color-chart: Highlight;
+    }
+
+    [role='progressbar'] > *,
+    .bg-star,
+    .bg-chart,
+    .bg-chart-miss {
+        forced-color-adjust: none;
+        background-color: Highlight;
+    }
+
+    // Not passed: the list under the chart says it in words too.
+    .bg-chart-miss {
+        background-color: GrayText;
+    }
+
+    [role='progressbar'],
+    .bg-brand,
+    .bg-red-700 {
+        border: 1px solid;
+    }
+
+    a[aria-current='page']:not(header *) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}
+
 :where(a, button, input, select, textarea, summary, section, [role='button'], [role='tab']):focus-visible {
     outline: 2px solid var(--color-brand, #4940cf);
     outline-offset: 2px;

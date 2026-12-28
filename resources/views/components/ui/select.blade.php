@@ -15,7 +15,8 @@
 
     $wrapperClass = $isAutoWidth
         ? 'relative inline-block w-auto max-w-full align-middle'
-        : 'relative block w-full';
+        // Its longest option must not widen the form: on a phone the form would leave the screen.
+        : 'relative block w-full contain-inline-size';
 
     $triggerClass = implode(' ', array_filter([
         'flex min-h-11 items-center justify-between gap-2.5 border bg-panel px-3 text-left text-sm font-medium transition-colors',
@@ -60,6 +61,7 @@
         x-bind:aria-controls="_rsListId"
         x-bind:aria-label="_rsAriaLabel || null"
         x-bind:aria-invalid="_rsInvalid ? 'true' : null"
+        role="combobox"
         aria-haspopup="listbox"
         class="{{ $triggerClass }}"
         x-bind:class="{
@@ -117,6 +119,11 @@
                     <input
                         x-ref="rsSearch"
                         type="text"
+                        role="combobox"
+                        aria-expanded="true"
+                        aria-autocomplete="list"
+                        x-bind:aria-controls="_rsListId"
+                        x-bind:aria-activedescendant="_rsActiveId"
                         x-model="_rsQuery"
                         x-on:input="_rsOnSearchInput()"
                         x-on:keydown="_rsMenuKeydown($event)"
@@ -143,6 +150,7 @@
             x-bind:id="_rsListId"
             role="listbox"
             tabindex="-1"
+            x-bind:aria-activedescendant="_rsActiveId"
             x-on:keydown="_rsMenuKeydown($event)"
             x-bind:aria-label="_rsAriaLabel || 'Opzioni'"
             class="recapp-select-list max-h-64 overflow-y-auto overscroll-contain p-1.5"
@@ -158,6 +166,7 @@
                     <button
                         type="button"
                         role="option"
+                        x-bind:id="`${_rsListId}-${optIdx}`"
                         x-bind:data-rs-index="optIdx"
                         x-bind:disabled="opt.disabled"
                         x-bind:aria-selected="opt.value === _rsValue ? 'true' : 'false'"

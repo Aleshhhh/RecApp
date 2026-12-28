@@ -322,8 +322,22 @@
                     <x-ui.section-title title="I miei insegnamenti" :to="route('materials.subjects')" link="Tutte le materie" />
 
                     @if ($courseBreakdown !== [])
-                        <x-ui.panel class="grid p-1.5 sm:grid-cols-2">
-                            @foreach ($courseBreakdown as $course)
+                        @php
+                            // The ones being studied come first: in the third year a student follows more than twenty.
+                            $courseList = collect($courseBreakdown)->sortByDesc(static fn (array $course): bool => $course['total_items'] > 0)->values();
+                            $courseParts = $courseList->count() > 10 ? [$courseList->take(8), $courseList->skip(8)] : [$courseList];
+                        @endphp
+                        <x-ui.panel class="overflow-hidden">
+                            @foreach ($courseParts as $part)
+                            @if (! $loop->first)
+                                <details class="group/more border-t border-line">
+                                    <summary class="recapp-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-bold text-brand sm:px-5 [&::-webkit-details-marker]:hidden">
+                                        Altri {{ $part->count() }} insegnamenti
+                                        <x-ui.icon name="chevron-down" :size="16" class="transition-transform group-open/more:rotate-180" />
+                                    </summary>
+                            @endif
+                            <div class="grid p-1.5 sm:grid-cols-2">
+                            @foreach ($part as $course)
                                 <a href="{{ route('materials.subject', $course['course_id']) }}" class="recapp-row group flex min-w-0 items-center gap-3.5 rounded-[9px] p-2.5 sm:px-3">
                                     <x-recapp.course-tile :id="$course['course_id']" :name="$course['name']" />
                                     <span class="min-w-0 flex-1">
@@ -338,6 +352,11 @@
                                         @endif
                                     </span>
                                 </a>
+                            @endforeach
+                            </div>
+                            @if (! $loop->first)
+                                </details>
+                            @endif
                             @endforeach
                         </x-ui.panel>
                     @else
@@ -384,7 +403,7 @@
                                                 {{ $plan['course_name'] }}@if ($plan['average_quiz_score'] !== null), media quiz {{ number_format($plan['average_quiz_score'], 0) }}%@endif
                                             </span>
                                         </span>
-                                        <x-ui.pill tone="teal"><x-ui.icon name="check" :size="13" /> Completato</x-ui.pill>
+                                        <x-ui.pill tone="teal" class="max-sm:hidden"><x-ui.icon name="check" :size="13" /> Completato</x-ui.pill>
                                     </a>
                                 </li>
                             @endforeach

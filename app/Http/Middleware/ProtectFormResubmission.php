@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * 1. Injects a signed single-use code (`_form_nonce`) into every HTML form containing `@csrf`.
  * 2. Aborts with HTTP 419 when a form comes back without its code, with a forged one or with one already used.
  * 3. Sends strict `no-store` headers on HTML responses to disable browser bfcache.
+ * 4. Tells the next page which form arrived, so the browser forgets the text it was keeping (ADR-019).
  *
  * It remembers the used codes, not the open ones: a list of open forms would need a limit, and two pages
  * opened at the same moment would overwrite each other's (ADR-018).
@@ -51,6 +52,10 @@ final class ProtectFormResubmission
         }
 
         $response = $next($request);
+
+        if ($isMutation && $request->hasSession() && $response->isRedirection()) {
+            $request->session()->flash('taken_form', $request->url());
+        }
 
         if ($this->isHtmlResponse($response)) {
             $this->applyNoStoreHeaders($response);
