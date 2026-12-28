@@ -18,67 +18,61 @@
             </a>
         </div>
 
-        <x-ui.panel class="p-5 sm:p-6">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="min-w-0 flex-[1_1_18rem]">
-                    <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <x-ui.pill>{{ $material->course?->code ?? 'Corso' }} · {{ $material->course?->name ?? 'Insegnamento' }}</x-ui.pill>
-                        <x-ui.pill tone="neutral">{{ $material->type->label() }} &middot; A.A. {{ $material->academic_year }}</x-ui.pill>
-                        @if ($isArchived)
-                            <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
-                        @endif
-                    </div>
+        <x-ui.panel class="flex flex-wrap items-start gap-x-5 gap-y-4 p-5 sm:p-6">
+            <x-recapp.file-sheet :format="$material->storedFile?->format" class="recapp-sheet-large max-sm:hidden" />
 
-                    <h1 class="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{{ $material->title }}</h1>
-                    @if ($material->description)
-                        <p class="mt-2 max-w-3xl text-sm text-muted text-pretty">{{ $material->description }}</p>
+            <div class="min-w-0 flex-[1_1_18rem]">
+                <h1 class="font-display text-2xl leading-tight font-extrabold tracking-[-.025em] text-balance text-ink sm:text-3xl">{{ $material->title }}</h1>
+                @if ($material->description)
+                    <p class="mt-2 max-w-3xl text-muted text-pretty">{{ $material->description }}</p>
+                @endif
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <x-recapp.course-chip :course="$material->course" />
+                    @if ($isArchived)
+                        <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
                     @endif
-                    <p class="mt-2 text-xs text-muted tabular-nums">
-                        Caricato da <strong>{{ $material->author?->name ?? 'Utente eliminato' }}</strong>
-                        &middot; {{ $material->download_count }} download
-                    </p>
                 </div>
-
-                <x-ui.button variant="primary" :href="route('materials.download', $material)">
-                    <x-ui.icon name="download" :size="15" />
-                    Scarica
-                </x-ui.button>
+                <p class="mt-2 text-xs text-muted tabular-nums">
+                    {{ $material->type->label() }} {{ $material->academic_year }}
+                    &middot; {{ $material->author?->name ?? 'Utente eliminato' }}
+                    &middot; {{ $material->download_count }} download
+                </p>
             </div>
+
+            <x-ui.button variant="primary" :href="route('materials.download', $material)">
+                <x-ui.icon name="download" :size="15" />
+                Scarica
+            </x-ui.button>
         </x-ui.panel>
 
         {{-- Riepilogo valutazioni --}}
         @if ($totalReviews > 0)
-            <div class="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-                <x-ui.panel class="flex flex-col items-center justify-center p-6 text-center">
-                    <p class="text-xs font-bold uppercase tracking-wide text-muted">Valutazione media</p>
-                    <p class="mt-2 font-display text-5xl font-extrabold text-brand tabular-nums">
-                        {{ number_format((float) $average, 1, ',', '.') }}
+            <x-ui.panel class="grid items-center gap-x-10 gap-y-5 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-6">
+                <div>
+                    <p class="font-display text-5xl leading-none font-extrabold tracking-[-.04em] text-ink tabular-nums">
+                        {{ number_format((float) $average, 1, ',', '.') }}<span class="text-xl font-bold tracking-normal text-muted"> su 5</span>
                     </p>
-                    <p class="mt-2 text-sm font-semibold text-ink tabular-nums">
-                        {{ trans_choice('Basata su :count recensione|Basata su :count recensioni', $totalReviews) }}
+                    <x-ui.stars :value="$average" :size="22" class="mt-3" />
+                    <p class="mt-1 text-muted tabular-nums">
+                        {{ trans_choice(':count recensione|:count recensioni', $totalReviews) }}
                     </p>
-                </x-ui.panel>
+                </div>
 
-                <x-ui.panel class="space-y-3 p-5 sm:p-6">
-                    <h2 class="font-display text-lg font-extrabold text-ink">Distribuzione punteggi</h2>
-                    <div class="space-y-2.5">
-                        @for ($stars = 5; $stars >= 1; $stars--)
-                            @php
-                                $countForStar = $summary['distribution'][$stars] ?? 0;
-                                $percent = (int) round(($countForStar / $totalReviews) * 100);
-                            @endphp
-                            <div class="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-sm tabular-nums">
-                                <span class="flex items-center gap-1 font-bold whitespace-nowrap text-ink">
-                                    <x-ui.icon name="star" :size="14" class="text-warning" />
-                                    {{ $stars }} {{ $stars === 1 ? 'stella' : 'stelle' }}
-                                </span>
-                                <x-ui.progress-bar :value="$percent" :label="'Percentuale valutazioni da '.$stars.' stelle'" />
-                                <span class="text-right text-xs font-bold text-muted">{{ $countForStar }}</span>
-                            </div>
-                        @endfor
-                    </div>
-                </x-ui.panel>
-            </div>
+                <dl class="grid gap-2 sm:border-l sm:border-line sm:pl-10">
+                    @for ($stars = 5; $stars >= 1; $stars--)
+                        @php
+                            $countForStar = $summary['distribution'][$stars] ?? 0;
+                        @endphp
+                        <div class="grid grid-cols-[4.5rem_1fr_1.5rem] items-center gap-3 tabular-nums">
+                            <dt class="font-semibold whitespace-nowrap">{{ $stars }} {{ $stars === 1 ? 'stella' : 'stelle' }}</dt>
+                            <dd class="order-last text-right text-xs font-bold text-muted">{{ $countForStar }}</dd>
+                            <dd aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-line">
+                                <span class="block h-full rounded-full bg-star recapp-w-{{ (int) round(($countForStar / $totalReviews) * 100) }}"></span>
+                            </dd>
+                        </div>
+                    @endfor
+                </dl>
+            </x-ui.panel>
         @endif
 
         {{-- Form valutazione --}}
@@ -92,16 +86,10 @@
                     @csrf
                     <x-ui.honeypot />
 
-                    <x-ui.label title="Valutazione (da 1 a 5 stelle)">
-                        <x-ui.select name="rating" required>
-                            @for ($score = 5; $score >= 1; $score--)
-                                <option value="{{ $score }}" @selected((int) old('rating', $userReview?->rating ?? 5) === $score)>
-                                    {{ $score }} {{ $score === 1 ? 'stella' : 'stelle' }}
-                                </option>
-                            @endfor
-                        </x-ui.select>
+                    <div>
+                        <x-ui.star-input name="rating" title="Quanto ti è stato utile?" :value="old('rating', $userReview?->rating)" />
                         <x-ui.field-error name="rating" />
-                    </x-ui.label>
+                    </div>
 
                     <x-ui.label title="Commento (facoltativo, max 1000 caratteri)">
                         <x-ui.textarea name="comment" rows="3" maxlength="1000" placeholder="Segnala chiarezza, completezza ed eventuali suggerimenti utili ai colleghi…">{{ old('comment', $userReview?->comment) }}</x-ui.textarea>
@@ -116,13 +104,11 @@
                 </form>
             </x-ui.panel>
         @elseif ($isArchived)
-            <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
+            <x-ui.notice tone="warning" icon="lock-keyhole">
                 Questo insegnamento è archiviato in sola lettura storica: le recensioni restano consultabili ma non è possibile aggiungerne o eliminarne.
-            </div>
+            </x-ui.notice>
         @elseif ($isAuthor)
-            <div role="status" class="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted">
-                Non puoi valutare un materiale didattico caricato da te.
-            </div>
+            <x-ui.notice>Non puoi valutare un materiale didattico caricato da te.</x-ui.notice>
         @endif
 
         {{-- Lista recensioni --}}
@@ -131,45 +117,39 @@
                 Recensioni ({{ $totalReviews }})
             </h2>
 
-            @forelse ($summary['reviews'] as $review)
-                <x-ui.panel class="p-5">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <x-ui.avatar :name="$review->user?->name ?? 'Utente eliminato'" size="size-9 text-xs" />
-                            <div>
+            @if ($totalReviews > 0)
+                <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
+                    @foreach ($summary['reviews'] as $review)
+                        <li class="flex items-start gap-3.5 p-4 sm:p-5">
+                            <x-ui.avatar :name="$review->user?->name ?? 'Utente eliminato'" size="size-10" aria-hidden="true" />
+                            <div class="min-w-0 flex-1">
                                 <p class="font-bold text-ink">{{ $review->user?->name ?? 'Utente eliminato' }}</p>
-                                <p class="text-xs text-muted tabular-nums">
-                                    {{ $review->updated_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
+                                <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted tabular-nums">
+                                    <x-ui.stars :value="$review->rating" :size="14" />
+                                    <span class="sr-only">{{ $review->rating }} su 5,</span>
+                                    {{ $review->updated_at?->timezone(config('app.timezone'))->format('d/m/Y') }}
                                 </p>
+                                @if ($review->comment)
+                                    <p class="mt-2 max-w-[75ch] leading-relaxed whitespace-pre-wrap text-ink">{{ $review->comment }}</p>
+                                @endif
                             </div>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-                            <x-ui.pill tone="orange" class="tabular-nums">
-                                ★ {{ $review->rating }}/5
-                            </x-ui.pill>
-
                             @can('delete', $review)
                                 <form method="POST" action="{{ route('materials.reviews.destroy', ['material' => $material, 'review' => $review]) }}">
                                     @csrf
                                     @method('DELETE')
                                     <x-ui.honeypot />
-                                    <x-ui.button type="submit" variant="secondary">
-                                        <x-ui.icon name="trash-2" :size="14" />
-                                        Elimina
+                                    <x-ui.button type="submit" variant="danger-subtle" title="Elimina la recensione">
+                                        <x-ui.icon name="trash-2" :size="16" />
+                                        <span class="sr-only">Elimina la recensione di {{ $review->user?->name ?? 'Utente eliminato' }}</span>
                                     </x-ui.button>
                                 </form>
                             @endcan
-                        </div>
-                    </div>
-
-                    @if ($review->comment)
-                        <p class="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-ink">{{ $review->comment }}</p>
-                    @endif
-                </x-ui.panel>
-            @empty
-                <x-ui.empty title="Ancora nessuna recensione" :description="$canReview ? 'Sii il primo studente del corso a valutare l\'utilità di questo materiale.' : 'Quando qualcuno lo valuta, la recensione appare qui.'" />
-            @endforelse
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <x-ui.empty icon="star" title="Ancora nessuna recensione" :description="$canReview ? 'Sii il primo studente del corso a valutare l\'utilità di questo materiale.' : 'Quando qualcuno lo valuta, la recensione appare qui.'" />
+            @endif
         </section>
     </div>
 @endsection

@@ -198,6 +198,25 @@ test('only courses of the own degree and current year of study are compulsory', 
     $this->deleteJson(route('materials.courses.unenroll', $otherYear))->assertOk();
 });
 
+test('the full catalogue is split into pages', function (): void {
+    $program = DegreeProgram::factory()->create();
+    foreach (range(1, 25) as $number) {
+        Course::factory()->create([
+            'degree_program_id' => $program->id,
+            'code' => sprintf('ZZ%03d', $number),
+            'name' => sprintf('Corso %03d', $number),
+            'year_of_study' => 1,
+            'semester' => 1,
+        ]);
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('materials.subjects', ['scope' => 'all']))
+        ->assertSee('ZZ024')->assertDontSee('ZZ025')->assertSee('scope=all&amp;page=2', false);
+    $this->get(route('materials.subjects', ['scope' => 'all', 'page' => 2]))
+        ->assertSee('ZZ025')->assertDontSee('ZZ024');
+});
+
 test('plan counter and plan list include only the plans the viewer can open', function (): void {
     $course = Course::factory()->create();
     $student = User::factory()->create();

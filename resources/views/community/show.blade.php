@@ -9,21 +9,23 @@
         $dailyUploadQuota = $parameters->getInt('upload.daily_quota_per_student', 10);
     @endphp
     <div class="space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <a href="{{ route('community.index', ['course' => $thread->course_id]) }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
-                <x-ui.icon name="arrow-left" :size="16" />
-                Torna alle discussioni di {{ $thread->course?->name }}
-            </a>
-        </div>
+        <a href="{{ route('community.index', ['course' => $thread->course_id]) }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+            <x-ui.icon name="arrow-left" :size="16" />
+            Torna alle discussioni di {{ $thread->course?->name }}
+        </a>
 
         <div class="flex flex-wrap items-end justify-between gap-4">
-            <div class="min-w-0">
-                <p class="mb-2 text-sm font-bold text-brand">
-                    {{ $thread->course?->code }} · {{ $thread->course?->name }}
-                </p>
-                <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em] text-ink text-balance md:text-4xl">
+            <div class="min-w-0 flex-[1_1_24rem]">
+                <h1 class="font-display text-3xl leading-[1.12] font-extrabold tracking-[-0.035em] text-balance text-ink md:text-4xl">
                     {{ $thread->title }}
                 </h1>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <x-recapp.course-chip :course="$thread->course" />
+                    <x-recapp.thread-status :$thread />
+                    @foreach ($thread->tags as $tag)
+                        <span class="text-xs font-semibold text-muted">#{{ $tag->name }}</span>
+                    @endforeach
+                </div>
             </div>
 
             @if ($canClose && $thread->isOpen())
@@ -62,52 +64,41 @@
         </div>
 
         {{-- Corpo discussione --}}
-        <x-ui.panel class="p-5 sm:p-6">
-            <div class="mb-4 flex flex-wrap items-center gap-3">
-                <x-ui.avatar :name="$thread->author?->name ?? 'Utente eliminato'" size="size-10" />
-                <div class="min-w-0 flex-1">
-                    <p class="font-bold text-ink">{{ $thread->author?->name ?? 'Utente eliminato' }}</p>
-                    <p class="text-xs text-muted tabular-nums">
-                        {{ $thread->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
-                        &middot; {{ $thread->views_count }} {{ $thread->views_count === 1 ? 'visualizzazione' : 'visualizzazioni' }}
-                    </p>
-                </div>
+        <x-ui.panel class="flex items-start gap-4 p-4 sm:p-6">
+            <x-ui.avatar :name="$thread->author?->name ?? 'Utente eliminato'" size="size-11" class="max-sm:hidden" aria-hidden="true" />
+            <div class="min-w-0 flex-1">
+                <p class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="font-bold text-ink">{{ $thread->author?->name ?? 'Utente eliminato' }}</span>
+                    <span class="text-xs text-muted tabular-nums">
+                        {{ $thread->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }},
+                        {{ $thread->views_count }} {{ $thread->views_count === 1 ? 'visualizzazione' : 'visualizzazioni' }}
+                    </span>
+                </p>
+                <div class="mt-2 max-w-[75ch] text-base leading-relaxed whitespace-pre-wrap text-ink">{{ $thread->body }}</div>
 
-                <x-recapp.thread-status :$thread />
-            </div>
-
-            <div class="leading-relaxed whitespace-pre-wrap text-ink">{{ $thread->body }}</div>
-
-            @if ($thread->storedFile !== null)
-                <div class="mt-4">
+                @if ($thread->storedFile !== null)
                     <a
                         href="{{ route('community.threads.attachment', $thread) }}"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-bold text-brand transition-colors hover:border-brand"
+                        class="group mt-4 inline-flex max-w-full items-center gap-3 rounded-xl border border-line px-3 py-2.5 transition-colors hover:border-brand/50"
                     >
-                        <x-ui.icon name="paperclip" :size="16" />
-                        <span>Scarica allegato: {{ $thread->storedFile->original_name }}</span>
-                        <x-ui.icon name="download" :size="15" />
+                        <x-recapp.file-sheet :format="$thread->storedFile->format" />
+                        <span class="min-w-0">
+                            <span class="block font-bold wrap-anywhere text-ink group-hover:text-brand">{{ $thread->storedFile->original_name }}</span>
+                            <span class="block text-xs text-muted">Scarica l'allegato</span>
+                        </span>
                     </a>
-                </div>
-            @endif
-
-            @if ($thread->tags->isNotEmpty())
-                <div class="mt-4 flex flex-wrap gap-2">
-                    @foreach ($thread->tags as $tag)
-                        <x-ui.pill>#{{ $tag->name }}</x-ui.pill>
-                    @endforeach
-                </div>
-            @endif
+                @endif
+            </div>
         </x-ui.panel>
 
         @if ($isArchived)
-            <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
+            <x-ui.notice tone="warning" icon="lock-keyhole">
                 Questo insegnamento è archiviato in sola lettura storica: la discussione resta consultabile ma non sono consentite nuove risposte o modifiche.
-            </div>
+            </x-ui.notice>
         @endif
 
         @if ($thread->isClosed())
-            <div role="status" class="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-muted tabular-nums">
+            <x-ui.notice icon="lock-keyhole" class="tabular-nums">
                 Questa discussione è stata chiusa
                 @if ($thread->closed_at !== null)
                     il {{ $thread->closed_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
@@ -116,7 +107,7 @@
                 @if ($canMarkCorrect && $thread->replies->isNotEmpty())
                     Puoi ancora scegliere la soluzione: dopo non potrai cambiarla.
                 @endif
-            </div>
+            </x-ui.notice>
         @endif
 
         {{-- Risposte --}}
@@ -125,47 +116,48 @@
                 {{ count($thread->replies) }} {{ count($thread->replies) === 1 ? 'risposta' : 'risposte' }}
             </h2>
 
-            @forelse ($thread->replies as $reply)
-                <x-ui.panel class="p-5 {{ $reply->isCorrect() ? 'border-success/40 bg-success-soft/40' : '' }}">
-                    <div class="mb-3 flex flex-wrap items-center gap-3">
-                        <x-ui.avatar :name="$reply->author?->name ?? 'Utente eliminato'" size="size-9 text-xs" />
-                        <div class="min-w-0 flex-1">
-                            <p class="font-bold text-ink">{{ $reply->author?->name ?? 'Utente eliminato' }}</p>
-                            <p class="text-xs text-muted tabular-nums">
-                                {{ $reply->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
-                            </p>
-                        </div>
-
+            @if ($thread->replies->isEmpty())
+                <x-ui.empty icon="messages-square" title="Ancora nessuna risposta" description="Partecipa per primo alla discussione e aiuta i tuoi colleghi." />
+            @else
+                <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
+            @endif
+            @foreach ($thread->replies as $reply)
+                <li class="flex items-start gap-4 p-4 sm:p-6 {{ $reply->isCorrect() ? 'bg-success-soft/55' : '' }}">
+                    <x-ui.avatar :name="$reply->author?->name ?? 'Utente eliminato'" size="size-11" class="max-sm:hidden" aria-hidden="true" />
+                    <div class="min-w-0 flex-1">
+                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="font-bold text-ink">{{ $reply->author?->name ?? 'Utente eliminato' }}</span>
+                        <span class="text-xs text-muted tabular-nums">{{ $reply->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</span>
                         @if ($reply->isCorrect())
-                            <span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-xs font-extrabold text-success">
-                                <x-ui.icon name="check" :size="14" />
+                            <span class="inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-0.5 text-xs font-bold text-panel">
+                                <x-ui.icon name="check" :size="13" :stroke-width="3" />
                                 Soluzione
                             </span>
                         @endif
-                    </div>
+                    </p>
 
-                    <div class="leading-relaxed whitespace-pre-wrap text-ink">{{ $reply->body }}</div>
+                    <div class="mt-2 max-w-[75ch] text-base leading-relaxed whitespace-pre-wrap text-ink">{{ $reply->body }}</div>
 
                     @if ($reply->storedFile !== null)
-                        <div class="mt-3">
-                            <a
-                                href="{{ route('community.replies.attachment', ['thread' => $thread, 'reply' => $reply]) }}"
-                                class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-brand transition-colors hover:border-brand"
-                            >
-                                <x-ui.icon name="paperclip" :size="14" />
-                                <span>{{ $reply->storedFile->original_name }}</span>
-                                <x-ui.icon name="download" :size="14" />
-                            </a>
-                        </div>
+                        <a
+                            href="{{ route('community.replies.attachment', ['thread' => $thread, 'reply' => $reply]) }}"
+                            class="group mt-4 inline-flex max-w-full items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5 transition-colors hover:border-brand/50"
+                        >
+                            <x-recapp.file-sheet :format="$reply->storedFile->format" />
+                            <span class="min-w-0">
+                                <span class="block font-bold wrap-anywhere text-ink group-hover:text-brand">{{ $reply->storedFile->original_name }}</span>
+                                <span class="block text-xs text-muted">Scarica l'allegato</span>
+                            </span>
+                        </a>
                     @endif
 
                     @if ($canMarkCorrect && $reply->author_id !== null && $reply->author_id !== $currentUser->id && ! $reply->isCorrect())
-                        <div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
+                        <div class="mt-4 flex flex-wrap gap-2">
                             <form method="POST" action="{{ route('community.replies.mark-correct', ['thread' => $thread, 'reply' => $reply]) }}">
                                 @csrf
                                 @method('PATCH')
                                 <x-ui.honeypot />
-                                <x-ui.button type="submit" variant="secondary">
+                                <x-ui.button type="submit" variant="soft">
                                     <x-ui.icon name="check" :size="15" />
                                     Segna come soluzione
                                 </x-ui.button>
@@ -176,18 +168,20 @@
                                     @method('PATCH')
                                     <x-ui.honeypot />
                                     <input type="hidden" name="close_thread" value="1">
-                                    <x-ui.button type="submit" variant="primary">
-                                        <x-ui.icon name="check" :size="15" />
+                                    <x-ui.button type="submit" variant="quiet">
+                                        <x-ui.icon name="lock-keyhole" :size="15" />
                                         Segna soluzione e chiudi
                                     </x-ui.button>
                                 </form>
                             @endif
                         </div>
                     @endif
-                </x-ui.panel>
-            @empty
-                <x-ui.empty title="Ancora nessuna risposta" description="Partecipa per primo alla discussione e aiuta i tuoi colleghi." />
-            @endforelse
+                    </div>
+                </li>
+            @endforeach
+            @if ($thread->replies->isNotEmpty())
+                </ul>
+            @endif
         </section>
 
         {{-- Form risposta --}}
@@ -196,7 +190,7 @@
                 method="POST"
                 action="{{ route('community.reply', $thread) }}"
                 enctype="multipart/form-data"
-                class="grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:p-6"
+                class="grid gap-4 rounded-2xl border border-line bg-panel p-4 sm:p-6"
             >
                 @csrf
                 <x-ui.honeypot />
@@ -206,7 +200,7 @@
                     <x-ui.field-error name="body" />
                 </x-ui.label>
 
-                <x-ui.label title="Allegato (facoltativo — PDF, DOCX, PPTX, PNG, JPG)">
+                <x-ui.label title="Allegato facoltativo (PDF, DOCX, PPTX, PNG, JPG)">
                     <x-ui.input :safe="false" type="file" name="attachment" data-max-mb="{{ $maxUploadSizeMb }}" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                     <p class="mt-1 text-xs text-muted tabular-nums">
                         Max {{ $maxUploadSizeMb }} MB · Quota giornaliera: {{ $dailyUploadQuota }} file. Se l'allegato non supera i controlli di sicurezza, la risposta sarà comunque salvata.

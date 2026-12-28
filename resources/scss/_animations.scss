@@ -9,21 +9,23 @@
     }
 }
 
-@keyframes recapp-guide-float {
-    0%, 100% {
-        transform: translateY(0) rotate(-4deg);
-    }
-    50% {
-        transform: translateY(-5px) rotate(4deg);
-    }
-}
+// The answer to what was just done comes down from the bar above.
+.recapp-flash {
+    transition:
+        opacity 250ms var(--ease-out),
+        transform 250ms var(--ease-out);
 
-@keyframes recapp-guide-orbit {
-    0%, 100% {
-        transform: rotate(9deg) scale(0.95);
+    @starting-style {
+        opacity: 0;
+        transform: translateY(-8px);
     }
-    50% {
-        transform: rotate(17deg) scale(1.07);
+
+    @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity;
+
+        @starting-style {
+            transform: none;
+        }
     }
 }
 

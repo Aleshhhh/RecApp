@@ -16,9 +16,12 @@ use App\Services\Materials\MaterialService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 final class CourseController extends Controller
 {
+    private const int COURSES_PER_PAGE = 24;
+
     public function __construct(
         private readonly CourseCatalogService $catalogService,
         private readonly MaterialService $materialService,
@@ -56,9 +59,19 @@ final class CourseController extends Controller
             ]);
         }
 
+        // ponytail: the service has already loaded every course (252 today); move the pages into its query if they become thousands.
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $courses = new LengthAwarePaginator(
+            $catalog['courses']->forPage($page, self::COURSES_PER_PAGE),
+            $catalog['courses']->count(),
+            self::COURSES_PER_PAGE,
+            $page,
+            ['path' => $request->url()],
+        );
+
         return view('materials.subjects', [
             'degreePrograms' => $catalog['degree_programs'],
-            'courses' => $catalog['courses'],
+            'courses' => $courses->withQueryString(),
             'enrolledCourseIds' => $catalog['enrolled_course_ids'],
             'electiveCourseIds' => $catalog['elective_course_ids'],
             'leavableCourseIds' => $catalog['leavable_course_ids'],

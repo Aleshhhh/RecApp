@@ -1,0 +1,353 @@
+@use 'sass:list';
+
+// Every course is a notebook (ADR-013): its colour comes from the id, its drawing from the subject.
+// App\Support\CourseCover::TONES must match the length of this list.
+$covers: (
+    oklch(0.5 0.17 277),
+    oklch(0.52 0.12 250),
+    oklch(0.51 0.09 205),
+    oklch(0.5 0.105 155),
+    oklch(0.58 0.12 75),
+    oklch(0.54 0.145 37),
+    oklch(0.52 0.16 5),
+    oklch(0.5 0.145 318)
+);
+
+@for $i from 1 through list.length($covers) {
+    .recapp-tone-#{$i - 1} {
+        --cover: #{list.nth($covers, $i)};
+    }
+}
+
+[class*='recapp-tone-'] {
+    --cover-soft: color-mix(in oklab, var(--cover) 11%, var(--color-panel));
+    --cover-ink: color-mix(in oklab, var(--cover) 88%, black);
+}
+
+html[data-theme='dark'] [class*='recapp-tone-'] {
+    --cover-soft: color-mix(in oklab, var(--cover) 32%, var(--color-panel));
+    --cover-ink: color-mix(in oklab, var(--cover) 38%, white);
+}
+
+// The spine on the left, then the squared page: squares start where the spine ends.
+.recapp-cover {
+    --spine: 14px;
+    --square: 14px;
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 5px 18px 18px 5px;
+    background-color: var(--cover);
+    background-image:
+        linear-gradient(90deg, rgb(0 0 0 / 0.2) 0 var(--spine), rgb(255 255 255 / 0.3) var(--spine) calc(var(--spine) + 1px), transparent 0),
+        linear-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / 0.13) 1px, transparent 1px);
+    background-position:
+        0 0,
+        var(--spine) 0,
+        var(--spine) 0;
+    background-size:
+        auto,
+        var(--square) var(--square),
+        var(--square) var(--square);
+    color: #fff;
+
+    .recapp-motif {
+        position: absolute;
+        z-index: -1;
+        right: 14px;
+        bottom: 4px;
+        width: 126px;
+        height: 126px;
+        stroke-width: 1.3;
+
+        .fine {
+            stroke-width: 0.75;
+        }
+    }
+
+    html[data-theme='dark'] & {
+        filter: brightness(0.92);
+    }
+}
+
+// The white label glued on the cover, where a student writes the name of the course.
+.recapp-cover-label {
+    width: fit-content;
+    min-width: min-content; // never narrower than its longest word ("Telecomunicazioni")
+    overflow-wrap: break-word;
+    max-width: 64%;
+    padding: 10px 13px 9px;
+    border-radius: 5px;
+    background-color: #fff;
+    color: #171b35;
+    box-shadow:
+        0 1px 2px rgb(23 27 53 / 0.24),
+        0 4px 10px -4px rgb(23 27 53 / 0.3);
+}
+
+// The open notebook on top of the page of a course.
+.recapp-cover-wide {
+    --spine: 18px;
+    --square: 18px;
+
+    min-height: 11.5rem;
+    border-radius: 7px 24px 24px 7px;
+
+    .recapp-motif {
+        right: 28px;
+        bottom: 0;
+        width: 180px;
+        height: 180px;
+        stroke-width: 1;
+
+        .fine {
+            stroke-width: 0.6;
+        }
+
+        @media (width < 40rem) {
+            right: 8px;
+            width: 128px;
+            height: 128px;
+            opacity: 0.5;
+        }
+    }
+
+    .recapp-cover-label {
+        padding: 16px 20px 14px;
+
+        @media (width < 40rem) {
+            max-width: 92%;
+        }
+    }
+}
+
+.recapp-cover-line {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid #d9dcea;
+    color: #555d76;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+// The link on the label covers the whole notebook, which rises a little under the pointer.
+.recapp-cover-lift {
+    transition: transform 200ms var(--ease-out);
+
+    a::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
+    a:focus-visible {
+        outline: none;
+
+        &::after {
+            border-radius: inherit;
+            outline: 3px solid #fff;
+            outline-offset: -6px;
+        }
+    }
+
+    &:active {
+        transform: scale(0.985);
+    }
+
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        &:hover {
+            transform: translateY(-4px);
+
+            &:active {
+                transform: translateY(-2px) scale(0.985);
+            }
+        }
+    }
+}
+
+// The same notebook as small as an icon.
+.recapp-cover-tile {
+    width: 42px;
+    height: 48px;
+    padding-left: 5px;
+    border-radius: 3px 9px 9px 3px;
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.2) 0 5px, rgb(255 255 255 / 0.3) 5px 6px, transparent 0) var(--cover);
+    color: #fff;
+
+    .recapp-motif {
+        width: 28px;
+        height: 28px;
+        stroke-width: 2.4;
+
+        .fine {
+            stroke-width: 1.5;
+        }
+    }
+
+    html[data-theme='dark'] & {
+        filter: brightness(0.92);
+    }
+}
+
+.recapp-cover-tile-large {
+    zoom: 1.45;
+}
+
+// The steps of a plan, joined by a line that is coloured up to where the student has got.
+.recapp-path > li {
+    position: relative;
+
+    &:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        top: 22px;
+        bottom: -8px;
+        left: 21px;
+        width: 2px;
+        background-color: var(--color-line);
+    }
+
+    &.is-done::before {
+        background-color: color-mix(in oklab, var(--color-success) 45%, var(--color-panel));
+    }
+}
+
+// The same squared paper under a panel, fading towards the text.
+.recapp-squared::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image:
+        linear-gradient(color-mix(in oklab, var(--color-brand) 13%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in oklab, var(--color-brand) 13%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(90deg, transparent 30%, #000);
+}
+
+// The notebooks to open today, piled on the desk: the last one of the list is on top.
+.recapp-desk {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 auto;
+    width: 44%;
+
+    .recapp-cover {
+        position: absolute;
+        width: 264px;
+        height: 176px;
+        padding: 18px 18px 18px 32px;
+        box-shadow: 0 14px 30px -12px rgb(23 27 53 / 0.45);
+    }
+
+    .recapp-cover-label {
+        max-width: 76%;
+    }
+
+    .recapp-cover:nth-last-child(1) {
+        right: 104px;
+        bottom: -26px;
+        rotate: -4deg;
+    }
+
+    .recapp-cover:nth-last-child(2) {
+        top: 20px;
+        right: -34px;
+        rotate: 7deg;
+    }
+
+    .recapp-cover:nth-last-child(3) {
+        top: 6px;
+        right: 214px;
+        rotate: -9deg;
+    }
+
+    // Between phone and desktop there is room for two, closer to the edge.
+    @media (width < 80rem) {
+        zoom: 0.86;
+
+        .recapp-cover:nth-last-child(1) {
+            right: 12px;
+        }
+
+        .recapp-cover:nth-last-child(2) {
+            top: -34px;
+            right: -96px;
+        }
+
+        .recapp-cover:nth-last-child(3) {
+            display: none;
+        }
+    }
+}
+
+// What is left after studying once, and what the reviews keep. Drawn when the page opens.
+.recapp-curve {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    .axis {
+        stroke: var(--color-line);
+        stroke-width: 1;
+    }
+
+    .kept {
+        fill: color-mix(in oklab, var(--color-chart) 13%, transparent);
+    }
+
+    .without {
+        stroke: var(--color-muted);
+        stroke-dasharray: 1 6;
+    }
+
+    .with {
+        stroke: var(--color-chart);
+        stroke-dasharray: 1;
+    }
+
+    circle {
+        fill: var(--color-chart);
+        stroke: var(--color-panel);
+    }
+
+    text {
+        fill: var(--color-muted);
+        font: 600 14px var(--font-sans);
+
+        @media (width < 40rem) {
+            font-size: 17px;
+        }
+    }
+
+    .strong {
+        fill: var(--color-ink);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .with {
+            animation: recapp-draw 1400ms 200ms var(--ease-in-out) backwards;
+        }
+
+        .kept,
+        .strong,
+        circle {
+            animation: recapp-appear 500ms 1100ms ease-out backwards;
+        }
+    }
+}
+
+@keyframes recapp-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+
+@keyframes recapp-appear {
+    from {
+        opacity: 0;
+    }
+}

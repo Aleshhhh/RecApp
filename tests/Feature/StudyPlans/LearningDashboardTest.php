@@ -197,6 +197,10 @@ test('dashboard renders real learning indicators, spaced retrieval due reviews, 
         ->assertJsonCount(1, 'completed_plans')
         ->assertJsonCount(1, 'due_reviews')
         ->assertJsonCount(1, 'upcoming_reviews')
+        ->assertJsonCount(14, 'review_calendar')
+        ->assertJsonPath('review_calendar.0.reviews_count', 1)
+        ->assertJsonPath('review_calendar.1.reviews_count', 0)
+        ->assertJsonPath('review_calendar.4.reviews_count', 1)
         ->assertJsonCount(2, 'course_breakdown')
         ->assertJsonCount(3, 'recent_attempts')
         ->assertJsonCount(1, 'available_plans');

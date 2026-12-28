@@ -61,7 +61,7 @@
         </x-ui.panel>
 
         @if ($courses->isNotEmpty())
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach ($courses as $course)
                     @php
                         $isEnrolled = in_array($course->id, $enrolledCourseIds, true);
@@ -75,87 +75,65 @@
                         data-tutorial-course-id="{{ $course->id }}"
                         data-tutorial-course-name="{{ $course->name }} ({{ $course->code }})"
                         data-tutorial-course-enrolled="{{ $isEnrolled ? '1' : '0' }}"
-                        class="flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 transition hover:border-brand/50"
+                        class="group flex min-w-0 flex-col"
                     >
-                        <div>
-                            <div class="mb-2 flex flex-wrap items-center gap-1.5">
-                                <x-ui.pill>{{ $course->code }}</x-ui.pill>
-                                <span class="rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-muted">
-                                    {{ $course->credits }} CFU · {{ $course->year_of_study }}° anno
-                                </span>
-
-                                @if ($isArchived)
-                                    <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
-                                        Archiviato · Sola lettura
-                                    </span>
-                                @elseif ($isElective)
-                                    <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
-                                        Esame a scelta
-                                    </span>
-                                @elseif ($isEnrolled)
-                                    <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-extrabold text-success">
-                                        Iscritto
-                                    </span>
-                                @endif
-                            </div>
-
-                            <h2 class="font-display text-lg font-extrabold tracking-[-.02em] text-ink">
-                                <a href="{{ route('materials.subject', $course) }}" class="hover:text-brand">
-                                    {{ $course->name }}
-                                </a>
+                        <x-recapp.course-cover :id="$course->id" :name="$course->name" class="recapp-cover-lift min-h-36 p-5 pl-8 sm:min-h-40">
+                            <h2 class="font-display {{ mb_strlen($course->name) > 45 ? 'text-sm' : 'text-[17px]' }} leading-tight font-extrabold tracking-[-.02em]">
+                                <a href="{{ route('materials.subject', $course) }}">{{ $course->name }}</a>
                             </h2>
+                            <p class="recapp-cover-line tabular-nums">{{ $course->code }} &middot; {{ $course->credits }} CFU</p>
+                        </x-recapp.course-cover>
 
-                            {{-- Courses shared by many degree programs would stretch the whole row: the course page lists them all. --}}
-                            <p class="mt-1 line-clamp-2 text-xs font-semibold text-brand">
-                                {{ $course->degreeProgramLabel($selectedDegreeProgramId ?? $userDegreeProgramId) }}
-                            </p>
-
-                            @if ($course->professor_name)
-                                <p class="mt-1 text-xs text-muted">Docente: {{ $course->professor_name }}</p>
-                            @endif
-
-                            @if ($course->description)
-                                <p class="mt-2 line-clamp-2 text-sm text-muted">{{ $course->description }}</p>
-                            @endif
-                        </div>
-
-                        <div class="mt-4 space-y-3 border-t border-line pt-3">
-                            <div class="flex flex-wrap gap-3 text-xs font-semibold text-muted">
-                                <span>{{ trans_choice(':count materiale|:count materiali', $materialsCount) }}</span>
-                                <span>{{ trans_choice(':count piano|:count piani', $plansCount) }}</span>
-                                <span>{{ trans_choice(':count discussione|:count discussioni', $threadsCount) }}</span>
-                            </div>
-
-                            <div class="flex flex-wrap gap-2">
-                                <x-ui.button variant="primary" :href="route('materials.subject', $course)">
-                                    Apri corso
-                                </x-ui.button>
-
-                                @if (! $isArchived)
-                                    @if (! $isEnrolled)
-                                        <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
-                                            @csrf
-                                            <x-ui.honeypot />
-                                            <x-ui.button type="submit" variant="secondary">
-                                                Iscriviti
-                                            </x-ui.button>
-                                        </form>
-                                    @elseif (in_array($course->id, $leavableCourseIds, true))
-                                        <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <x-ui.honeypot />
-                                            <x-ui.button type="submit" variant="secondary">
-                                                Rimuovi
-                                            </x-ui.button>
-                                        </form>
+                        <div class="flex flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-2 pt-3 pl-1">
+                            <div class="min-w-0 flex-[1_1_12rem]">
+                                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
+                                    {{ $course->year_of_study }}° anno
+                                    @if ($isArchived)
+                                        <x-ui.pill tone="orange">Archiviato · Sola lettura</x-ui.pill>
+                                    @elseif ($isElective)
+                                        <x-ui.pill tone="orange">Esame a scelta</x-ui.pill>
+                                    @elseif ($isEnrolled && $scope !== 'enrolled')
+                                        <x-ui.pill tone="teal">Iscritto</x-ui.pill>
                                     @endif
+                                </p>
+                                <p class="mt-1 text-xs text-muted tabular-nums">
+                                    {{ trans_choice(':count materiale|:count materiali', $materialsCount) }},
+                                    {{ trans_choice(':count piano|:count piani', $plansCount) }},
+                                    {{ trans_choice(':count discussione|:count discussioni', $threadsCount) }}
+                                </p>
+                                @if ($course->description)
+                                    <p class="mt-1 line-clamp-2 text-xs text-muted">{{ $course->description }}</p>
+                                @endif
+                                @if ($course->professor_name)
+                                    <p class="mt-1 text-xs text-muted">Docente: {{ $course->professor_name }}</p>
+                                @endif
+                                @if ($scope !== 'enrolled')
+                                    {{-- Courses shared by many degree programs would stretch the whole row: the course page lists them all. --}}
+                                    <p class="mt-1 line-clamp-2 text-xs text-muted">
+                                        {{ $course->degreeProgramLabel($selectedDegreeProgramId ?? $userDegreeProgramId) }}
+                                    </p>
                                 @endif
                             </div>
+
+                            @if (! $isArchived && ! $isEnrolled)
+                                <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                                    @csrf
+                                    <x-ui.honeypot />
+                                    <x-ui.button type="submit" variant="soft" aria-label="Iscriviti a {{ $course->name }}">Iscriviti</x-ui.button>
+                                </form>
+                            @elseif (! $isArchived && in_array($course->id, $leavableCourseIds, true))
+                                <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.honeypot />
+                                    <x-ui.button type="submit" variant="quiet" aria-label="Rimuovi {{ $course->name }} dai miei corsi">Rimuovi</x-ui.button>
+                                </form>
+                            @endif
                         </div>
                     </article>
                 @endforeach
             </div>
+            {{ $courses->links() }}
         @else
             <x-ui.empty
                 title="{{ $scope === 'enrolled' ? 'Non risulti ancora iscritto a nessun corso' : 'Nessun insegnamento trovato' }}"

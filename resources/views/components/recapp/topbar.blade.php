@@ -31,7 +31,7 @@
         <button
             type="button"
             aria-label="Apri menu"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand lg:hidden"
+            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand lg:hidden"
             x-on:click="$store.recapp.mobileOpen = true"
         >
             <x-ui.icon name="menu" :size="20" />
@@ -39,7 +39,7 @@
 
         <button
             type="button"
-            class="hidden min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand lg:inline-grid"
+            class="hidden min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand lg:inline-grid"
             :aria-label="$store.recapp.compact ? 'Espandi barra laterale' : 'Comprimi barra laterale'"
             x-on:click="$store.recapp.toggleCompact()"
         >
@@ -75,7 +75,7 @@
     <div class="flex shrink-0 items-center gap-1 sm:gap-2.5">
         <button
             type="button"
-            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand"
+            class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand"
             :aria-label="$store.recapp.darkMode ? 'Attiva tema chiaro' : 'Attiva tema scuro di studio'"
             :aria-pressed="$store.recapp.darkMode.toString()"
             :title="$store.recapp.darkMode ? 'Tema chiaro' : 'Tema scuro di studio'"
@@ -89,11 +89,21 @@
             <a
                 href="{{ route('materials.index') }}"
                 aria-label="Cerca materiali didattici"
-                class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-brand-soft hover:text-brand sm:flex sm:min-w-48 sm:justify-start sm:gap-2.5 sm:border sm:border-input-border sm:bg-surface sm:px-3 xl:min-w-56"
+                class="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted transition-colors hover:bg-brand-soft hover:text-brand sm:hidden"
             >
                 <x-ui.icon name="search" :size="18" />
-                <span class="hidden sm:inline">Cerca materiali…</span>
             </a>
+            <form method="GET" action="{{ route('materials.index') }}" role="search" class="relative w-52 max-sm:hidden xl:w-64">
+                <x-ui.icon name="search" :size="17" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+                <x-ui.input
+                    type="search"
+                    name="q"
+                    aria-label="Cerca materiali didattici"
+                    placeholder="Cerca materiali…"
+                    value="{{ request()->routeIs('materials.index') && is_string(request('q')) ? request('q') : '' }}"
+                    class="!border-line !bg-surface !pl-10 hover:!border-input-border focus:!border-brand"
+                />
+            </form>
 
             <a href="{{ route('identity.profile') }}" aria-label="Profilo studente" class="grid size-11 place-items-center rounded-full">
                 <x-ui.avatar :name="auth()->user()?->name" />

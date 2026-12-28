@@ -15,32 +15,13 @@
             description="Gestione dei parametri dinamici di sistema, registro eventi e monitoraggio degli accessi."
         />
 
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-muted">Utenti totali</p>
-                <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['total_users'] }}</p>
-            </x-ui.panel>
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-muted">Studenti attivi</p>
-                <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['active_students'] }}</p>
-            </x-ui.panel>
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-muted">Parametri sistema</p>
-                <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['total_parameters'] }}</p>
-            </x-ui.panel>
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-muted">Eventi registrati</p>
-                <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['total_event_logs'] }}</p>
-            </x-ui.panel>
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-muted">Accessi negati (24h)</p>
-                <p class="mt-1 font-display text-2xl font-extrabold tabular-nums {{ $stats['denied_accesses_24h'] > 0 ? 'text-danger' : 'text-ink' }}">{{ $stats['denied_accesses_24h'] }}</p>
-            </x-ui.panel>
-            <x-ui.panel class="p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-muted">Corsi archiviati</p>
-                <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ $stats['archived_courses'] }}</p>
-            </x-ui.panel>
-        </div>
+        <x-ui.stat-strip role="group" aria-label="Riepilogo" class="grid-cols-2 lg:grid-cols-5" cell="last:max-lg:col-span-2" :items="[
+            ['label' => 'Utenti', 'value' => $stats['total_users'], 'note' => trans_choice(':count studente attivo|:count studenti attivi', $stats['active_students'])],
+            ['label' => 'Accessi negati', 'value' => $stats['denied_accesses_24h'], 'note' => 'nelle ultime 24 ore', 'url' => '#accessi', 'tone' => $stats['denied_accesses_24h'] > 0 ? 'text-danger' : ''],
+            ['label' => 'Eventi registrati', 'value' => $stats['total_event_logs'], 'note' => 'nel log di sistema', 'url' => '#log-eventi'],
+            ['label' => 'Corsi archiviati', 'value' => $stats['archived_courses'], 'note' => 'in sola lettura', 'url' => '#insegnamenti'],
+            ['label' => 'Parametri', 'value' => $stats['total_parameters'], 'note' => 'modificabili', 'url' => '#parametri'],
+        ]" />
 
         <nav aria-label="Sezioni del pannello" class="flex flex-wrap gap-2">
             @foreach (['insegnamenti' => 'Insegnamenti', 'parametri' => 'Parametri', 'log-eventi' => 'Log eventi', 'accessi' => 'Accessi'] as $anchor => $label)
@@ -49,7 +30,7 @@
         </nav>
 
         <x-ui.panel id="insegnamenti" class="scroll-mt-24 p-5">
-            <h2 class="mb-4 font-display text-lg font-extrabold">Gestione archiviazione insegnamenti</h2>
+            <h2 class="mb-4 font-display text-xl font-extrabold tracking-[-.03em]">Gestione archiviazione insegnamenti</h2>
             <p class="mb-4 text-sm text-muted">
                 Un insegnamento archiviato resta consultabile in sola lettura storica (materiali, piani di studio e discussioni) senza consentire nuove iscrizioni, caricamenti o modifiche.
             </p>
@@ -73,7 +54,7 @@
             <div class="overflow-x-auto">
                 <table class="{{ $stackedTable }} md:min-w-[720px]">
                     <thead>
-                        <tr class="border-b border-line text-xs uppercase text-muted">
+                        <tr class="border-b border-line text-xs text-muted">
                             <th scope="col" class="py-2 pr-4">Codice</th>
                             <th scope="col" class="py-2 pr-4">Insegnamento</th>
                             <th scope="col" class="py-2 pr-4">Stato</th>
@@ -97,7 +78,7 @@
                                     @if ($archive !== null)
                                         <x-ui.pill tone="orange">Archiviato</x-ui.pill>
                                     @else
-                                        <x-ui.pill tone="teal">Attivo</x-ui.pill>
+                                        <span class="text-xs text-muted max-md:hidden">Attivo</span>
                                     @endif
                                 </td>
                                 <td class="py-3 pr-4 text-xs text-muted {{ $archive === null ? 'max-md:!hidden' : '' }}">
@@ -118,18 +99,21 @@
                                             <x-ui.button type="submit" variant="secondary">Ripristina</x-ui.button>
                                         </form>
                                     @else
-                                        <form method="POST" action="{{ route('admin.courses.archive', $courseParams) }}" class="flex items-center gap-2">
-                                            @csrf
-                                            <x-ui.input
-                                                type="text"
-                                                name="reason"
-                                                maxlength="500"
-                                                placeholder="Motivo (opz.)"
-                                                aria-label="Motivo archiviazione per {{ $course->code }}"
-                                                class="min-w-0 rounded-lg py-2 text-xs md:min-w-36"
-                                            />
-                                            <x-ui.button type="submit" variant="secondary">Archivia</x-ui.button>
-                                        </form>
+                                        <details>
+                                            <summary class="inline-flex min-h-11 cursor-pointer list-none items-center rounded-xl px-3 font-bold text-brand transition-colors hover:bg-brand-soft max-md:-ml-3 [&::-webkit-details-marker]:hidden">Archivia<span class="sr-only"> {{ $course->name }}</span></summary>
+                                            <form method="POST" action="{{ route('admin.courses.archive', $courseParams) }}" class="mt-1 flex items-center gap-2">
+                                                @csrf
+                                                <x-ui.input
+                                                    type="text"
+                                                    name="reason"
+                                                    maxlength="500"
+                                                    placeholder="Motivo (opz.)"
+                                                    aria-label="Motivo archiviazione per {{ $course->code }}"
+                                                    class="min-w-0 rounded-lg py-2 text-xs md:min-w-36"
+                                                />
+                                                <x-ui.button type="submit" variant="secondary">Conferma</x-ui.button>
+                                            </form>
+                                        </details>
                                     @endif
                                 </td>
                             </tr>
@@ -148,12 +132,12 @@
         </x-ui.panel>
 
         <x-ui.panel id="parametri" class="scroll-mt-24 p-5">
-            <h2 class="mb-4 font-display text-lg font-extrabold">Parametri di sistema configurabili</h2>
+            <h2 class="mb-4 font-display text-xl font-extrabold tracking-[-.03em]">Parametri di sistema configurabili</h2>
 
             <div class="overflow-x-auto">
                 <table class="{{ $stackedTable }} md:min-w-[680px]">
                     <thead>
-                        <tr class="border-b border-line text-xs uppercase text-muted">
+                        <tr class="border-b border-line text-xs text-muted">
                             <th scope="col" class="py-2 pr-4">Chiave</th>
                             <th scope="col" class="py-2 pr-4">Tipo</th>
                             <th scope="col" class="py-2 pr-4">Descrizione</th>
@@ -179,7 +163,7 @@
                                             aria-label="Valore per {{ $parameter->key }}"
                                             class="min-w-0 rounded-lg py-2 font-mono text-xs tabular-nums md:min-w-44"
                                         />
-                                        <x-ui.button type="submit" variant="primary">Salva</x-ui.button>
+                                        <x-ui.button type="submit" variant="soft">Salva</x-ui.button>
                                     </form>
                                 </td>
                                 <td class="py-3 text-xs text-muted tabular-nums">
@@ -200,7 +184,7 @@
         </x-ui.panel>
 
         <x-ui.panel id="log-eventi" class="scroll-mt-24 p-5">
-            <h2 class="mb-4 font-display text-lg font-extrabold">Log eventi di sistema</h2>
+            <h2 class="mb-4 font-display text-xl font-extrabold tracking-[-.03em]">Log eventi di sistema</h2>
 
             <form method="GET" action="{{ route('admin.dashboard') }}#log-eventi" class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[14rem_11rem_minmax(0,1fr)_auto]">
                 <x-ui.select name="event_type" aria-label="Filtra per tipo evento" class="rounded-lg py-2">
@@ -234,7 +218,7 @@
             <div class="overflow-x-auto">
                 <table class="{{ $stackedTable }} md:min-w-[640px]">
                     <thead>
-                        <tr class="border-b border-line text-xs uppercase text-muted">
+                        <tr class="border-b border-line text-xs text-muted">
                             <th scope="col" class="py-2 pr-4">Data</th>
                             <th scope="col" class="py-2 pr-4">Livello</th>
                             <th scope="col" class="py-2 pr-4">Evento</th>
@@ -252,10 +236,10 @@
                                 };
                             @endphp
                             <tr>
-                                <td class="py-2.5 pr-4 whitespace-nowrap text-xs text-muted tabular-nums">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
-                                <td class="py-2.5 pr-4"><x-ui.pill :tone="$levelTone">{{ $levelLabel }}</x-ui.pill></td>
-                                <td class="py-2.5 pr-4 font-mono text-xs">{{ $log->event_type }}</td>
-                                <td class="py-2.5 pr-4 text-xs text-muted">{{ $log->actor?->username ?? 'Sistema' }}</td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 whitespace-nowrap text-xs text-muted tabular-nums">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3"><x-ui.pill :tone="$levelTone">{{ $levelLabel }}</x-ui.pill></td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 font-mono text-xs">{{ $log->event_type }}</td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 text-xs text-muted">{{ $log->actor?->username ?? 'Sistema' }}</td>
                                 <td class="py-2.5 text-sm">{{ $log->description }}</td>
                             </tr>
                         @empty
@@ -273,11 +257,11 @@
         </x-ui.panel>
 
         <x-ui.panel id="accessi" class="scroll-mt-24 p-5">
-            <h2 class="mb-4 font-display text-lg font-extrabold">Ultimi tentativi di accesso</h2>
+            <h2 class="mb-4 font-display text-xl font-extrabold tracking-[-.03em]">Ultimi tentativi di accesso</h2>
             <div class="overflow-x-auto">
                 <table class="{{ $stackedTable }} md:min-w-[640px]">
                     <thead>
-                        <tr class="border-b border-line text-xs uppercase text-muted">
+                        <tr class="border-b border-line text-xs text-muted">
                             <th scope="col" class="py-2 pr-4">Data</th>
                             <th scope="col" class="py-2 pr-4">Esito</th>
                             <th scope="col" class="py-2 pr-4">Email</th>
@@ -291,10 +275,10 @@
                                 $accessTone = $access->status->value === 'denied' ? 'danger' : 'teal';
                             @endphp
                             <tr>
-                                <td class="py-2.5 pr-4 whitespace-nowrap text-xs text-muted tabular-nums">{{ $access->created_at->format('d/m/Y H:i:s') }}</td>
-                                <td class="py-2.5 pr-4"><x-ui.pill :tone="$accessTone">{{ $access->status->label() }}</x-ui.pill></td>
-                                <td class="py-2.5 pr-4 text-xs">{{ $access->email }}</td>
-                                <td class="py-2.5 pr-4 font-mono text-xs text-muted tabular-nums">{{ $access->ip_address ?? '—' }}</td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 whitespace-nowrap text-xs text-muted tabular-nums">{{ $access->created_at->format('d/m/Y H:i:s') }}</td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3"><x-ui.pill :tone="$accessTone">{{ $access->status->label() }}</x-ui.pill></td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 text-xs">{{ $access->email }}</td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 font-mono text-xs text-muted tabular-nums">{{ $access->ip_address ?? '—' }}</td>
                                 <td class="py-2.5 text-xs text-muted">{{ $access->failure_reason ?? 'Accesso consentito' }}</td>
                             </tr>
                         @empty

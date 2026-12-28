@@ -50,7 +50,7 @@ test('authenticated student can view and update profile atomically', function ()
         ->assertViewIs('identity.profile')
         ->assertSee('Anna Verdi')
         ->assertSee('Ingegneria Informatica')
-        ->assertSee('1 insegnamenti attivi');
+        ->assertSee('1 insegnamento attivo');
 
     $this->actingAs($student)
         ->patch(route('identity.profile.update'), [

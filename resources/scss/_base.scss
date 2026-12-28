@@ -107,6 +107,102 @@ dialog {
     }
 }
 
+// A bar cut in as many pieces as the steps of the plan, 3px apart.
+@for $i from 2 through 12 {
+    .recapp-steps-#{$i} {
+        mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) 0 0 / calc((100% + 3px) / #{$i}) 100%;
+    }
+}
+
+// Giving a vote: the stars up to the chosen one are gold, and up to the pointer while choosing.
+.recapp-star-input {
+    color: var(--color-input-border);
+
+    svg {
+        transition: transform 160ms var(--ease-out);
+    }
+
+    label:has(:checked),
+    label:has(~ label :checked) {
+        color: var(--color-star);
+
+        svg {
+            fill: currentColor;
+        }
+    }
+
+    label:has(:focus-visible) {
+        outline: 2px solid var(--color-brand);
+        outline-offset: -2px;
+    }
+
+    label:active svg {
+        transform: scale(0.88);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover label {
+            color: var(--color-input-border);
+
+            svg {
+                fill: none;
+            }
+        }
+
+        label:hover,
+        label:has(~ label:hover) {
+            color: var(--color-star) !important;
+
+            svg {
+                fill: currentColor !important;
+            }
+        }
+    }
+}
+
+.recapp-sheet {
+    --sheet: oklch(0.5 0.03 277);
+
+    width: 42px;
+    height: 52px;
+    clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%);
+    background:
+        linear-gradient(225deg, transparent 0 9.2px, color-mix(in oklab, var(--sheet) 55%, var(--color-panel)) 0) 100% 0 / 13px 13px no-repeat,
+        repeating-linear-gradient(color-mix(in oklab, var(--sheet) 34%, var(--color-panel)) 0 2px, transparent 0 7px) 7px 12px / 20px 16px no-repeat,
+        color-mix(in oklab, var(--sheet) 14%, var(--color-panel));
+
+    // The band with the format.
+    > span {
+        background-color: var(--sheet);
+        color: #fff;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+    }
+}
+
+.recapp-sheet-large {
+    zoom: 1.5;
+}
+
+.recapp-sheet-pdf {
+    --sheet: oklch(0.53 0.17 25);
+}
+
+.recapp-sheet-docx {
+    --sheet: oklch(0.5 0.13 255);
+}
+
+.recapp-sheet-pptx {
+    --sheet: oklch(0.55 0.14 45);
+}
+
+.recapp-sheet-png,
+.recapp-sheet-jpg {
+    --sheet: oklch(0.51 0.1 165);
+}
+
 @for $i from 0 through 100 {
     .recapp-w-#{$i} {
         width: #{$i}#{'%'};

@@ -13,7 +13,7 @@
     </x-ui.title>
 
     @if ($plans->isEmpty())
-        <x-ui.empty title="Nessun piano di studio" description="Crea il primo percorso, oppure aggiungi una materia per vedere i piani dei colleghi.">
+        <x-ui.empty icon="layers-3" title="Nessun piano di studio" description="Crea il primo percorso, oppure aggiungi una materia per vedere i piani dei colleghi.">
             <x-slot:action>
                 <div class="flex flex-wrap justify-center gap-2">
                     <x-ui.button :href="route('study-plans.create')">Crea piano di studio</x-ui.button>
@@ -29,32 +29,32 @@
                     $percent = (int) round($progress->completion_percentage ?? 0);
                     $isMine = $plan->author_id === auth()->id();
                 @endphp
-                <li class="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-panel p-5">
-                    <div class="min-w-0">
-                        <div class="mb-2 flex flex-wrap items-center gap-1.5">
-                            <x-ui.pill>{{ $plan->course->name ?? 'Insegnamento' }}</x-ui.pill>
-                            @if (! $plan->is_public)
-                                <x-ui.pill tone="neutral">Privato</x-ui.pill>
-                            @endif
-                            @if ($plan->course?->isArchived())
-                                <x-ui.pill tone="orange">Archiviato</x-ui.pill>
-                            @endif
+                <li class="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-panel p-4 sm:p-5">
+                    <div class="flex items-start gap-3.5">
+                        <x-recapp.course-tile :id="$plan->course_id" :name="$plan->course->name ?? ''" />
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs text-muted">{{ $plan->course->name ?? 'Insegnamento' }}</p>
+                            <h2 class="mt-0.5 font-display text-[17px] leading-snug font-extrabold tracking-[-.02em] text-pretty text-ink">{{ $plan->title }}</h2>
+                            <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums">
+                                {{ trans_choice(':count passaggio|:count passaggi', (int) $plan->getAttribute('items_count')) }}, {{ $isMine ? 'creato da te' : 'di '.($plan->author->name ?? 'Studente RecApp') }}
+                                @if (! $plan->is_public)
+                                    <x-ui.pill tone="neutral"><x-ui.icon name="lock-keyhole" :size="12" /> Privato</x-ui.pill>
+                                @endif
+                                @if ($plan->course?->isArchived())
+                                    <x-ui.pill tone="orange">Archiviato</x-ui.pill>
+                                @endif
+                            </p>
                         </div>
-                        <h2 class="font-display text-lg leading-snug font-extrabold tracking-[-.02em] text-ink">{{ $plan->title }}</h2>
-                        <p class="mt-1 text-xs text-muted tabular-nums">
-                            {{ $isMine ? 'Creato da te' : 'Di '.($plan->author->name ?? 'Studente RecApp') }}
-                            &middot; {{ trans_choice(':count passaggio|:count passaggi', (int) $plan->getAttribute('items_count')) }}
-                        </p>
                     </div>
 
-                    <div class="grid gap-3">
+                    <div class="flex items-center gap-3">
                         @if ($progress !== null)
-                            <div class="flex items-center gap-3">
-                                <x-ui.progress-bar :value="$percent" :label="'Avanzamento '.$plan->title" class="flex-1" />
-                                <span class="min-w-10 text-right font-bold text-brand tabular-nums">{{ $percent }}%</span>
-                            </div>
+                            <x-ui.progress-bar :value="$percent" :steps="(int) $plan->getAttribute('items_count')" :label="'Avanzamento '.$plan->title" class="flex-1" />
+                            <span class="text-xs font-semibold text-muted tabular-nums">{{ $percent }}%</span>
+                        @else
+                            <span class="flex-1 text-xs text-muted">Non ancora iniziato</span>
                         @endif
-                        <x-ui.button :href="route('study-plans.show', $plan)" :variant="$percent > 0 && $percent < 100 ? 'primary' : 'secondary'">
+                        <x-ui.button :href="route('study-plans.show', $plan)" :variant="$percent < 100 ? 'soft' : 'quiet'" aria-label="{{ match (true) { $percent === 0 => 'Inizia', $percent < 100 => 'Continua', default => 'Rivedi' } }} {{ $plan->title }}">
                             {{ match (true) { $percent === 0 => 'Inizia', $percent < 100 => 'Continua', default => 'Rivedi' } }}
                         </x-ui.button>
                     </div>

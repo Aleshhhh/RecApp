@@ -6,93 +6,77 @@
     @php
         $tabs = [
             ['key' => '', 'label' => 'Panoramica'],
-            ['key' => 'plans', 'label' => 'Piani di studio'],
-            ['key' => 'materials', 'label' => 'Materiali'],
-            ['key' => 'community', 'label' => 'Community'],
+            ['key' => 'plans', 'label' => 'Piani di studio', 'count' => (int) ($course->getAttribute('study_plans_count') ?? 0)],
+            ['key' => 'materials', 'label' => 'Materiali', 'count' => (int) ($course->getAttribute('materials_count') ?? 0)],
+            ['key' => 'community', 'label' => 'Community', 'count' => (int) ($course->getAttribute('threads_count') ?? 0)],
             ['key' => 'leaderboard', 'label' => 'Classifiche'],
         ];
-        $materialsCount = (int) ($course->getAttribute('materials_count') ?? 0);
-        $plansCount = (int) ($course->getAttribute('study_plans_count') ?? 0);
-        $threadsCount = (int) ($course->getAttribute('threads_count') ?? 0);
         $enrollmentsCount = (int) ($course->getAttribute('enrollments_count') ?? 0);
     @endphp
 
     <div class="space-y-5">
-        <div>
-            <a href="{{ route('materials.subjects') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
-                <x-ui.icon name="arrow-left" :size="16" />
-                Torna alle materie
-            </a>
-        </div>
+        <a href="{{ route('materials.subjects') }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+            <x-ui.icon name="arrow-left" :size="16" />
+            Torna alle materie
+        </a>
 
-        <x-ui.panel class="!bg-brand-soft p-5 sm:p-7">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="min-w-0 flex-1">
-                    <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <x-ui.pill class="!bg-panel">{{ $course->code }}</x-ui.pill>
-                        <span class="text-xs font-bold text-brand">
-                            {{ $course->degreeProgramLabel($userDegreeProgramId ?? null) }} · {{ $course->year_of_study }}° anno · {{ $course->semester }}° semestre · {{ $course->credits }} CFU
-                        </span>
-                        @if ($isArchived)
-                            <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
-                                Archiviato · Sola lettura storica
-                            </span>
-                        @elseif ($isElective)
-                            <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-extrabold text-warning">
-                                Esame a scelta
-                            </span>
-                        @elseif ($isEnrolled)
-                            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-extrabold text-success">
-                                Iscritto
-                            </span>
-                        @endif
-                    </div>
+        <x-recapp.course-cover :id="$course->id" :name="$course->name" class="recapp-cover-wide p-5 pl-8 sm:p-7 sm:pl-12">
+            <h1 class="font-display text-2xl leading-tight font-extrabold tracking-[-.025em] text-balance sm:text-3xl">{{ $course->name }}</h1>
+            <p class="recapp-cover-line tabular-nums">
+                {{ $course->code }} &middot; {{ $course->credits }} CFU &middot; {{ $course->year_of_study }}° anno, {{ $course->semester }}° semestre
+            </p>
+        </x-recapp.course-cover>
 
-                    <h1 class="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{{ $course->name }}</h1>
-                    @if ($course->professor_name)
-                        <p class="mt-1 text-sm font-semibold text-brand-ink">Docente: {{ $course->professor_name }}</p>
+        <div class="flex flex-wrap items-start justify-between gap-4 px-1">
+            <div class="min-w-0 flex-[1_1_20rem] space-y-1 text-muted">
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
+                    {{ $course->degreeProgramLabel($userDegreeProgramId ?? null) }}
+                    @if ($isArchived)
+                        <x-ui.pill tone="orange">Archiviato · Sola lettura storica</x-ui.pill>
+                    @elseif ($isElective)
+                        <x-ui.pill tone="orange">Esame a scelta</x-ui.pill>
+                    @elseif ($isEnrolled)
+                        <x-ui.pill tone="teal">Iscritto</x-ui.pill>
                     @endif
-                    @if ($course->description)
-                        <p class="mt-2 max-w-3xl text-muted">{{ $course->description }}</p>
-                    @endif
-                </div>
-
-                <div class="flex flex-wrap gap-2">
-                    @if (! $isArchived)
-                        @if (! $isEnrolled && $course->is_active)
-                            <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
-                                @csrf
-                                <x-ui.honeypot />
-                                <x-ui.button type="submit" variant="primary">
-                                    {{ $userDegreeProgramId !== null && ! $course->belongsToDegreeProgram($userDegreeProgramId) ? 'Iscriviti (Esame a scelta)' : 'Iscriviti' }}
-                                </x-ui.button>
-                            </form>
-                        @elseif ($canLeave)
-                            <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
-                                @csrf
-                                @method('DELETE')
-                                <x-ui.honeypot />
-                                <x-ui.button type="submit" variant="secondary">
-                                    Disiscriviti
-                                </x-ui.button>
-                            </form>
-                        @endif
-                    @endif
-                </div>
-            </div>
-        </x-ui.panel>
-
-        @if ($isArchived)
-            <div role="status" class="rounded-2xl border border-warning/40 bg-warning-soft/40 px-4 py-3 text-sm font-semibold text-warning">
-                Questo insegnamento è stato archiviato in sola lettura storica: i contenuti restano consultabili ma non sono ammessi nuovi caricamenti, piani, discussioni o iscrizioni.
-                @if ($course->archive?->reason)
-                    <span class="block mt-1 font-normal">Motivo: {{ $course->archive->reason }}</span>
+                </p>
+                <p class="tabular-nums">
+                    {{ trans_choice(':count studente iscritto|:count studenti iscritti', $enrollmentsCount) }}@if ($course->professor_name), docente {{ $course->professor_name }}@endif
+                </p>
+                @if ($course->description)
+                    <p class="max-w-3xl text-pretty">{{ $course->description }}</p>
                 @endif
             </div>
+
+            @if (! $isArchived && ! $isEnrolled && $course->is_active)
+                <form method="POST" action="{{ route('materials.courses.enroll', $course) }}">
+                    @csrf
+                    <x-ui.honeypot />
+                    <x-ui.button type="submit" variant="primary">
+                        {{ $userDegreeProgramId !== null && ! $course->belongsToDegreeProgram($userDegreeProgramId) ? 'Iscriviti (Esame a scelta)' : 'Iscriviti' }}
+                    </x-ui.button>
+                </form>
+            @elseif (! $isArchived && $canLeave)
+                <form method="POST" action="{{ route('materials.courses.unenroll', $course) }}">
+                    @csrf
+                    @method('DELETE')
+                    <x-ui.honeypot />
+                    <x-ui.button type="submit" variant="quiet">Disiscriviti</x-ui.button>
+                </form>
+            @endif
+        </div>
+
+        @if ($isArchived)
+            <x-ui.notice tone="warning" icon="lock-keyhole">
+                Questo insegnamento è stato archiviato in sola lettura storica: i contenuti restano consultabili ma non sono ammessi nuovi caricamenti, piani, discussioni o iscrizioni.
+                @if ($course->archive?->reason)
+                    <span class="mt-1 block font-normal">Motivo: {{ $course->archive->reason }}</span>
+                @endif
+            </x-ui.notice>
         @endif
 
         @if (! $canAccessContent)
             <x-ui.empty
+                icon="lock-keyhole"
                 title="{{ $isArchived ? 'Insegnamento archiviato riservato agli iscritti' : 'Iscriviti per accedere ai contenuti del corso' }}"
                 description="{{ $isArchived ? 'Questo corso è in sola lettura storica e non accetta nuove iscrizioni.' : 'Materiali didattici, piani di studio e discussioni della community sono riservati agli studenti iscritti a questo insegnamento.' }}"
             >
@@ -122,9 +106,12 @@
                     <a
                         href="{{ $tabUrl }}"
                         @if ($isActive) aria-current="page" @endif
-                        class="flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
+                        class="flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 font-bold transition-colors {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
                     >
                         {{ $tabItem['label'] }}
+                        @isset($tabItem['count'])
+                            <span class="rounded-full px-1.5 py-px text-xs tabular-nums {{ $isActive ? 'bg-brand-soft' : 'bg-line/70' }}">{{ $tabItem['count'] }}</span>
+                        @endisset
                     </a>
                 @endforeach
             </nav>
@@ -182,43 +169,14 @@
                     @endphp
 
                     @if ($courseMaterials->isNotEmpty())
-                        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
                             @foreach ($courseMaterials as $material)
-                                <x-ui.panel class="flex flex-col justify-between gap-3 p-4">
-                                    <div class="flex items-start justify-between gap-3">
-                                        <div class="min-w-0">
-                                            <p class="text-xs font-bold text-brand">{{ $material->type->label() }} · {{ $material->academic_year }}</p>
-                                            <h3 class="mt-1 line-clamp-2 font-display text-base leading-snug font-extrabold text-ink">{{ $material->title }}</h3>
-                                            <p class="mt-1 text-xs text-muted tabular-nums">
-                                                {{ $material->author->name ?? 'Utente eliminato' }}
-                                                &middot; {{ $material->download_count }} download
-                                                @if ((int) ($material->getAttribute('reviews_count') ?? 0) > 0)
-                                                    &middot; ★ {{ number_format((float) $material->getAttribute('reviews_avg_rating'), 1, ',', '.') }} ({{ (int) $material->getAttribute('reviews_count') }})
-                                                @endif
-                                            </p>
-                                        </div>
-                                        @if ($material->storedFile !== null)
-                                            <span class="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold text-muted">
-                                                {{ $material->storedFile->format->label() }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <div class="flex flex-wrap gap-2">
-                                        <x-ui.button variant="primary" :href="route('materials.download', $material)">
-                                            <x-ui.icon name="download" :size="15" />
-                                            Scarica
-                                        </x-ui.button>
-                                        <x-ui.button variant="secondary" :href="route('materials.reviews.index', $material)">
-                                            <x-ui.icon name="star" :size="15" />
-                                            Recensioni
-                                        </x-ui.button>
-                                    </div>
-                                </x-ui.panel>
+                                <x-recapp.material-row :$material :show-course="false" />
                             @endforeach
-                        </div>
+                        </ul>
                         {{ $filteredMaterials?->links() }}
                     @else
-                        <x-ui.empty title="Nessun materiale trovato" description="Non risultano materiali corrispondenti ai filtri selezionati." />
+                        <x-ui.empty icon="folder-open" title="Nessun materiale trovato" :description="$hasCourseMatFilters ? 'Non risultano materiali corrispondenti ai filtri selezionati.' : 'Appunti, dispense ed esercizi di questo corso compariranno qui.'" />
                     @endif
                 </section>
             @elseif ($activeTab === 'plans')
@@ -233,32 +191,34 @@
                     </div>
 
                     @if ($studyPlans->isNotEmpty())
-                        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
                             @foreach ($studyPlans as $plan)
-                                <x-ui.panel class="flex flex-col justify-between gap-3 p-4">
-                                    <div>
-                                        <h3 class="font-display text-base font-extrabold text-ink">{{ $plan->title }}</h3>
-                                        <p class="mt-1 text-xs text-muted">
-                                            Di {{ $plan->author->name ?? 'Studente RecApp' }}
-                                            &middot; {{ trans_choice(':count passaggio|:count passaggi', (int) ($plan->getAttribute('items_count') ?? 0)) }}
+                                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4 sm:px-5">
+                                    <div class="min-w-0 flex-[1_1_16rem]">
+                                        <h3 class="font-display text-base leading-snug font-extrabold tracking-[-.015em] text-ink">
+                                            <a href="{{ route('study-plans.show', $plan) }}" class="hover:text-brand">{{ $plan->title }}</a>
+                                        </h3>
+                                        <p class="mt-1 text-xs text-muted tabular-nums">
+                                            {{ trans_choice(':count passaggio|:count passaggi', (int) ($plan->getAttribute('items_count') ?? 0)) }},
+                                            di {{ $plan->author->name ?? 'Studente RecApp' }}
                                             @if (! $plan->is_public)
                                                 &middot; Privato, lo vedi solo tu
                                             @endif
                                         </p>
                                     </div>
-                                    <div class="flex flex-wrap gap-2">
-                                        <x-ui.button variant="secondary" :href="route('study-plans.show', $plan)">Apri piano</x-ui.button>
-                                        <x-ui.button variant="subtle" :href="route('gamification.leaderboard.study-plan', $plan)">
+                                    <div class="flex flex-wrap gap-1">
+                                        <x-ui.button variant="quiet" :href="route('gamification.leaderboard.study-plan', $plan)">
                                             <x-ui.icon name="trophy" :size="15" />
                                             Classifica
                                         </x-ui.button>
+                                        <x-ui.button variant="soft" :href="route('study-plans.show', $plan)">Apri piano</x-ui.button>
                                     </div>
-                                </x-ui.panel>
+                                </li>
                             @endforeach
-                        </div>
+                        </ul>
                         {{ $studyPlans->links() }}
                     @else
-                        <x-ui.empty title="Nessun piano di studio" description="Crea il primo percorso di studio per questo insegnamento." />
+                        <x-ui.empty icon="layers-3" title="Nessun piano di studio" description="Crea il primo percorso di studio per questo insegnamento." />
                     @endif
                 </section>
             @elseif ($activeTab === 'community')
@@ -273,27 +233,14 @@
                     </div>
 
                     @if ($recentThreads->isNotEmpty())
-                        <div class="space-y-3">
+                        <ul class="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
                             @foreach ($recentThreads as $thread)
-                                <x-ui.panel class="relative flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:border-brand/50">
-                                    <div class="min-w-0 flex-1">
-                                        <a href="{{ route('community.show', $thread) }}" class="font-display text-base font-extrabold text-ink after:absolute after:inset-0 after:rounded-2xl hover:text-brand focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">
-                                            {{ $thread->title }}
-                                        </a>
-                                        <p class="mt-1 text-xs text-muted">
-                                            {{ $thread->author->name ?? 'Utente eliminato' }}
-                                            &middot; {{ trans_choice(':count risposta|:count risposte', (int) ($thread->getAttribute('replies_count') ?? 0)) }}
-                                        </p>
-                                    </div>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        <x-recapp.thread-status :$thread />
-                                    </div>
-                                </x-ui.panel>
+                                <x-recapp.thread-row :$thread :show-course="false" />
                             @endforeach
-                        </div>
+                        </ul>
                         {{ $recentThreads->links() }}
                     @else
-                        <x-ui.empty title="Nessuna discussione" description="Apri il primo quesito nella community di questo corso." />
+                        <x-ui.empty icon="messages-square" title="Nessuna discussione" description="Apri il primo quesito nella community di questo corso." />
                     @endif
                 </section>
             @elseif ($activeTab === 'leaderboard')
@@ -310,54 +257,67 @@
                     </div>
                 </x-ui.panel>
             @else
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <x-ui.panel class="p-4">
-                        <p class="text-xs font-bold uppercase text-muted">Materiali</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-brand tabular-nums">{{ $materialsCount }}</p>
-                    </x-ui.panel>
-                    <x-ui.panel class="p-4">
-                        <p class="text-xs font-bold uppercase text-muted">Piani</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-ink tabular-nums">{{ $plansCount }}</p>
-                    </x-ui.panel>
-                    <x-ui.panel class="p-4">
-                        <p class="text-xs font-bold uppercase text-muted">Discussioni</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-ink tabular-nums">{{ $threadsCount }}</p>
-                    </x-ui.panel>
-                    <x-ui.panel class="p-4">
-                        <p class="text-xs font-bold uppercase text-muted">Iscritti</p>
-                        <p class="mt-1 font-display text-2xl font-extrabold text-success tabular-nums">{{ $enrollmentsCount }}</p>
-                    </x-ui.panel>
-                </div>
+                @if ($studyPlans->isNotEmpty())
+                    <section>
+                        <x-ui.section-title title="Piani di studio" :to="route('materials.subject', ['course' => $course, 'tab' => 'plans'])" link="Vedi tutti" />
+                        <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                            @foreach ($studyPlans->take(3) as $plan)
+                                <li>
+                                    <a href="{{ route('study-plans.show', $plan) }}" class="group flex h-full items-start justify-between gap-3 rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-brand/50">
+                                        <span class="min-w-0">
+                                            <span class="block font-display text-base leading-snug font-extrabold tracking-[-.015em] text-ink group-hover:text-brand">{{ $plan->title }}</span>
+                                            <span class="mt-1 block text-xs text-muted tabular-nums">
+                                                {{ trans_choice(':count passaggio|:count passaggi', (int) ($plan->getAttribute('items_count') ?? 0)) }}, di {{ $plan->author->name ?? 'Studente RecApp' }}
+                                            </span>
+                                        </span>
+                                        <x-ui.icon name="arrow-right" :size="17" class="mt-0.5 text-brand" />
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
 
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <x-ui.panel class="p-5">
+                <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+                    <section>
                         <x-ui.section-title title="Materiali recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'materials'])" link="Vedi tutti" />
-                        <ul class="divide-y divide-line">
+                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
                             @forelse ($recentMaterials->take(4) as $material)
-                                <li class="py-1">
-                                    <a href="{{ route('materials.download', $material) }}" class="flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-ink hover:text-brand">
-                                        <span class="line-clamp-2">{{ $material->title }}</span>
-                                        <x-ui.icon name="download" :size="15" class="shrink-0 text-muted" />
+                                <li>
+                                    <a href="{{ route('materials.download', $material) }}" class="group flex items-center gap-3.5 px-4 py-3">
+                                        <x-recapp.file-sheet :format="$material->storedFile?->format" />
+                                        <span class="min-w-0 flex-1">
+                                            <span class="line-clamp-2 font-bold text-ink group-hover:text-brand">{{ $material->title }}</span>
+                                            <span class="block truncate text-xs text-muted">{{ $material->type->label() }}, {{ $material->author->name ?? 'Utente eliminato' }}</span>
+                                        </span>
+                                        <x-ui.icon name="download" :size="17" class="text-muted group-hover:text-brand" />
+                                        <span class="sr-only">Scarica</span>
                                     </a>
                                 </li>
                             @empty
-                                <li class="py-2.5 text-sm text-muted">Nessun materiale recente.</li>
+                                <li class="p-4 text-muted">Nessun materiale recente.</li>
                             @endforelse
                         </ul>
-                    </x-ui.panel>
+                    </section>
 
-                    <x-ui.panel class="p-5">
+                    <section>
                         <x-ui.section-title title="Discussioni recenti" :to="route('materials.subject', ['course' => $course, 'tab' => 'community'])" link="Vedi tutte" />
-                        <ul class="divide-y divide-line">
+                        <ul class="divide-y divide-line rounded-2xl border border-line bg-panel">
                             @forelse ($recentThreads->take(4) as $thread)
-                                <li class="py-1">
-                                    <a href="{{ route('community.show', $thread) }}" class="flex min-h-11 items-center text-sm font-semibold text-ink hover:text-brand">{{ $thread->title }}</a>
+                                <li>
+                                    <a href="{{ route('community.show', $thread) }}" class="group block px-4 py-3">
+                                        <span class="line-clamp-2 font-bold text-ink group-hover:text-brand">{{ $thread->title }}</span>
+                                        <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums">
+                                            {{ trans_choice(':count risposta|:count risposte', (int) ($thread->getAttribute('replies_count') ?? 0)) }}, {{ $thread->created_at?->diffForHumans() }}
+                                            <x-recapp.thread-status :$thread :show-open="false" />
+                                        </span>
+                                    </a>
                                 </li>
                             @empty
-                                <li class="py-2.5 text-sm text-muted">Nessuna discussione recente.</li>
+                                <li class="p-4 text-muted">Nessuna discussione recente.</li>
                             @endforelse
                         </ul>
-                    </x-ui.panel>
+                    </section>
                 </div>
             @endif
         @endif
