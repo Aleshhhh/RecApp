@@ -391,3 +391,34 @@ test('the score is written the Italian way and the quiz can be tried again', fun
         ->assertSee('Risultato del tentativo: 1 su 3 (33,3%)')
         ->assertSee('Riprova il quiz');
 });
+
+test('after a quiz is passed the next step is next to the result: complete the file, then the next review of today', function (): void {
+    ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    $page = route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]);
+    $pass = fn () => $this->actingAs($student)
+        ->post(route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]), ['answers' => [$question->id => 'Si']])
+        ->assertRedirect($page);
+
+    $this->travelTo('2026-12-01 10:00:00');
+    $pass();
+    $first = $this->get($page)->assertOk()->assertSeeInOrder(['Quiz superato.', 'Prossimo ripasso il 4 dicembre.', 'Segna file come completato', 'Rifai il quiz']);
+    expect(substr_count((string) $first->getContent(), 'Segna file come completato'))->toBe(1);
+
+    $this->post(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]));
+
+    // Another plan has a review due on the same day: the student goes on from here.
+    $otherPlan = StudyPlan::factory()->create(['course_id' => $plan->course_id, 'title' => 'Altro piano']);
+    $otherItem = StudyPlanItem::factory()->create(['study_plan_id' => $otherPlan->id, 'position' => 1]);
+    $this->get(route('study-plans.show', $otherPlan))->assertOk();
+    StudyPlanItemState::query()->where('study_plan_item_id', $otherItem->id)->update(['next_review_date' => '2026-12-04 09:00:00']);
+
+    $this->travelTo('2026-12-04 10:00:00');
+    $pass();
+    $this->get($page)->assertOk()
+        ->assertSeeInOrder(['Quiz superato.', 'Fai il prossimo ripasso', 'Altro piano'])
+        ->assertSee(e(route('study-plans.show', ['studyPlan' => $otherPlan, 'item' => $otherItem->id])), false);
+
+    StudyPlanItemState::query()->where('study_plan_item_id', $otherItem->id)->update(['next_review_date' => null]);
+    $pass();
+    $this->get($page)->assertOk()->assertDontSee('Fai il prossimo ripasso')->assertSee('Torna alla dashboard');
+});

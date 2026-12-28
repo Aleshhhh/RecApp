@@ -253,3 +253,22 @@ test('dashboard never offers plans the student cannot open nor reviews of archiv
         ->assertJsonCount(0, 'available_plans')
         ->assertJsonPath('course_breakdown.1.plans_count', 0);
 });
+
+test('the courses being studied come first and a long list is folded', function (): void {
+    $student = User::factory()->create();
+    $courses = Course::factory()->count(12)->sequence(static fn ($sequence): array => ['name' => sprintf('Corso %02d', $sequence->index + 1)])->create();
+    $courses->each(static fn (Course $course) => CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]));
+    $plan = StudyPlan::factory()->create(['course_id' => $courses->last()->id, 'author_id' => $student->id]);
+    StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
+    $this->actingAs($student)->get(route('study-plans.show', $plan))->assertOk();
+
+    $list = static fn (string $html): string => explode('Avanzamento per insegnamento', $html, 2)[1];
+    $html = $list((string) $this->get(route('dashboard'))->assertOk()->getContent());
+
+    expect(strpos($html, 'Corso 12'))->toBeLessThan(strpos($html, 'Corso 01'))
+        ->and(strpos($html, 'Corso 07'))->toBeLessThan(strpos($html, 'Altri 4 insegnamenti'))
+        ->and(strpos($html, 'Corso 08'))->toBeGreaterThan(strpos($html, 'Altri 4 insegnamenti'));
+
+    CourseEnrollment::query()->whereIn('course_id', $courses->take(3)->modelKeys())->delete();
+    $this->get(route('dashboard'))->assertOk()->assertDontSee('insegnamenti</summary>', false)->assertDontSee('Altri 1 insegnamenti');
+});

@@ -199,3 +199,29 @@ test('a quiz with as many questions as the editor allows is accepted at the firs
 
     expect(QuizAttempt::query()->where('user_id', $student->id)->count())->toBe(1);
 });
+
+test('the page after a form says which one arrived, so the browser forgets the text it was keeping', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    $discussion = ['course_id' => $course->id, 'title' => 'Dubbio sulle code', 'body' => 'Come si calcola il costo?'];
+    $arrived = 'data-taken="'.route('community.store').'"';
+
+    $this->actingAs($student)->get(route('community.create'))
+        ->assertSee('data-user="'.$student->id.'"', false)
+        ->assertDontSee('data-taken', false);
+
+    // Refused: the browser must keep the text, and the error page says that it is still there.
+    $this->post(route('community.store'), $discussion + ['_form_nonce' => 'forged'])->assertStatus(419)
+        ->assertDontSee('data-taken', false)
+        ->assertSee('riapri la pagina e lo ritrovi nel modulo');
+
+    $this->post(route('community.store'), $discussion)->assertRedirect();
+    $this->get(route('community.show', Thread::query()->sole()))->assertSee($arrived, false);
+    $this->get(route('community.create'))->assertDontSee('data-taken', false);
+});
+
+test('the login says that an unsent text is safe only if the browser finds one', function (): void {
+    $this->get(route('identity.login'))->assertOk()
+        ->assertSee('data-draft-waiting="data-draft-waiting" hidden="hidden"', false);
+});

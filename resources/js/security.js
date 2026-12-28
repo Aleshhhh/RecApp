@@ -126,7 +126,7 @@ function waitForAnswer(form, button) {
 
 let typedForm = null;
 
-/** Leaving now would lose a text that was typed and not sent: the browser asks first. */
+/** Something was written or answered and not sent: the browser asks before leaving. */
 function askBeforeLeaving(event) {
     if (typedForm.checkVisibility() && !('sending' in typedForm.dataset)) {
         event.preventDefault();
@@ -141,11 +141,10 @@ export function initClientSecurity() {
     }
     clientSecurityInitialized = true;
 
-    // Block stale form pages restored via browser Back/Forward cache.
+    // A page the browser had put aside shows forms already sent. Our pages are "no-store", so most browsers never
+    // do it: going back asks the server for a new page, and loading that one again would only be slower.
     window.addEventListener('pageshow', (event) => {
-        const navEntry = performance.getEntriesByType?.('navigation')?.[0];
-        const isBackForward = event.persisted || navEntry?.type === 'back_forward';
-        if (isBackForward && document.querySelector('form[method="post" i]')) {
+        if (event.persisted && document.querySelector('form[method="post" i]')) {
             window.location.reload();
         }
     });
@@ -156,7 +155,7 @@ export function initClientSecurity() {
             handleSafeInput(target);
         }
 
-        const form = target.closest?.('form:has(textarea)');
+        const form = target.closest?.('form:has(textarea, [type="radio"])');
         if (form) {
             typedForm = form;
             window.addEventListener('beforeunload', askBeforeLeaving);

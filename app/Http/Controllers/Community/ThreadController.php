@@ -84,7 +84,7 @@ final class ThreadController extends Controller
         $courses = $this->communityService->writableCourses($user);
         $selectedCourseId = is_numeric($request->query('course'))
             ? (int) $request->query('course')
-            : $courses->first()?->id;
+            : null;
 
         return view('community.create', [
             'courses' => $courses,

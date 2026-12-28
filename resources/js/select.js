@@ -63,6 +63,11 @@ export function registerRecAppSelect(Alpine) {
             return this._rsOptions.length >= 8;
         },
 
+        /** The keyboard stays in the list or in the search box: this tells screen readers which option it is on. */
+        get _rsActiveId() {
+            return this._rsActiveIndex >= 0 ? `${this._rsListId}-${this._rsActiveIndex}` : null;
+        },
+
         get _rsFilteredOptions() {
             const q = normalizeSearch(this._rsQuery);
             if (q === '') {

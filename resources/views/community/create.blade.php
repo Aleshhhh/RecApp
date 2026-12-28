@@ -36,6 +36,9 @@
 
                 <x-ui.label title="Insegnamento">
                     <x-ui.select name="course_id" required>
+                        @if ($courses->count() > 1)
+                            <option value="">Scegli l'insegnamento…</option>
+                        @endif
                         @foreach ($courses as $course)
                             <option value="{{ $course->id }}" @selected((int) old('course_id', $selectedCourseId) === $course->id)>
                                 {{ $course->code }} · {{ $course->name }}

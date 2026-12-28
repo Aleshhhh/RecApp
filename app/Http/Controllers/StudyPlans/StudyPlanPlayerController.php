@@ -10,6 +10,7 @@ use App\Http\Requests\StudyPlans\RecordPageProgressRequest;
 use App\Models\QuizAttempt;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
+use App\Services\StudyPlans\LearningDashboardService;
 use App\Services\StudyPlans\QuizExecutionService;
 use App\Services\StudyPlans\StudyProgressService;
 use Illuminate\Contracts\View\View;
@@ -23,6 +24,7 @@ final class StudyPlanPlayerController extends Controller
     public function __construct(
         private readonly StudyProgressService $progressService,
         private readonly QuizExecutionService $quizExecutionService,
+        private readonly LearningDashboardService $dashboardService,
     ) {}
 
     public function show(Request $request, StudyPlan $studyPlan): View
@@ -36,12 +38,17 @@ final class StudyPlanPlayerController extends Controller
         // Flashed by QuizController::submit, so a reload shows the normal page.
         $attemptId = $request->session()->get('quiz_attempt_id');
         $quiz = $playerState['activeItem']?->quiz;
+        $attempt = is_int($attemptId) && $quiz !== null
+            ? QuizAttempt::query()->whereBelongsTo($quiz)->whereBelongsTo($user)->find($attemptId)
+            : null;
+        $isReview = $attempt?->passed === true
+            && $playerState['statesByItem']->get($quiz->study_plan_item_id)?->isCompleted() === true;
 
         return view('study-plans.player', [
             ...$playerState,
-            'reviewedAttempt' => is_int($attemptId) && $quiz !== null
-                ? QuizAttempt::query()->whereBelongsTo($quiz)->whereBelongsTo($user)->find($attemptId)
-                : null,
+            'reviewedAttempt' => $attempt,
+            // After a review the student goes on with the next one, without passing from the dashboard.
+            'nextReview' => $isReview ? ($this->dashboardService->forUser($user)['due_reviews'][0] ?? null) : null,
             'openReports' => $user->can('update', $studyPlan)
                 ? $this->quizExecutionService->openReports($studyPlan)
                 : null,
@@ -97,13 +104,10 @@ final class StudyPlanPlayerController extends Controller
             ]);
         }
 
-        $redirectParams = ['studyPlan' => $studyPlan];
-        if ($result['next_unlocked_item_id'] !== null) {
-            $redirectParams['item'] = $result['next_unlocked_item_id'];
-        }
-
+        // At the end of the plan stay on the last file: without an item the player opens the first one.
         return redirect()
-            ->route('study-plans.show', $redirectParams)
+            ->route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $result['next_unlocked_item_id'] ?? $item->id])
+            ->with('plan_completed', $result['newly_completed'] && $result['progress']->isCompleted())
             ->with('success', match (true) {
                 ! $result['newly_completed'] => 'Questo file era già stato completato.',
                 $result['next_unlocked_item_id'] !== null => 'File completato! Passaggio successivo sbloccato.',

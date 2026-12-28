@@ -68,6 +68,9 @@
 
                     <x-ui.label title="Insegnamento">
                         <x-ui.select name="course_id" required>
+                            @if ($uploadableCourses->count() > 1)
+                                <option value="">Scegli l'insegnamento…</option>
+                            @endif
                             @foreach ($uploadableCourses as $course)
                                 <option value="{{ $course->id }}" @selected((int) old('course_id', $filters['course']) === $course->id)>
                                     {{ $course->code }} · {{ $course->name }}
@@ -79,6 +82,7 @@
 
                     <x-ui.label title="Tipologia">
                         <x-ui.select name="type" required>
+                            <option value="">Scegli la tipologia…</option>
                             @foreach ($materialTypes as $type)
                                 <option value="{{ $type->value }}" @selected(old('type') === $type->value)>
                                     {{ $type->label() }}

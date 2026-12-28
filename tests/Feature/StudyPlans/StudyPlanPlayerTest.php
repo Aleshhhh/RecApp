@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Contracts\FileStorageContract;
+use App\Enums\FileFormat;
 use App\Enums\StudyItemStatus;
 use App\Events\StudyFileCompleted;
 use App\Models\Course;
@@ -203,4 +204,40 @@ test('study plan player renders reactive savedPage counter and rejects non-numer
     $this->actingAs($student)
         ->get('/plans/non-esistente')
         ->assertNotFound();
+});
+
+test('a completed file leads to the next one, and the end of the plan says what to do next', function (): void {
+    $plan = StudyPlan::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $plan->course_id]);
+    [$first, $last] = StudyPlanItem::factory()->count(2)->sequence(['position' => 1, 'title' => 'Primo'], ['position' => 2, 'title' => 'Secondo'])
+        ->create(['study_plan_id' => $plan->id])->all();
+    $page = static fn (StudyPlanItem $item): string => route('study-plans.show', ['studyPlan' => $plan, 'item' => $item]);
+    $complete = fn (StudyPlanItem $item) => $this->post(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]));
+
+    $this->actingAs($student)->get($page($first))->assertDontSee('Vai al prossimo file');
+    $complete($first)->assertRedirect($page($last));
+    $this->get($page($first))->assertSeeInOrder(['Vai al prossimo file', 'Secondo']);
+
+    $complete($last)->assertRedirect($page($last));
+    $this->get($page($last))->assertSee('E adesso?')->assertSee('Altri piani')->assertDontSee('Vai al prossimo file');
+    $this->get($page($last))->assertDontSee('E adesso?')
+        ->assertSee(route('gamification.leaderboard.study-plan', $plan));
+});
+
+test('a file that is not a PDF is downloaded, because the player can only show PDF', function (): void {
+    $plan = StudyPlan::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $plan->course_id]);
+    $word = Material::factory()->create([
+        'course_id' => $plan->course_id,
+        'stored_file_id' => StoredFile::factory()->format(FileFormat::Docx),
+    ]);
+    StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1, 'material_id' => $word->id]);
+
+    $this->actingAs($student)->get(route('study-plans.show', $plan))->assertOk()
+        ->assertSee(route('materials.download', $word))
+        ->assertDontSee('Apri documento PDF')
+        ->assertDontSee('Salva pagina')
+        ->assertSee('Segna file come completato');
 });

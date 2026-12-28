@@ -4,7 +4,7 @@
         $link = "{$box} border-line bg-panel text-ink shadow-(--raised) transition-[color,border-color,scale] duration-160 ease-out hover:border-brand hover:text-brand motion-safe:active:scale-[0.97]";
         $off = "{$box} border-line bg-surface text-muted opacity-60";
     @endphp
-    <nav aria-label="Pagine" class="flex flex-wrap items-center justify-between gap-3">
+    <nav aria-label="{{ $label ?? 'Pagine' }}" class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-muted tabular-nums">{{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} di {{ $paginator->total() }}</p>
 
         <ul class="flex flex-wrap items-center gap-1.5">

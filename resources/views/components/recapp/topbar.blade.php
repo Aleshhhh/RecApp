@@ -89,8 +89,9 @@
                 />
             </form>
 
-            <a href="{{ route('identity.profile') }}" aria-label="Profilo studente" class="group grid size-11 place-items-center rounded-full transition-[scale] duration-160 ease-out motion-safe:active:scale-[0.96]">
-                <x-ui.avatar :name="auth()->user()?->name" class="transition-shadow group-hover:ring-4 group-hover:ring-brand/15" />
+            <a href="{{ route('identity.profile') }}" class="group grid size-11 place-items-center rounded-full transition-[scale] duration-160 ease-out motion-safe:active:scale-[0.96]">
+                <x-ui.avatar :name="auth()->user()?->name" aria-hidden="true" class="transition-shadow group-hover:ring-4 group-hover:ring-brand/15" />
+                <span class="sr-only">Profilo studente</span>
             </a>
         @endauth
     </div>

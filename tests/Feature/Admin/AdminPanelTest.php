@@ -12,6 +12,7 @@ use App\Models\SystemParameter;
 use App\Models\User;
 use Database\Seeders\SystemParameterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Lang;
 
 uses(RefreshDatabase::class);
 
@@ -213,4 +214,21 @@ test('admin course list is searchable, paginated and keeps its position after ar
     $this->actingAs($admin)
         ->delete(route('admin.courses.restore', ['course' => $course] + $position))
         ->assertRedirect($back);
+});
+
+test('every event the site records has an Italian name in the log', function (): void {
+    $code = implode('', array_map(file_get_contents(...), array_merge(glob(app_path('Services/*/*.php')) ?: [], glob(app_path('Listeners/*/*.php')) ?: [])));
+    preg_match_all("/'event_type' => '([a-z_]+\\.[a-z_]+)'/", $code, $found);
+    $types = array_unique($found[1]);
+
+    expect($types)->toHaveCount(13);
+    foreach ($types as $type) {
+        expect(Lang::has("events.{$type}"))->toBeTrue("Manca il nome di {$type} in lang/it/events.php");
+    }
+
+    SystemEventLog::factory()->create(['event_type' => 'materials.uploaded']);
+    SystemEventLog::factory()->create(['event_type' => 'legacy.unknown']);
+    $this->actingAs(User::factory()->admin()->create())->get(route('admin.dashboard'))->assertOk()
+        ->assertSee('<option value="materials.uploaded" >Materiale caricato</option>', false)
+        ->assertSee('<option value="legacy.unknown" >legacy.unknown</option>', false);
 });

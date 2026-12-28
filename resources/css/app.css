@@ -13,6 +13,12 @@
 /* Both are set on <html> by the server from a cookie, so the first paint is already right. */
 @custom-variant dark (&:where([data-theme='dark'] *));
 @custom-variant compact (&:where([data-compact] *));
+/* The screen of a laptop, used with a mouse: the whole menu fits if its rows are a little closer. */
+@custom-variant low {
+    @media (max-height: 820px) and (pointer: fine) {
+        @slot;
+    }
+}
 
 /* static: the SCSS files read these tokens too, and Tailwind would leave out the ones it does not use itself. */
 @theme static {

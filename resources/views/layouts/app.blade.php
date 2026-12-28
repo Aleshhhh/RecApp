@@ -30,7 +30,8 @@
         <div class="flex min-w-0 flex-col max-md:pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]">
             <x-recapp.topbar />
 
-            <main id="main-content" @if (request()->routeIs(...\App\Http\Middleware\SanitizeHtmlInput::VERBATIM_ROUTES)) data-verbatim @endif class="mx-auto w-full max-w-[1530px] flex-1 px-4 py-6 sm:px-7 lg:px-8 lg:py-7">
+            {{-- drafts.js: whose texts to keep, and which form has just arrived. --}}
+            <main id="main-content" data-user="{{ auth()->id() }}" @if (session('taken_form')) data-taken="{{ session('taken_form') }}" @endif @if (request()->routeIs(...\App\Http\Middleware\SanitizeHtmlInput::VERBATIM_ROUTES)) data-verbatim @endif class="mx-auto w-full max-w-[1530px] flex-1 px-4 py-6 sm:px-7 lg:px-8 lg:py-7">
                 @include('layouts.partials.flash')
 
                 @yield('content')
@@ -42,6 +43,13 @@
 
     <x-recapp.tab-bar />
     <x-recapp.global-modals />
+    <template data-draft-note>
+        <x-ui.notice class="recapp-enter col-span-full">
+            Ecco quello che avevi iniziato: non è ancora stato inviato.
+            <span data-draft-file>Se avevi scelto un file, sceglilo di nuovo.</span>
+            <button type="button" class="relative font-bold text-brand underline after:absolute after:-inset-x-2 after:-inset-y-3">Ricomincia da capo</button>
+        </x-ui.notice>
+    </template>
     @auth
         <x-recapp.onboarding-dialog />
     @endauth

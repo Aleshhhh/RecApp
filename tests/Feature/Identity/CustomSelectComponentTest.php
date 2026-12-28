@@ -94,3 +94,13 @@ test('registration page renders custom select menus for degree program and acade
         ->assertSee('id="register_enrollment_year"', false)
         ->assertSee($program->name);
 });
+
+test('ui select component tells screen readers the chosen value and the option the keyboard is on, and never widens its form', function (): void {
+    $html = Blade::render('<x-ui.select name="course_id"><option value="1">Analisi</option></x-ui.select>');
+
+    preg_match('/<button\b[^>]*x-ref="rsTrigger"[^>]*>/s', $html, $trigger);
+    expect($trigger[0])->toContain('role="combobox"')
+        ->and(substr_count($html, 'x-bind:aria-activedescendant="_rsActiveId"'))->toBe(2)
+        ->and($html)->toContain('x-bind:id="`${_rsListId}-${optIdx}`"')
+        ->toContain('relative block w-full contain-inline-size');
+});

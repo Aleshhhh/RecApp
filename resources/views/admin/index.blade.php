@@ -5,6 +5,7 @@
 @section('content')
     @php
         $hasLogFilters = ($filters['event_type'] ?? '') !== '' || ($filters['level'] ?? '') !== '' || ($filters['q'] ?? '') !== '';
+        $eventLabel = static fn (string $type): string => \Illuminate\Support\Facades\Lang::has("events.{$type}") ? __("events.{$type}") : $type;
         // On phones every row becomes a stacked block, so no column ends up off screen.
         $stackedTable = 'w-full border-collapse text-left text-sm max-md:block max-md:wrap-anywhere max-md:[&_tbody]:block max-md:[&_td]:block max-md:[&_td]:py-1 max-md:[&_td]:pr-0 max-md:[&_thead]:sr-only max-md:[&_tr]:block max-md:[&_tr]:py-2';
     @endphp
@@ -130,7 +131,7 @@
             </div>
 
             <div class="mt-4">
-                {{ $courses->links() }}
+                {{ $courses->links(data: ['label' => 'Pagine degli insegnamenti']) }}
             </div>
         </x-ui.panel>
 
@@ -189,11 +190,11 @@
         <x-ui.panel id="log-eventi" class="scroll-mt-24 p-5">
             <h2 class="mb-4 font-display text-xl font-extrabold tracking-[-.03em]">Log eventi di sistema</h2>
 
-            <form method="GET" action="{{ route('admin.dashboard') }}#log-eventi" class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[14rem_11rem_minmax(0,1fr)_auto]">
+            <form method="GET" action="{{ route('admin.dashboard') }}#log-eventi" class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[17rem_11rem_minmax(0,1fr)_auto]">
                 <x-ui.select name="event_type" aria-label="Filtra per tipo evento">
                     <option value="">Tutti i tipi</option>
-                    @foreach ($eventTypes as $type)
-                        <option value="{{ $type }}" @selected($filters['event_type'] === $type)>{{ $type }}</option>
+                    @foreach (collect($eventTypes)->mapWithKeys(static fn (string $type): array => [$type => $eventLabel($type)])->sort() as $type => $label)
+                        <option value="{{ $type }}" @selected($filters['event_type'] === $type)>{{ $label }}</option>
                     @endforeach
                 </x-ui.select>
                 <x-ui.select name="level" aria-label="Filtra per livello">
@@ -240,7 +241,7 @@
                             <tr>
                                 <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 whitespace-nowrap text-xs text-muted tabular-nums">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
                                 <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3"><x-ui.pill :tone="$levelTone">{{ $levelLabel }}</x-ui.pill></td>
-                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 font-mono text-xs">{{ $log->event_type }}</td>
+                                <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 text-xs font-semibold" title="{{ $log->event_type }}">{{ $eventLabel($log->event_type) }}</td>
                                 <td class="py-2.5 pr-4 max-md:!inline-block max-md:!pr-3 text-xs text-muted">{{ $log->actor?->username ?? 'Sistema' }}</td>
                                 <td class="py-2.5 text-sm">{{ $log->description }}</td>
                             </tr>
@@ -254,7 +255,7 @@
             </div>
 
             <div class="mt-4">
-                {{ $eventLogs->links() }}
+                {{ $eventLogs->links(data: ['label' => 'Pagine del log']) }}
             </div>
         </x-ui.panel>
 
