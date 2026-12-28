@@ -3,7 +3,7 @@
 @section('title', 'Piani di studio')
 
 @section('content')
-    <x-ui.title icon="layers-3" :tone="4" title="Piani di studio" description="I tuoi percorsi e quelli che i colleghi condividono nelle tue materie.">
+    <x-ui.title icon="layers-3" :tone="4" video="plans" title="Piani di studio" description="I tuoi percorsi e quelli che i colleghi condividono nelle tue materie.">
         <x-slot:action>
             <x-ui.button :href="route('study-plans.create')">
                 <x-ui.icon name="plus" :size="16" />

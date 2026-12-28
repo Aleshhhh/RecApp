@@ -44,7 +44,7 @@
             }
         }"
     >
-        <x-ui.title icon="folder-open" :tone="6" title="Materiali didattici" description="Cerca dispense, appunti, mappe concettuali ed esercizi svolti oppure carica nuovi file per i tuoi corsi.">
+        <x-ui.title icon="folder-open" :tone="6" video="materials" title="Materiali didattici" description="Cerca dispense, appunti, mappe concettuali ed esercizi svolti oppure carica nuovi file per i tuoi corsi.">
             <x-slot:action>
                 @if ($uploadableCourses->isNotEmpty())
                     <div class="flex flex-wrap gap-2">

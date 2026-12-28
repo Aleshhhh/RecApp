@@ -20,7 +20,7 @@ export const SITE_GUIDES = {
         icon: 'house',
         area: 'Dashboard',
         title: 'Benvenuto su RecApp!',
-        description: 'Questo tutorial ti guida passo dopo passo in tutte le funzionalità della piattaforma: corsi, piani di studio, materiali, community, gamification e impostazioni.',
+        description: 'Questo tutorial ti guida passo dopo passo in tutte le funzionalità della piattaforma: corsi, piani di studio, materiali, community, gamification e impostazioni. In ogni pagina trovi anche un breve video.',
         action: 'Inizia dalle materie',
         steps: ['Materie', 'Piani e quiz', 'Materiali e Community'],
     },

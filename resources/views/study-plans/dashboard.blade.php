@@ -41,7 +41,7 @@
                         Pronto per una nuova sessione di studio? Crea o avvia un piano di studio.
                     @endif
                 </p>
-                <div class="mt-6 flex flex-wrap gap-2.5">
+                <div class="mt-6 flex flex-wrap items-center gap-2.5">
                     @if ($firstReview !== null)
                         <x-ui.button :href="route('study-plans.show', ['studyPlan' => $firstReview['plan_id'], 'item' => $firstReview['item_id']])">
                             Inizia i ripassi
@@ -63,6 +63,7 @@
                             Esplora le materie
                         </x-ui.button>
                     @endif
+                    <x-recapp.tutorial video="dashboard" />
                 </div>
                 <p class="mt-6 text-xs font-semibold text-muted tabular-nums">
                     @if ($degreeProgram !== null)

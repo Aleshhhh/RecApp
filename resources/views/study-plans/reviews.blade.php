@@ -12,11 +12,12 @@
     @endphp
 
     <div class="space-y-6">
-        <div>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <a href="{{ route('study-plans.show', $studyPlan) }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
                 <x-ui.icon name="arrow-left" :size="16" />
                 Torna al piano di studio
             </a>
+            <x-recapp.tutorial video="plans" />
         </div>
 
         <x-ui.panel class="flex flex-wrap items-start gap-x-5 gap-y-4 p-5 sm:p-6">

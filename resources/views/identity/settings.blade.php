@@ -4,7 +4,7 @@
 
 @section('content')
     <div x-data="{ confirmDeleteOpen: @js($errors->has('current_password')) }">
-        <x-ui.title icon="settings-2" :tone="11" title="Impostazioni" description="Gestisci la sessione attiva, il tema di studio e la sicurezza del tuo account." />
+        <x-ui.title icon="settings-2" :tone="11" video="settings" title="Impostazioni" description="Gestisci la sessione attiva, il tema di studio e la sicurezza del tuo account." />
 
         {{-- On the left what it is, on the right what can be done. --}}
         <x-ui.panel class="max-w-5xl divide-y divide-line">

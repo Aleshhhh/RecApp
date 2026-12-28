@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title icon="messages-square" :tone="7" title="Community Q&A" description="Confrontati con i colleghi dei tuoi corsi, consulta i quesiti irrisolti e condividi soluzioni utili.">
+        <x-ui.title icon="messages-square" :tone="7" video="community" title="Community Q&A" description="Confrontati con i colleghi dei tuoi corsi, consulta i quesiti irrisolti e condividi soluzioni utili.">
             <x-slot:action>
                 <x-ui.button variant="primary" :href="route('community.create', array_filter(['course' => $selectedCourseId]))">
                     <x-ui.icon name="plus" :size="16" />

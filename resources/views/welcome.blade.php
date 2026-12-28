@@ -75,7 +75,10 @@
         </section>
 
         <section aria-labelledby="come-funziona">
-            <h2 id="come-funziona" class="font-display text-3xl font-extrabold tracking-[-0.03em]">Come funziona</h2>
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <h2 id="come-funziona" class="font-display text-3xl font-extrabold tracking-[-0.03em]">Come funziona</h2>
+                <x-recapp.tutorial video="access" />
+            </div>
             <ul class="mt-6 grid gap-x-6 gap-y-10 md:grid-cols-3">
                 <li>
                     <div aria-hidden="true" class="relative isolate h-52 overflow-hidden rounded-2xl border border-line bg-panel">

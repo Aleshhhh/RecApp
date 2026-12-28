@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.title icon="trophy" :tone="8" title="Classifiche" description="Confronta i tuoi punti, i badge ottenuti e l'avanzamento nei piani di studio con gli altri studenti.">
+        <x-ui.title icon="trophy" :tone="8" video="leaderboard" title="Classifiche" description="Confronta i tuoi punti, i badge ottenuti e l'avanzamento nei piani di studio con gli altri studenti.">
             <x-slot:action>
                 <div class="flex flex-wrap gap-2">
                     <x-ui.button variant="secondary" :href="route('gamification.badges')">

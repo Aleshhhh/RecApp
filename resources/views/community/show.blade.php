@@ -9,10 +9,13 @@
         $dailyUploadQuota = $parameters->getInt('upload.daily_quota_per_student', 10);
     @endphp
     <div class="space-y-5">
-        <a href="{{ route('community.index', ['course' => $thread->course_id]) }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
-            <x-ui.icon name="arrow-left" :size="16" />
-            Torna alle discussioni di {{ $thread->course?->name }}
-        </a>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <a href="{{ route('community.index', ['course' => $thread->course_id]) }}" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+                <x-ui.icon name="arrow-left" :size="16" />
+                Torna alle discussioni di {{ $thread->course?->name }}
+            </a>
+            <x-recapp.tutorial video="community" />
+        </div>
 
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="min-w-0 flex-[1_1_24rem]">

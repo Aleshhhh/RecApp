@@ -13,6 +13,7 @@
         <x-ui.title
             icon="clipboard-list"
             :tone="0"
+            video="admin"
             title="Pannello Amministrazione"
             description="Gestione dei parametri dinamici di sistema, registro eventi e monitoraggio degli accessi."
         />
