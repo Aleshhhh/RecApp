@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\ProtectFormResubmission;
 use App\Http\Middleware\RecordDailyAccess;
 use App\Http\Middleware\SanitizeHtmlInput;
 use App\Http\Middleware\VerifyHoneypot;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            ProtectFormResubmission::class,
             SanitizeHtmlInput::class,
             RecordDailyAccess::class,
         ]);

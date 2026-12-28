@@ -24,6 +24,7 @@ RUN apk add --no-cache git unzip nodejs npm shadow \
     && chown -R www-data:www-data /home/www-data
 ENV HOME=/home/www-data
 COPY docker/php/php-dev.ini /usr/local/etc/php/conf.d/99-recapp.ini
+COPY docker/php/zz-recapp-fpm.conf /usr/local/etc/php-fpm.d/zz-recapp.conf
 USER www-data
 
 # --- Production PHP Dependencies ---
@@ -48,10 +49,15 @@ RUN mkdir -p storage/framework/views \
 # --- Production ---
 FROM base AS prod
 COPY docker/php/php-prod.ini /usr/local/etc/php/conf.d/99-recapp.ini
+COPY docker/php/zz-recapp-fpm.conf /usr/local/etc/php-fpm.d/zz-recapp.conf
+COPY --chmod=755 docker/php/entrypoint-prod.sh /usr/local/bin/recapp-entrypoint
 COPY --from=vendor --chown=www-data:www-data /var/www/html/vendor ./vendor
 COPY --chown=www-data:www-data . .
 COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
-RUN composer dump-autoload --optimize \
-    && php artisan config:clear \
+RUN composer dump-autoload --optimize --classmap-authoritative \
+    && php artisan view:cache \
+    && php artisan event:cache \
     && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
+ENTRYPOINT ["/usr/local/bin/recapp-entrypoint"]
+CMD ["php-fpm"]
