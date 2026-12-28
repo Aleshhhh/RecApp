@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Mail\Identity\ResetPasswordMail;
 use App\Models\User;
+use App\Services\Identity\PasswordResetService;
+use App\Services\Identity\SignedEmailTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -166,4 +168,22 @@ test('password reset enforces rate limiting of max 1 request per 30 minutes per 
             'email' => 'ip.limit.overflow@studenti.poliba.it',
         ])
         ->assertTooManyRequests();
+});
+
+test('a new password signs out the sessions opened with the old one', function (): void {
+    $user = User::factory()->create(['email' => 'marco.reset@studenti.poliba.it', 'password' => 'VecchiaPassword2026!']);
+
+    $this->post(route('identity.login.submit'), ['email' => $user->email, 'password' => 'VecchiaPassword2026!'])
+        ->assertRedirect(route('dashboard'));
+    $this->get(route('identity.profile'))->assertOk();
+
+    app(PasswordResetService::class)->resetPassword(
+        app(SignedEmailTokenService::class)->issuePasswordResetToken($user->refresh()),
+        'NuovaPassword2026!',
+    );
+    // The next request of that browser reads the user from the database again.
+    app('auth')->forgetGuards();
+
+    $this->get(route('identity.profile'))->assertRedirect(route('identity.login'));
+    $this->assertGuest();
 });

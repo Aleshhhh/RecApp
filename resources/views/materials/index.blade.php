@@ -184,8 +184,8 @@
                         </x-ui.select>
                     </x-ui.label>
 
-                    <x-ui.label title="Autore (nome o username)">
-                        <x-ui.input name="author" value="{{ $filters['author'] }}" placeholder="Es. Mario Rossi" />
+                    <x-ui.label title="Autore">
+                        <x-ui.input name="author" value="{{ $filters['author'] }}" placeholder="Nome o username" />
                     </x-ui.label>
 
                     <x-ui.label title="Caricato dal">
@@ -284,7 +284,7 @@
                                 x-on:click="askDelete($el.dataset.url, $el.dataset.title)"
                             >
                                 <x-ui.icon name="trash-2" :size="15" />
-                                Elimina
+                                <span class="max-sm:sr-only">Elimina</span>
                             </x-ui.button>
                         @endif
                     </div>

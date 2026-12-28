@@ -45,7 +45,7 @@ Un badge viene assegnato automaticamente una sola volta per studente (`UNIQUE(us
 | Maestro del Ripasso | `quiz_completed` | 5 | +50 |
 
 ## 5. Classifiche (Leaderboards — RF-6.7, RF-6.8, RNF-1.3)
-- **Classifica Generale:** ordinata per `total_points DESC`, poi numero di badge `DESC`. Mostra username, punteggio totale e badge ottenuti.
+- **Classifica Generale:** ordinata per `total_points DESC`, poi numero di badge `DESC`. Mostra nome e cognome, username, punteggio totale e badge ottenuti (ADR-012). Chi è fuori dalle prime 50 posizioni vede comunque la propria.
 - **Classifica del Piano di Studio:** relativa a un `StudyPlan` (inclusi gli studenti che lo hanno importato/clonato), ordinata per percentuale di completamento e punteggio medio nei quiz del piano. Se l'autore elimina il piano originale, la copia più vecchia ne prende il posto: la classifica resta una sola.
 - **Prestazioni (< 2s):** query indicizzate + caching breve su Redis (es. TTL 60s o invalidazione su aggiornamento punti).
 
@@ -53,4 +53,4 @@ Un badge viene assegnato automaticamente una sola volta per studente (`UNIQUE(us
 Quando un'azione sblocca uno o più badge, il servizio salva un record di notifica (o flash sessione per richieste web) in modo che la vista Blade mostri il banner/toast di badge sbloccato alla risposta successiva.
 
 ## 7. Backlog Release 2 (Fuori MVP)
-- **Missioni Giornaliere (RF-6.6):** tabella `daily_missions` + comando scheduler Laravel a mezzanotte per assegnare 3 micro-obiettivi giornalieri.
+- **Missioni Giornaliere (RF-6.6):** tabella `daily_missions` + comando scheduler Laravel a mezzanotte per assegnare 3 micro-obiettivi giornalieri. La missione del quiz avanza anche superando un ripasso arrivato a scadenza, senza ripagare i punti del quiz (ADR-010).

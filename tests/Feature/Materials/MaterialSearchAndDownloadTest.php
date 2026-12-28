@@ -220,3 +220,17 @@ test('material download asks the storage for an attachment named like the origin
     expect($query['ResponseContentDisposition'])
         ->toBe('attachment; filename="Perche \\"no\\".pdf"; filename*=utf-8\'\'Perch%C3%A9%20%22no%22.pdf');
 });
+
+test('percent signs, underscores and backslashes are searched as plain text', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    foreach (['Sconto 50% sul canone', 'Nomi snake_case', 'Percorso C:\\temp', 'Appunti semplici'] as $title) {
+        Material::factory()->create(['course_id' => $course->id, 'title' => $title, 'description' => null]);
+    }
+
+    foreach (['%' => 'Sconto 50% sul canone', '_' => 'Nomi snake_case', '\\' => 'Percorso C:\\temp', 'SEMPL' => 'Appunti semplici'] as $term => $title) {
+        $found = $this->actingAs($student)->getJson(route('materials.index', ['q' => $term]))->assertOk()->json('materials.*.title');
+        expect($found)->toBe([$title]);
+    }
+});

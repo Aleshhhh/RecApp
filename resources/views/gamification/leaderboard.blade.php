@@ -270,6 +270,15 @@
                         </tbody>
                     </table>
                 </x-ui.panel>
+
+                @if ($ownRank !== null)
+                    <x-ui.panel class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 !border-brand/50 !bg-brand-soft p-4 tabular-nums">
+                        <span class="font-bold text-ink">La tua posizione</span>
+                        <span class="font-display text-lg font-extrabold text-brand">#{{ $ownRank }}</span>
+                        <span class="min-w-0 flex-1 truncate font-bold text-ink">{{ $currentUser->name }}</span>
+                        <span class="font-extrabold text-ink">{{ number_format($currentUser->total_points, 0, ',', '.') }} pt</span>
+                    </x-ui.panel>
+                @endif
             </section>
         @endif
     </div>

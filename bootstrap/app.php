@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             RecordDailyAccess::class,
         ]);
 
+        // A new password signs out the sessions opened with the old one.
+        $middleware->authenticateSessions();
+
         // Interface preferences written by resources/js/store.js and read by the layouts.
         $middleware->encryptCookies(except: ['recapp_theme', 'recapp_compact']);
 

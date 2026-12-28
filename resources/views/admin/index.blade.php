@@ -42,7 +42,13 @@
             </x-ui.panel>
         </div>
 
-        <x-ui.panel id="insegnamenti" class="p-5">
+        <nav aria-label="Sezioni del pannello" class="flex flex-wrap gap-2">
+            @foreach (['insegnamenti' => 'Insegnamenti', 'parametri' => 'Parametri', 'log-eventi' => 'Log eventi', 'accessi' => 'Accessi'] as $anchor => $label)
+                <x-ui.button variant="secondary" :href="'#'.$anchor">{{ $label }}</x-ui.button>
+            @endforeach
+        </nav>
+
+        <x-ui.panel id="insegnamenti" class="scroll-mt-24 p-5">
             <h2 class="mb-4 font-display text-lg font-extrabold">Gestione archiviazione insegnamenti</h2>
             <p class="mb-4 text-sm text-muted">
                 Un insegnamento archiviato resta consultabile in sola lettura storica (materiali, piani di studio e discussioni) senza consentire nuove iscrizioni, caricamenti o modifiche.
@@ -141,7 +147,7 @@
             </div>
         </x-ui.panel>
 
-        <x-ui.panel class="p-5">
+        <x-ui.panel id="parametri" class="scroll-mt-24 p-5">
             <h2 class="mb-4 font-display text-lg font-extrabold">Parametri di sistema configurabili</h2>
 
             <div class="overflow-x-auto">
@@ -266,7 +272,7 @@
             </div>
         </x-ui.panel>
 
-        <x-ui.panel class="p-5">
+        <x-ui.panel id="accessi" class="scroll-mt-24 p-5">
             <h2 class="mb-4 font-display text-lg font-extrabold">Ultimi tentativi di accesso</h2>
             <div class="overflow-x-auto">
                 <table class="{{ $stackedTable }} md:min-w-[640px]">

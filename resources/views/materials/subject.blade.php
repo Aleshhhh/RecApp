@@ -216,6 +216,7 @@
                                 </x-ui.panel>
                             @endforeach
                         </div>
+                        {{ $filteredMaterials?->links() }}
                     @else
                         <x-ui.empty title="Nessun materiale trovato" description="Non risultano materiali corrispondenti ai filtri selezionati." />
                     @endif
@@ -255,6 +256,7 @@
                                 </x-ui.panel>
                             @endforeach
                         </div>
+                        {{ $studyPlans->links() }}
                     @else
                         <x-ui.empty title="Nessun piano di studio" description="Crea il primo percorso di studio per questo insegnamento." />
                     @endif
@@ -289,6 +291,7 @@
                                 </x-ui.panel>
                             @endforeach
                         </div>
+                        {{ $recentThreads->links() }}
                     @else
                         <x-ui.empty title="Nessuna discussione" description="Apri il primo quesito nella community di questo corso." />
                     @endif

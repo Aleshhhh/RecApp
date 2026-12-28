@@ -12,6 +12,7 @@ use App\Events\UserLoggedIn;
 use App\Models\Badge;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
+use App\Models\DailyMissionTemplate;
 use App\Models\Reply;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanProgress;
@@ -21,6 +22,7 @@ use App\Models\UserBadge;
 use App\Services\Gamification\GamificationEngineService;
 use App\Services\Gamification\LeaderboardService;
 use Database\Seeders\BadgeSeeder;
+use Database\Seeders\DailyMissionTemplateSeeder;
 use Database\Seeders\SystemParameterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -295,4 +297,32 @@ test('badges page shows the goal for badges still to unlock and the story for ea
         ->assertSee('Da sbloccare')
         ->assertSee('Record personale: 1 giorno')
         ->assertDontSee('1 giorni');
+});
+
+test('a student outside the listed positions still sees their own', function (): void {
+    User::factory()->count(50)->create(['total_points' => 500]);
+    $student = User::factory()->create(['total_points' => 20]);
+
+    $this->actingAs($student)->get(route('gamification.leaderboard'))
+        ->assertOk()
+        ->assertSeeInOrder(['La tua posizione', '#51', $student->name, '20']);
+
+    $student->update(['total_points' => 900]);
+    LeaderboardService::forgetGeneralCache();
+
+    $this->get(route('gamification.leaderboard'))->assertOk()->assertDontSee('La tua posizione');
+});
+
+test('a due review refreshes the plan leaderboard even when only the mission is paid', function (): void {
+    $this->seed(DailyMissionTemplateSeeder::class);
+    DailyMissionTemplate::query()->where('slug', '!=', 'pass-quiz')->update(['is_active' => false]);
+    $student = User::factory()->create();
+    $plan = StudyPlan::factory()->create();
+    $key = LeaderboardService::studyPlanCacheKey($plan->id);
+    Event::dispatch(new QuizCompleted($student->id, $plan->id, 1, 1, 90.0, true, new DateTimeImmutable('2026-12-01T10:00:00+01:00')));
+
+    Cache::put($key, ['stale' => true], 60);
+    Event::dispatch(new QuizCompleted($student->id, $plan->id, 1, 2, 100.0, true, new DateTimeImmutable('2026-12-04T10:00:00+01:00'), true));
+
+    expect(Cache::has($key))->toBeFalse();
 });

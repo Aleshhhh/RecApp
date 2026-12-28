@@ -193,6 +193,7 @@ final class GamificationEngineService
                 'score_percentage' => $event->scorePercentage,
             ],
             studyPlanId: $event->studyPlanId,
+            repeatMovesMissions: $event->isDueReview,
         );
     }
 
@@ -202,6 +203,7 @@ final class GamificationEngineService
      *
      * @param  array<string, mixed>  $metadata
      * @param  list<string>  $equivalentKeys  other keys that mean this has already been paid
+     * @param  bool  $repeatMovesMissions  already paid, but still counts for the missions of the day (ADR-010)
      */
     private function processEvent(
         int $userId,
@@ -211,6 +213,7 @@ final class GamificationEngineService
         array $metadata = [],
         ?int $studyPlanId = null,
         array $equivalentKeys = [],
+        bool $repeatMovesMissions = false,
     ): GamificationResult {
         $romeTime = CarbonImmutable::instance($occurredAt)->setTimezone(self::ROME_TIMEZONE);
         $awardedOn = $romeTime->toDateString();
@@ -225,6 +228,7 @@ final class GamificationEngineService
             $metadata,
             $studyPlanId,
             $equivalentKeys,
+            $repeatMovesMissions,
         ): GamificationResult {
             $user = User::query()
                 ->whereKey($userId)
@@ -244,6 +248,10 @@ final class GamificationEngineService
                 ->where('event_type', $eventType->value)
                 ->whereIn('deduplication_key', [$deduplicationKey, ...$equivalentKeys])
                 ->exists();
+
+            if ($alreadyProcessed && $repeatMovesMissions) {
+                return $this->awardMissionsOnly($user, $eventType, $romeTime);
+            }
 
             if ($alreadyProcessed) {
                 return GamificationResult::skipped('already_awarded', $user->current_streak, $user->longest_streak);
@@ -426,6 +434,27 @@ final class GamificationEngineService
                 completedMissions: $missionOutcome['completed_missions'],
             );
         });
+    }
+
+    private function awardMissionsOnly(User $user, GamificationEventType $eventType, CarbonImmutable $romeTime): GamificationResult
+    {
+        $outcome = $this->dailyMissions->recordProgress($user, $eventType, $romeTime);
+
+        if ($outcome['points_awarded'] > 0) {
+            $user->total_points += $outcome['points_awarded'];
+            $user->save();
+            DB::afterCommit(LeaderboardService::forgetGeneralCache(...));
+        }
+
+        return new GamificationResult(
+            awarded: $outcome['points_awarded'] > 0,
+            reason: 'already_awarded',
+            totalPointsAwarded: $outcome['points_awarded'],
+            currentStreak: $user->current_streak,
+            longestStreak: $user->longest_streak,
+            missionPoints: $outcome['points_awarded'],
+            completedMissions: $outcome['completed_missions'],
+        );
     }
 
     /**

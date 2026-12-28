@@ -118,13 +118,15 @@ final class QuizExecutionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $isDueReview = $plan->spaced_retrieval_enabled && $lockedState->isReviewDue();
+
             // A pass is a new step only if it is the first one or the review is due, otherwise
             // repeating the quiz would push the review months away. Without spaced retrieval
             // there is no schedule, so only the first pass counts.
             $isEarlyPass = $passed
                 && $lockedState->consecutive_quiz_passes > 0
                 && ($plan->spaced_retrieval_enabled
-                    ? $lockedState->next_review_date?->greaterThan($completedAt) === true
+                    ? $lockedState->next_review_date !== null && ! $isDueReview
                     : true);
 
             $newConsecutivePasses = match (true) {
@@ -156,6 +158,7 @@ final class QuizExecutionService
             return [
                 'attempt' => $attempt,
                 'next_review_date' => $nextReviewDate,
+                'is_due_review' => $isDueReview,
             ];
         });
 
@@ -167,6 +170,7 @@ final class QuizExecutionService
             $scorePercentage,
             $passed,
             $completedAt,
+            $persisted['is_due_review'],
         );
 
         return [

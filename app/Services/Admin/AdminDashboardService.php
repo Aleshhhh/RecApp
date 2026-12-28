@@ -12,6 +12,7 @@ use App\Models\CourseArchive;
 use App\Models\SystemEventLog;
 use App\Models\SystemParameter;
 use App\Models\User;
+use App\Support\SearchPattern;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -57,7 +58,7 @@ final class AdminDashboardService
             ->orderBy('code');
 
         if ($search !== null && trim($search) !== '') {
-            $term = '%'.trim($search).'%';
+            $term = SearchPattern::contains($search);
             $query->where(static function ($q) use ($term): void {
                 $q->where('name', 'ilike', $term)
                     ->orWhere('code', 'ilike', $term);
@@ -98,7 +99,7 @@ final class AdminDashboardService
         }
 
         if ($search !== null && trim($search) !== '') {
-            $term = '%'.trim($search).'%';
+            $term = SearchPattern::contains($search);
             $query->where(static function ($q) use ($term): void {
                 $q->where('description', 'ilike', $term)
                     ->orWhere('event_type', 'ilike', $term);

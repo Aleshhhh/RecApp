@@ -338,3 +338,40 @@ test('the plan page uses the singular for one step and drops a useless decimal',
         ->assertSee('<span>1 passaggio</span>', false)
         ->assertSee('>100%</strong>', false);
 });
+
+test('a review counts for the whole day it falls on, not from the hour of the last quiz', function (): void {
+    ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    $submit = fn () => $this->actingAs($student)
+        ->post(route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]), ['answers' => [$question->id => 'Si']]);
+    $state = static fn (): StudyPlanItemState => StudyPlanItemState::query()->where('study_plan_item_id', $item->id)->firstOrFail();
+
+    $this->travelTo('2026-12-01 21:30:00');
+    $submit()->assertSessionHas('success', 'Quiz superato con 100% (1/1 risposta corretta)! Prossimo ripasso: 04/12/2026.');
+
+    $this->travelTo('2026-12-03 23:59:00');
+    $this->get(route('dashboard'))->assertOk()->assertDontSee('Ripassi Spaced Retrieval in scadenza');
+    $submit();
+    expect($state()->consecutive_quiz_passes)->toBe(1);
+
+    $this->travelTo('2026-12-04 08:00:00');
+    $this->get(route('dashboard'))->assertOk()->assertSee('Ripassi Spaced Retrieval in scadenza');
+    $this->get(route('study-plans.show', $plan))->assertOk()->assertSee('Ripasso da fare');
+    expect(StudyPlanItemState::query()->dueForReview()->count())->toBe(1);
+
+    Event::fake([QuizCompleted::class]);
+    $submit();
+    $submit();
+    expect($state()->consecutive_quiz_passes)->toBe(2);
+    Event::assertDispatched(QuizCompleted::class, 2);
+    Event::assertDispatched(QuizCompleted::class, static fn (QuizCompleted $event): bool => $event->isDueReview);
+    Event::assertDispatched(QuizCompleted::class, static fn (QuizCompleted $event): bool => ! $event->isDueReview);
+});
+
+test('after reporting a question the student is still on the same step', function (): void {
+    ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+
+    $this->actingAs($student)
+        ->post(route('study-plans.questions.report', ['studyPlan' => $plan, 'question' => $question]), ['reason' => 'Refuso'])
+        ->assertRedirect(route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]))
+        ->assertSessionHas('success');
+});
