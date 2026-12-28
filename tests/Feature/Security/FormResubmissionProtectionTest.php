@@ -2,15 +2,41 @@
 
 declare(strict_types=1);
 
+use App\Enums\QuestionType;
 use App\Http\Middleware\ProtectFormResubmission;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
+use App\Models\Question;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use App\Models\StudyPlan;
+use App\Models\StudyPlanItem;
 use App\Models\Thread;
 use App\Models\User;
+use Database\Seeders\SystemParameterSeeder;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 
 uses(RefreshDatabase::class);
+
+/**
+ * The security token and the single-use code of a form of the page, as the browser would send them.
+ *
+ * @return array<string, string>
+ */
+function formCodes(TestResponse $page, string $action): array
+{
+    $form = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR)->querySelector("form[action=\"{$action}\"]");
+    $codes = [];
+
+    foreach (['_token', ProtectFormResubmission::NONCE_FIELD] as $name) {
+        $codes[$name] = (string) $form?->querySelector("input[name={$name}]")?->getAttribute('value');
+    }
+
+    return $codes;
+}
 
 test('HTML pages with forms send strict no-store headers and inject a unique single-use _form_nonce per form', function (): void {
     $course = Course::factory()->create();
@@ -35,7 +61,7 @@ test('HTML pages with forms send strict no-store headers and inject a unique sin
         ->and(count($matches[1]))->toBe(count(array_unique($matches[1])));
 });
 
-test('submitting a form consumes its unique nonce, rotates CSRF token and session ID, and blocks back-button replay with 419', function (): void {
+test('submitting a form consumes its unique nonce, keeps CSRF token and session ID, and blocks back-button replay with 419', function (): void {
     $course = Course::factory()->create();
     $student = User::factory()->create();
     CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
@@ -54,6 +80,7 @@ test('submitting a form consumes its unique nonce, rotates CSRF token and sessio
 
     // 2. First submit succeeds and publishes exactly 1 thread
     $this->actingAs($student)
+        ->withCookie(config()->string('session.cookie'), $initialSessionId)
         ->withMiddleware(ValidateCsrfToken::class)
         ->post(route('community.store'), [
             '_token' => $initialCsrf,
@@ -64,9 +91,10 @@ test('submitting a form consumes its unique nonce, rotates CSRF token and sessio
         ])
         ->assertRedirect();
 
+    // Changing them would refuse the forms open in other tabs, and leave the old session signed in after a logout.
     expect(Thread::query()->where('author_id', $student->id)->count())->toBe(1)
-        ->and(session()->token())->not->toBe($initialCsrf)
-        ->and(session()->getId())->not->toBe($initialSessionId);
+        ->and(session()->token())->toBe($initialCsrf)
+        ->and(session()->getId())->toBe($initialSessionId);
 
     // 3. Replaying the exact same POST (browser Back + Confirm Form Resubmission) is blocked with 419
     $this->actingAs($student)
@@ -81,7 +109,7 @@ test('submitting a form consumes its unique nonce, rotates CSRF token and sessio
         ->assertStatus(419)
         ->assertSee('Reinvio modulo bloccato');
 
-    // 4. Even with the NEW CSRF token, reusing the consumed _form_nonce is STILL blocked with 419
+    // 4. Reusing the consumed _form_nonce with other words is STILL blocked with 419
     $this->actingAs($student)
         ->withMiddleware(ValidateCsrfToken::class)
         ->post(route('community.store'), [
@@ -94,13 +122,13 @@ test('submitting a form consumes its unique nonce, rotates CSRF token and sessio
         ->assertStatus(419)
         ->assertSee('Reinvio modulo bloccato');
 
-    // 5. Even stripping _form_nonce and replaying the old CSRF token is blocked with 419
+    // 5. Even stripping _form_nonce is blocked with 419
     $this->actingAs($student)
         ->withMiddleware(ValidateCsrfToken::class)
         ->post(route('community.store'), [
             '_token' => $initialCsrf,
             'course_id' => $course->id,
-            'title' => 'Domanda con vecchio CSRF',
+            'title' => 'Domanda senza codice',
             'body' => 'Non deve essere pubblicata.',
         ])
         ->assertStatus(419);
@@ -125,4 +153,49 @@ test('forged or malformed _form_nonce is rejected with 419', function (): void {
         ->assertSee('Reinvio modulo bloccato');
 
     expect(Thread::query()->count())->toBe(0);
+});
+
+test('a form open in one tab still works after a form of another tab is sent', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    $this->actingAs($student);
+
+    $firstTab = formCodes($this->get(route('community.create', ['course' => $course->id])), route('community.store'));
+    $secondTab = formCodes($this->get(route('community.create', ['course' => $course->id])), route('community.store'));
+
+    foreach ([$secondTab, $firstTab] as $codes) {
+        $this->post(route('community.store'), [
+            ...$codes,
+            'course_id' => $course->id,
+            'title' => 'Domanda sui processi',
+            'body' => 'Qual è la differenza tra processo e thread?',
+        ])->assertRedirect();
+    }
+
+    expect(Thread::query()->where('author_id', $student->id)->count())->toBe(2);
+});
+
+test('a quiz with as many questions as the editor allows is accepted at the first try', function (): void {
+    $this->seed(SystemParameterSeeder::class);
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    $plan = StudyPlan::factory()->create(['course_id' => $course->id]);
+    $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
+    $quiz = Quiz::factory()->create(['study_plan_item_id' => $item->id]);
+    $answers = [];
+
+    // Every question brings its own form to report a mistake.
+    foreach (range(1, 50) as $position) {
+        $question = Question::factory()->withOptions(['Sì', 'No'], 'Sì')->create(['quiz_id' => $quiz->id, 'position' => $position, 'type' => QuestionType::MultipleChoice]);
+        $answers[$question->id] = 'Sì';
+    }
+
+    $submit = route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]);
+    $page = $this->actingAs($student)->get(route('study-plans.show', $plan))->assertOk();
+
+    $this->post($submit, [...formCodes($page, $submit), 'answers' => $answers])->assertRedirect();
+
+    expect(QuizAttempt::query()->where('user_id', $student->id)->count())->toBe(1);
 });

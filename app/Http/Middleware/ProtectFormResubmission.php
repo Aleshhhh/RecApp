@@ -7,24 +7,25 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as IlluminateResponse;
+use Illuminate\Support\Facades\Cache;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Prevents browser back-button form resubmission and duplicate mutations:
- * 1. Consumes single-use per-form nonces (`_form_nonce`) and aborts with HTTP 419 on replay.
- * 2. Rotates the CSRF token and regenerates the session ID after every successful form mutation.
- * 3. Injects fresh unique `_form_nonce` fields into every HTML form containing `@csrf`.
- * 4. Sends strict `no-store` headers on HTML responses to disable browser bfcache.
+ * 1. Injects a signed single-use code (`_form_nonce`) into every HTML form containing `@csrf`.
+ * 2. Aborts with HTTP 419 when a form comes back without its code, with a forged one or with one already used.
+ * 3. Sends strict `no-store` headers on HTML responses to disable browser bfcache.
+ *
+ * It remembers the used codes, not the open ones: a list of open forms would need a limit, and two pages
+ * opened at the same moment would overwrite each other's (ADR-018).
  */
 final class ProtectFormResubmission
 {
     public const string NONCE_FIELD = '_form_nonce';
 
-    private const string SESSION_KEY = '_recapp_form_nonces';
-
-    private const int MAX_ACTIVE_NONCES = 40;
-
-    private const int NONCE_TTL_SECONDS = 7200;
+    /** A day: a session left alone ends long before, and then the CSRF token refuses the form by itself. */
+    private const int REMEMBER_USED_SECONDS = 86400;
 
     /**
      * @param  Closure(Request): Response  $next
@@ -43,21 +44,13 @@ final class ProtectFormResubmission
                 }
             }
 
-            if ($request->has(self::NONCE_FIELD)) {
-                $submittedNonce = $request->input(self::NONCE_FIELD);
-
-                if (! is_string($submittedNonce) || ! $this->consumeNonce($request, $submittedNonce)) {
-                    abort(419, 'Modulo già inviato o scaduto. Non è consentito tornare indietro e reinviare la stessa operazione.');
-                }
+            // Our forms carry both fields. The scripts of the pages send JSON with the CSRF header, and neither field.
+            if ($request->hasAny(['_token', self::NONCE_FIELD]) && ! $this->consumeNonce($request)) {
+                abort(419, 'Modulo già inviato o scaduto. Non è consentito tornare indietro e reinviare la stessa operazione.');
             }
         }
 
         $response = $next($request);
-
-        if ($isMutation && $this->shouldRotateSessionAfterMutation($request, $response)) {
-            $request->session()->regenerateToken();
-            $request->session()->migrate(false);
-        }
 
         if ($this->isHtmlResponse($response)) {
             $this->applyNoStoreHeaders($response);
@@ -68,34 +61,6 @@ final class ProtectFormResubmission
         }
 
         return $response;
-    }
-
-    private function shouldRotateSessionAfterMutation(Request $request, Response $response): bool
-    {
-        if ($request->expectsJson() || $request->ajax()) {
-            return false;
-        }
-
-        if (! $request->hasSession() || ! $request->session()->isStarted()) {
-            return false;
-        }
-
-        // Logout already invalidates the session and regenerates its token.
-        if ($request->routeIs('identity.logout')) {
-            return false;
-        }
-
-        $status = $response->getStatusCode();
-        if ($status < 200 || $status >= 400) {
-            return false;
-        }
-
-        // Keep the current CSRF token on validation error redirects so the user can fix inputs.
-        if ($request->session()->has('errors')) {
-            return false;
-        }
-
-        return true;
     }
 
     private function isHtmlResponse(Response $response): bool
@@ -123,31 +88,11 @@ final class ProtectFormResubmission
             return;
         }
 
-        $nonces = $this->activeNonces($request);
-        $now = time();
-        $updated = false;
-
         $injected = preg_replace_callback(
             '/<input\b(?=[^>]*\btype=["\']hidden["\'])(?=[^>]*\bname=["\']_token["\'])[^>]*>/i',
-            static function (array $matches) use (&$nonces, &$updated, $now): string {
-                $nonce = bin2hex(random_bytes(16));
-                $nonces[$nonce] = $now;
-                $updated = true;
-
-                return $matches[0].'<input type="hidden" name="'.self::NONCE_FIELD.'" value="'.$nonce.'">';
-            },
+            fn (array $matches): string => $matches[0].'<input type="hidden" name="'.self::NONCE_FIELD.'" value="'.$this->nonce($request, bin2hex(random_bytes(8))).'">',
             $content,
-        );
-
-        if (! $updated || ! is_string($injected)) {
-            return;
-        }
-
-        if (count($nonces) > self::MAX_ACTIVE_NONCES) {
-            $nonces = array_slice($nonces, -self::MAX_ACTIVE_NONCES, null, true);
-        }
-
-        $request->session()->put(self::SESSION_KEY, $nonces);
+        ) ?? throw new RuntimeException('Codici dei moduli non inseriti: '.preg_last_error_msg());
 
         // setContent() replaces the view the page was made from with plain text: whoever reads it next still needs the view.
         $view = $response instanceof IlluminateResponse ? $response->original : null;
@@ -157,43 +102,23 @@ final class ProtectFormResubmission
         }
     }
 
-    private function consumeNonce(Request $request, string $nonce): bool
+    private function consumeNonce(Request $request): bool
     {
-        if (preg_match('/^[a-f0-9]{32}$/', $nonce) !== 1) {
+        $nonce = $request->input(self::NONCE_FIELD);
+
+        if (! is_string($nonce) || ! hash_equals($this->nonce($request, substr($nonce, 0, 16)), $nonce)) {
             return false;
         }
 
-        $nonces = $this->activeNonces($request);
-
-        if (! array_key_exists($nonce, $nonces)) {
-            return false;
-        }
-
-        unset($nonces[$nonce]);
-        $request->session()->put(self::SESSION_KEY, $nonces);
-
-        return true;
+        // add() is atomic: of two identical requests sent at the same moment only one gets through.
+        return Cache::add('form-nonce:'.$nonce, true, self::REMEMBER_USED_SECONDS);
     }
 
     /**
-     * @return array<string, int>
+     * A random half followed by its signature, valid only in the session it was made for.
      */
-    private function activeNonces(Request $request): array
+    private function nonce(Request $request, string $random): string
     {
-        $raw = $request->session()->get(self::SESSION_KEY, []);
-        if (! is_array($raw)) {
-            return [];
-        }
-
-        $cutoff = time() - self::NONCE_TTL_SECONDS;
-        $valid = [];
-
-        foreach ($raw as $token => $issuedAt) {
-            if (is_string($token) && is_int($issuedAt) && $issuedAt >= $cutoff) {
-                $valid[$token] = $issuedAt;
-            }
-        }
-
-        return $valid;
+        return $random.substr(hash_hmac('sha256', $request->session()->token().$random, config()->string('app.key')), 0, 16);
     }
 }
