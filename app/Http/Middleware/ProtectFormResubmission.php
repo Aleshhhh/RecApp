@@ -148,7 +148,13 @@ final class ProtectFormResubmission
         }
 
         $request->session()->put(self::SESSION_KEY, $nonces);
+
+        // setContent() replaces the view the page was made from with plain text: whoever reads it next still needs the view.
+        $view = $response instanceof IlluminateResponse ? $response->original : null;
         $response->setContent($injected);
+        if ($response instanceof IlluminateResponse) {
+            $response->original = $view;
+        }
     }
 
     private function consumeNonce(Request $request, string $nonce): bool
