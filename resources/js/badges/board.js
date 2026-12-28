@@ -1,3 +1,5 @@
+import { loadViewer } from './live.js';
+
 /**
  * The badge board: a link to #slug opens that badge in the 3D viewer, so a badge can be linked
  * from other pages and the browser's back button closes it.
@@ -19,10 +21,6 @@ export function registerRecAppBadgeBoard(Alpine) {
                 this.follow();
             },
 
-            preload() {
-                import('./viewer.js');
-            },
-
             async follow() {
                 pin?.stop();
                 pin = null;
@@ -32,13 +30,13 @@ export function registerRecAppBadgeBoard(Alpine) {
 
                 const badge = this.badge = badges[slugInUrl()];
                 try {
-                    const { showPin } = await import('./viewer.js');
-                    await document.fonts.load('800 60px Manrope');
+                    const { livePin } = await loadViewer();
                     if (!this.opened || this.badge.slug !== badge.slug || pin) return;
-                    pin = showPin(this.$root.querySelector('[data-pin-stage]'), {
-                        slug: badge.slug,
-                        raw: !badge.date,
-                        engraving: badge.date ? ['RecApp', badge.name, badge.date] : [],
+                    const canvas = document.createElement('canvas');
+                    this.$root.querySelector('[data-pin-stage]').replaceChildren(canvas);
+                    pin = livePin(canvas, canvas, {
+                        ...JSON.parse(this.$root.querySelector(`#pin-${badge.slug} img`).dataset.pin),
+                        spins: 1,
                         onTurn: (turned) => { this.turned = turned; },
                     });
                     this.live = true;

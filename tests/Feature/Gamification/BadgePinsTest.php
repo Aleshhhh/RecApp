@@ -59,6 +59,28 @@ test('the board links each badge to its 3D model and leaves the ones to win unpa
         ->assertSee('href="'.route('gamification.badges').'#tutor"', false);
 });
 
+test('the medals carry the name of who won them, or how much is missing', function (): void {
+    $student = User::factory()->create(['name' => 'Giulia D\'Amico']);
+    UserBadge::factory()->create([
+        'user_id' => $student->id,
+        'badge_id' => Badge::query()->where('slug', 'tutor')->value('id'),
+        'awarded_at' => '2026-12-27 23:30:00',
+        'notified_at' => now(),
+    ]);
+    $medals = static function (string $html): array {
+        preg_match_all('/data-pin="([^"]+)"/', $html, $found);
+
+        return array_column(array_map(static fn (string $data): array => json_decode(html_entity_decode($data, ENT_QUOTES), true, flags: JSON_THROW_ON_ERROR), $found[1]), null, 'slug');
+    };
+
+    $board = $medals((string) $this->actingAs($student)->get(route('gamification.badges'))->assertOk()->getContent());
+
+    expect($board)->toHaveCount(13)
+        ->and($board['tutor'])->toBe(['slug' => 'tutor', 'raw' => false, 'spins' => 1, 'engraving' => ['Tutor', 'Giulia D\'Amico', '27/12/2026']])
+        ->and($board['archivista'])->toBe(['slug' => 'archivista', 'raw' => true, 'spins' => 0, 'engraving' => ['Archivista', 'Da sbloccare', '0 di 10']])
+        ->and($medals((string) $this->get(route('home'))->assertOk()->getContent()))->toHaveCount(5);
+});
+
 test('a badge just won is announced with its picture on the next page', function (): void {
     $student = User::factory()->create(['last_login_date' => now('Europe/Rome')->toDateString()]);
     $course = Course::factory()->create();

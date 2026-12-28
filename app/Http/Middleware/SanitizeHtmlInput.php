@@ -11,6 +11,14 @@ use Symfony\Component\HttpFoundation\Response;
 final class SanitizeHtmlInput
 {
     /**
+     * Where students write about their courses, code included: a question on the <table> tag must arrive as
+     * it was typed. Blade escapes it on every page (ADR-015).
+     *
+     * @var list<string>
+     */
+    public const array VERBATIM_ROUTES = ['community.*', 'materials.*', 'study-plans.*'];
+
+    /**
      * Input field names excluded from HTML/tag stripping.
      *
      * @var list<string>
@@ -47,16 +55,18 @@ final class SanitizeHtmlInput
             $except[] = 'value';
         }
 
+        $verbatim = $request->routeIs(...self::VERBATIM_ROUTES);
+
         if ($request->query->count() > 0) {
             /** @var array<array-key, mixed> $query */
             $query = $request->query->all();
-            $request->query->replace($this->sanitizeArray($query, $except));
+            $request->query->replace($this->sanitizeArray($query, $except, $verbatim));
         }
 
         if ($request->request->count() > 0) {
             /** @var array<array-key, mixed> $body */
             $body = $request->request->all();
-            $request->request->replace($this->sanitizeArray($body, $except));
+            $request->request->replace($this->sanitizeArray($body, $except, $verbatim));
         }
 
         return $next($request);
@@ -69,7 +79,7 @@ final class SanitizeHtmlInput
      * @param  list<string>  $except
      * @return array<array-key, mixed>
      */
-    private function sanitizeArray(array $data, array $except): array
+    private function sanitizeArray(array $data, array $except, bool $verbatim): array
     {
         $sanitized = [];
 
@@ -81,13 +91,13 @@ final class SanitizeHtmlInput
             }
 
             if (is_array($value)) {
-                $sanitized[$key] = $this->sanitizeArray($value, $except);
+                $sanitized[$key] = $this->sanitizeArray($value, $except, $verbatim);
 
                 continue;
             }
 
             if (is_string($value)) {
-                $sanitized[$key] = $this->sanitizeString($value);
+                $sanitized[$key] = $this->sanitizeString($value, $verbatim);
 
                 continue;
             }
@@ -98,7 +108,7 @@ final class SanitizeHtmlInput
         return $sanitized;
     }
 
-    private function sanitizeString(string $value): string
+    private function sanitizeString(string $value, bool $verbatim): string
     {
         if ($value === '') {
             return '';
@@ -106,6 +116,10 @@ final class SanitizeHtmlInput
 
         // Strip null bytes and non-printable control characters while preserving \t, \n, \r.
         $clean = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $value) ?? '';
+
+        if ($verbatim) {
+            return $clean;
+        }
 
         // Remove full <script> and <style> blocks including their contents.
         $clean = preg_replace('#<\s*(script|style)\b[^>]*>.*?<\s*/\s*\1\s*>#is', '', $clean) ?? '';

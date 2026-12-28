@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -76,7 +77,9 @@ class AppServiceProvider extends ServiceProvider
             ];
 
             if ($email !== '') {
-                $limits[] = Limit::perMinutes($windowMinutes, $maxPerEmail)->by('register:email:'.$email);
+                // Only the forms that did send the email count: a typing mistake must not cost half an hour (ADR-016).
+                $limits[] = Limit::perMinutes($windowMinutes, $maxPerEmail)->by('register:email:'.$email)
+                    ->after(static fn (Response $response): bool => $response->isRedirect(route('identity.login')));
             }
 
             return $limits;

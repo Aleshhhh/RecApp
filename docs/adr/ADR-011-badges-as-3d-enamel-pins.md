@@ -1,6 +1,6 @@
 # ADR-011 — Badges as 3D enamel pins
 
-- **Status:** Accepted
+- **Status:** Accepted. Point 2 changed by ADR-014: the live models are also in the pages.
 - **Date:** 2026-12-27
 - **Context:** Release 3 UI work. The 13 badges were the same outline icon in a coloured square: nothing told an easy badge from a hard one, or made it worth winning.
 

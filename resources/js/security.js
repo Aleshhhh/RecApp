@@ -11,6 +11,9 @@ const MALICIOUS_PATTERNS = [
 const CONTROL_CHARS_SINGLE_LINE = /[\u0000-\u001F\u007F]/g;
 const CONTROL_CHARS_MULTILINE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
+// Pages where the server keeps the text as it was typed, code included (SanitizeHtmlInput::VERBATIM_ROUTES).
+const isRefused = (el) => !el.closest('[data-verbatim]') && hasMaliciousPayload(el.value);
+
 export function hasMaliciousPayload(value) {
     if (typeof value !== 'string' || value.length === 0) {
         return false;
@@ -72,8 +75,7 @@ export function guardForm(form) {
         if (el.disabled || el.type === 'file' || el.type === 'password') {
             continue;
         }
-        const val = String(el.value ?? '');
-        if (hasMaliciousPayload(val)) {
+        if (isRefused(el)) {
             el.setAttribute('aria-invalid', 'true');
             el.setCustomValidity?.('Contenuto non consentito rilevato (possibile codice malevolo).');
             el.focus?.();
@@ -99,7 +101,7 @@ function handleSafeInput(el) {
     if (strippedControl !== raw) {
         el.value = strippedControl;
     }
-    if (hasMaliciousPayload(el.value)) {
+    if (isRefused(el)) {
         el.setAttribute('aria-invalid', 'true');
         el.setCustomValidity?.('Contenuto non consentito: rimuovi tag HTML o script.');
     } else {

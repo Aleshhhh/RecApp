@@ -77,7 +77,7 @@
             <x-ui.button variant="icon" :href="route('materials.index')" aria-label="Cerca materiali didattici" class="sm:hidden">
                 <x-ui.icon name="search" :size="18" />
             </x-ui.button>
-            <form method="GET" action="{{ route('materials.index') }}" role="search" class="relative w-52 max-sm:hidden xl:w-64">
+            <form method="GET" action="{{ route('materials.index') }}" role="search" data-verbatim class="relative w-52 max-sm:hidden xl:w-64">
                 <x-ui.icon name="search" :size="17" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
                 <x-ui.input
                     type="search"

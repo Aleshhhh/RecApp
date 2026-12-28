@@ -30,7 +30,7 @@
         <div class="flex min-w-0 flex-col max-md:pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]">
             <x-recapp.topbar />
 
-            <main id="main-content" class="mx-auto w-full max-w-[1530px] flex-1 px-4 py-6 sm:px-7 lg:px-8 lg:py-7">
+            <main id="main-content" @if (request()->routeIs(...\App\Http\Middleware\SanitizeHtmlInput::VERBATIM_ROUTES)) data-verbatim @endif class="mx-auto w-full max-w-[1530px] flex-1 px-4 py-6 sm:px-7 lg:px-8 lg:py-7">
                 @include('layouts.partials.flash')
 
                 @yield('content')

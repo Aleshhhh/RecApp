@@ -42,7 +42,7 @@ await page.addScriptTag({ content: text });
 fs.mkdirSync(photos, { recursive: true });
 for (const slug of await page.evaluate('badges.PIN_SLUGS')) {
   for (const [suffix, size, raw] of [['', 320, false], ['-small', 96, false], ['-raw', 320, true]]) {
-    const url = await page.evaluate(([...shot]) => window.badges.photograph(...shot), [slug, size, raw]);
+    const url = await page.evaluate(([...shot]) => window.badges.photograph(...shot), [slug, size, { raw }]);
     fs.writeFileSync(path.join(photos, `${slug}${suffix}.webp`), Buffer.from(url.split(',')[1], 'base64'));
   }
   console.log(`[OK] ${slug}`);

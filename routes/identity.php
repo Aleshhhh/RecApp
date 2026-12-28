@@ -33,6 +33,7 @@ Route::get('/register', [RegisterController::class, 'create'])
     ->name('identity.register');
 Route::post('/register', [RegisterController::class, 'store'])
     ->middleware(['guest', 'honeypot', 'throttle:identity.register'])
+    ->block() // Sent twice in the same instant, the second form waits and finds the limit (ADR-016).
     ->name('identity.register.submit');
 Route::get('/register/verify/{token}', [RegisterController::class, 'verify'])
     ->where('token', '[A-Za-z0-9._-]+')

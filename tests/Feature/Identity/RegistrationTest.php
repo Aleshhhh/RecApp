@@ -13,6 +13,7 @@ use App\Models\DegreeProgram;
 use App\Models\StudentProfile;
 use App\Models\SystemEventLog;
 use App\Models\User;
+use App\Services\Identity\InstitutionalEmailValidator;
 use App\Services\Identity\RegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -31,7 +32,7 @@ test('guest can view registration page with active degree programs and instituti
         ->assertSee($activeProgram->name)
         ->assertDontSee($inactiveProgram->name)
         ->assertSee('Email universitaria (@studenti.poliba.it)')
-        ->assertSee('pattern="^[a-zA-Z0-9._%+-]+@studenti\.poliba\.it$"', false)
+        ->assertSee('pattern="^[a-zA-Z0-9._%+\-]+@studenti\.poliba\.it$"', false)
         ->assertDontSee('<?php', false);
 });
 
@@ -371,6 +372,14 @@ test('registration rejects duplicate email, duplicate username, inactive degree 
     ])->assertUnprocessable();
 });
 
+test('the email pattern stays readable for browsers when the domain has a hyphen', function (): void {
+    config(['recapp.allowed_student_email_domain' => 'studenti.uni-prova.it']);
+
+    expect(InstitutionalEmailValidator::studentClientPattern())->toBe('^[a-zA-Z0-9._%+\-]+@studenti\.uni-prova\.it$')
+        ->and(InstitutionalEmailValidator::isValidStudentEmail('m.de-rossi@studenti.uni-prova.it'))->toBeTrue()
+        ->and(InstitutionalEmailValidator::isValidStudentEmail('m.rossi@studenti.uniXprova.it'))->toBeFalse();
+});
+
 test('authenticated user is redirected away from registration routes', function (): void {
     $user = User::factory()->create();
 
@@ -379,24 +388,39 @@ test('authenticated user is redirected away from registration routes', function 
         ->assertRedirect(route('dashboard'));
 });
 
-test('registration endpoint enforces rate limiting both per email (across IPs) and per IP', function (): void {
+test('registration sends one email per address every 30 minutes and limits the requests of an IP', function (): void {
     Mail::fake();
     $program = DegreeProgram::factory()->create();
+    $form = [
+        'first' => 'Rita',
+        'last' => 'Prova',
+        'username' => 'rita.prova',
+        'email' => 'rate.same@studenti.poliba.it',
+        'password' => 'SuperSicura2026!',
+        'password_confirmation' => 'SuperSicura2026!',
+        'degree_program_id' => $program->id,
+        'year_of_study' => 1,
+    ];
 
-    // Per-email limit: max 1 request per 30 minutes even from a different IP
+    // A form with a mistake sends nothing: it can be corrected and sent again at once
+    for ($i = 0; $i < 3; $i++) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+            ->post(route('identity.register.submit'), [...$form, 'password_confirmation' => 'UnAltra2026!'])
+            ->assertSessionHasErrors('password');
+    }
+
+    Mail::assertNothingSent();
+
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
-        ->post(route('identity.register.submit'), [
-            'email' => 'rate.same@studenti.poliba.it',
-            'degree_program_id' => $program->id,
-            'year_of_study' => 1,
-        ]);
+        ->post(route('identity.register.submit'), $form)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('identity.login'));
 
+    Mail::assertSentCount(1);
+
+    // Per-email limit: max 1 email per 30 minutes even from a different IP
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
-        ->post(route('identity.register.submit'), [
-            'email' => 'rate.same@studenti.poliba.it',
-            'degree_program_id' => $program->id,
-            'year_of_study' => 1,
-        ])
+        ->post(route('identity.register.submit'), $form)
         ->assertTooManyRequests();
 
     // Per-IP limit: max 10 requests per 30 minutes across distinct emails

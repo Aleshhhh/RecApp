@@ -6,6 +6,12 @@ namespace App\Services\Identity;
 
 final class InstitutionalEmailValidator
 {
+    /**
+     * Browsers read the pattern attribute with the "v" flag: a hyphen must be escaped inside a character
+     * class and must not be outside. A pattern they cannot read is ignored without a word.
+     */
+    private const string LOCAL_PART = '^[a-zA-Z0-9._%+\-]+@';
+
     public static function allowedStudentDomain(): string
     {
         $configured = config('recapp.allowed_student_email_domain', 'studenti.poliba.it');
@@ -33,9 +39,7 @@ final class InstitutionalEmailValidator
      */
     public static function studentClientPattern(): string
     {
-        $escapedDomain = preg_quote(self::allowedStudentDomain(), '/');
-
-        return '^[a-zA-Z0-9._%+-]+@'.$escapedDomain.'$';
+        return self::LOCAL_PART.self::escapeDomain(self::allowedStudentDomain()).'$';
     }
 
     /**
@@ -56,12 +60,7 @@ final class InstitutionalEmailValidator
             self::adminEmailDomain(),
         ]));
 
-        $escaped = array_map(
-            static fn (string $domain): string => preg_quote($domain, '/'),
-            $domains,
-        );
-
-        return '^[a-zA-Z0-9._%+-]+@(?:'.implode('|', $escaped).')$';
+        return self::LOCAL_PART.'(?:'.implode('|', array_map(self::escapeDomain(...), $domains)).')$';
     }
 
     /**
@@ -70,6 +69,11 @@ final class InstitutionalEmailValidator
     public static function resetServerRegex(): string
     {
         return '/'.self::resetClientPattern().'/i';
+    }
+
+    private static function escapeDomain(string $domain): string
+    {
+        return str_replace('\-', '-', preg_quote($domain, '/'));
     }
 
     public static function isValidStudentEmail(string $email): bool
