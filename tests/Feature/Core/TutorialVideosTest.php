@@ -19,7 +19,7 @@ test('every section has the video that explains it', function (): void {
     $this->seed([SystemParameterSeeder::class, BadgeSeeder::class]);
 
     foreach (['home', 'identity.login', 'identity.register', 'identity.reset-password'] as $page) {
-        $this->get(route($page))->assertOk()->assertSee('/videos/access.mp4?v=', false);
+        $this->get(route($page))->assertOk()->assertSee('/videos/access.mp4?v=', false)->assertSee('/videos/showcase.mp4?v=', false);
     }
 
     $student = User::factory()->create();
@@ -50,7 +50,7 @@ test('every section has the video that explains it', function (): void {
 });
 
 test('every video comes with its cover, captions, chapters and text', function (): void {
-    expect(Tutorial::all())->toHaveCount(14);
+    expect(Tutorial::all())->toHaveCount(15);
 
     foreach (Tutorial::all() as $key => $tutorial) {
         foreach (['.mp4', '.webp', '-small.webp'] as $ending) {

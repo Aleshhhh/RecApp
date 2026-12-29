@@ -234,7 +234,7 @@
                                             </div>
 
                                                 <p class="text-xs text-muted">
-                                                    Genera automaticamente domande modificabili a partire dal materiale selezionato prima di salvare il piano.
+                                                    L’AI legge il testo del PDF scelto e prepara domande che puoi modificare prima di salvare il piano. Il testo viene inviato a un servizio esterno.
                                                 </p>
                                                 <div class="grid gap-3 sm:grid-cols-2">
                                                     <x-ui.label title="Numero di domande">
@@ -767,9 +767,10 @@ document.addEventListener('alpine:init', () => {
                     this.removed.push({ text: 'La bozza AI ha sostituito le domande di prima.', giveBack: () => replaceQuestions(before) });
                 }
 
-                item.aiSuccess = item.questions.length === 1
-                    ? 'Bozza AI pronta (1 domanda). Controllala prima di salvare il piano.'
-                    : `Bozza AI pronta (${item.questions.length} domande). Controllale prima di salvare il piano.`;
+                const count = item.questions.length === 1 ? '1 domanda' : `${item.questions.length} domande`;
+                item.aiSuccess = data.reads_material
+                    ? `Bozza AI pronta (${count} sul testo del PDF). Controllala prima di salvare il piano.`
+                    : `Bozza AI pronta (${count}), ma in questo PDF non c’è testo leggibile, forse perché è una scansione: le domande sono generali sull’argomento. Controllale con attenzione.`;
             } catch {
                 item.aiError = 'Errore di rete durante la generazione del quiz con AI.';
             } finally {

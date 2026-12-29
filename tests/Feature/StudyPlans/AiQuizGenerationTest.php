@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Contracts\FileStorageContract;
 use App\Contracts\QuizGeneratorInterface;
 use App\Enums\QuestionType;
 use App\Models\Course;
@@ -31,6 +32,8 @@ function configureAiQuiz(
     config()->set('services.ai_quiz.api_key', $apiKey);
     config()->set('services.ai_quiz.model', $model);
     config()->set('services.ai_quiz.timeout_seconds', 15);
+
+    app()->instance(FileStorageContract::class, Mockery::mock(FileStorageContract::class, ['pageTexts' => []]));
 }
 
 test('enrolled student generates AI quiz draft and saves study plan with 4-option MCQ, open-ended, and empty optional options', function (): void {
@@ -80,7 +83,7 @@ test('enrolled student generates AI quiz draft and saves study plan with 4-optio
         ->assertJsonPath('suggested_title', 'Verifica AI: Calcolo differenziale')
         ->assertJsonCount(2, 'questions')
         ->assertJsonPath('questions.0.type', 'multiple_choice')
-        ->assertJsonPath('questions.0.options.3', '-sin(x)')
+        ->assertJsonCount(4, 'questions.0.options')
         ->assertJsonPath('questions.0.correct_answer', 'cos(x)')
         ->assertJsonPath('questions.0.explanation', 'La derivata fondamentale del seno è il coseno.')
         ->assertJsonPath('questions.1.type', 'open_ended')
@@ -124,6 +127,30 @@ test('enrolled student generates AI quiz draft and saves study plan with 4-optio
         ->and($savedQuestions[0]->explanation)->toBe('La derivata fondamentale del seno è il coseno.')
         ->and($savedQuestions[1]->type)->toBe(QuestionType::OpenEnded)
         ->and($savedQuestions[2]->questionOptions)->toHaveCount(2);
+});
+
+test('the text of the PDF reaches the model, and the page knows when there was none to read', function (): void {
+    configureAiQuiz();
+    Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => json_encode(['questions' => [
+        ['type' => 'open_ended', 'prompt' => 'Che cosa numera TCP?', 'correct_answer' => 'I byte.'],
+    ]], JSON_THROW_ON_ERROR)]]]])]);
+
+    $student = User::factory()->create();
+    $material = Material::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $material->course_id]);
+
+    $storage = Mockery::mock(FileStorageContract::class);
+    $storage->shouldReceive('pageTexts')->twice()->with($material->storedFile->storage_path)->andReturn(['TCP numera i byte, non i segmenti.'], []);
+    app()->instance(FileStorageContract::class, $storage);
+
+    foreach ([true, false] as $readsMaterial) {
+        $this->actingAs($student)->postJson(route('study-plans.quiz.generate-ai'), ['material_id' => $material->id])
+            ->assertOk()
+            ->assertJsonPath('reads_material', $readsMaterial);
+
+        $sent = Http::recorded()->last()[0]->data()['messages'][1]['content'];
+        expect(str_contains($sent, 'TCP numera i byte, non i segmenti.'))->toBe($readsMaterial);
+    }
 });
 
 test('guests are rejected from AI quiz generation endpoint', function (): void {

@@ -113,14 +113,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AiQuizGenerator::class, static function (Application $app): AiQuizGenerator {
             $baseUrl = config('services.ai_quiz.base_url', 'https://api.openai.com/v1');
             $apiKey = config('services.ai_quiz.api_key');
-            $model = config('services.ai_quiz.model', 'gpt-4o-mini');
-            $timeout = config('services.ai_quiz.timeout_seconds', 30);
+            $model = config('services.ai_quiz.model', 'gpt-6-luna');
+            $timeout = config('services.ai_quiz.timeout_seconds', 60);
 
             return new AiQuizGenerator(
                 baseUrl: is_string($baseUrl) ? $baseUrl : 'https://api.openai.com/v1',
                 apiKey: is_string($apiKey) ? $apiKey : null,
-                model: is_string($model) ? $model : 'gpt-4o-mini',
-                timeoutSeconds: is_numeric($timeout) ? max(1, (int) $timeout) : 30,
+                model: is_string($model) ? $model : 'gpt-6-luna',
+                timeoutSeconds: is_numeric($timeout) ? max(1, (int) $timeout) : 60,
                 validator: $app->make(ManualQuizGenerator::class),
             );
         });
@@ -128,6 +128,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AiQuizDraftService::class, static function (Application $app): AiQuizDraftService {
             return new AiQuizDraftService(
                 generator: $app->make(AiQuizGenerator::class),
+                fileStorage: $app->make(FileStorageContract::class),
                 enabled: (bool) config('services.ai_quiz.enabled', false),
             );
         });

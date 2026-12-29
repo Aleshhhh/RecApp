@@ -1,0 +1,61 @@
+{
+  "suggested_title": "Verifica AI: TCP dalla A alla Z",
+  "reads_material": true,
+  "questions": [
+    {
+      "type": "multiple_choice",
+      "prompt": "Quale sequenza di messaggi stabilisce correttamente la connessione TCP tra un client e un server?",
+      "options": [
+        "SYN-ACK (server) -> ACK (client)",
+        "SYN (server) -> ACK (client) -> SYN-ACK (client)",
+        "SYN (client) -> SYN-ACK (server) -> ACK (client)",
+        "SYN (client) -> ACK (server)"
+      ],
+      "correct_answer": "SYN (client) -> SYN-ACK (server) -> ACK (client)",
+      "explanation": "L'iniziativa nella connessione parte dal client, che invia il SYN. Il server risponde con un SYN-ACK e il client completa la stretta di mano con l'ACK finale. (Pagina 1)"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "Cosa rappresenta il numero di sequenza in TCP?",
+      "options": [
+        "Il numero identificativo univoco del segmento.",
+        "L’intero segmento TCP.",
+        "Un contatore progressivo dei segmenti TCP inviati.",
+        "Il primo byte del dato trasportato nel segmento."
+      ],
+      "correct_answer": "Il primo byte del dato trasportato nel segmento.",
+      "explanation": "Il numero di sequenza permette all'applicazione ricevente di riordinare i byte giusti, anche se arrivano fuori ordine. (Pagina 1)"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "Quale tra queste affermazioni descrive correttamente il controllo di flusso in TCP?",
+      "options": [
+        "Il ricevente comunica al mittente la quantità di dati che può accettare.",
+        "Il mittente comunica al ricevente la sua capacità di spedizione.",
+        "Ogni parte decide autonomamente quanto inviare e ricevere.",
+        "Il mittente comunica a tutti gli altri nodi la sua velocità di trasmissione."
+      ],
+      "correct_answer": "Il ricevente comunica al mittente la quantità di dati che può accettare.",
+      "explanation": "Lo scopo del controllo di flusso è evitare che il ricevente sia sovraccaricato. (Pagina 2)"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "Cosa succede quando si verificano tre ACK duplicati durante la trasmissione TCP?",
+      "options": [
+        "Il mittente interrompe la connessione con il destinatario",
+        "La finestra raddoppia e si inizia una fase di slow start.",
+        "Il segmento corrente viene rispedito e la finestra di invio si dimezza.",
+        "Si ignora l'evento e si continua con le trasmissioni."
+      ],
+      "correct_answer": "Il segmento corrente viene rispedito e la finestra di invio si dimezza.",
+      "explanation": "Lo scopo è individuare rapidamente una perdita di pacchetti per evitare ritrasmissioni inutili. Questa reazione è parte del meccanismo di controllo della congestione. (Pagina 2)"
+    },
+    {
+      "type": "open_ended",
+      "prompt": "Spiega perché il tempo di attesa per la ritrasmissione (RTO) viene calcolato in base alla media degli RTT misurati e alla loro varianza.",
+      "options": null,
+      "correct_answer": "La media degli RTT fornisce una stima del tempo tipico necessario per ricevere una conferma. La varianza tiene conto delle fluttuazioni nel ritardo di rete, evitando ritrasmissioni premature in caso di variazioni temporanee e viceversa, ritardandole eccessivamente se ci fosse un problema reale.",
+      "explanation": "Calcolare l'RTO in questo modo permette di adattarsi alle condizioni dinamiche della rete. (Pagina 2)"
+    }
+  ]
+}

@@ -44,10 +44,10 @@ final class AiQuizGenerationException extends RuntimeException
         );
     }
 
-    public static function connectionFailure(string $detail): self
+    public static function connectionFailure(): self
     {
         return new self(
-            sprintf('Impossibile contattare il provider AI esterno: %s', $detail),
+            'Il servizio AI non ha risposto in tempo. Riprova tra poco, magari con meno domande.',
             502,
         );
     }

@@ -15,7 +15,148 @@ const around = (site, name) => site.locator('main section').filter({ has: site.g
 
 export const SCENES = [
   {
-    key: 'access', title: 'Registrarsi e accedere', icon: 'lock-keyhole', tone: 0, start: '/',
+    // Il video di presentazione: non insegna a usare il sito, dice perché esiste. Sta nella home e nelle pagine di accesso.
+    key: 'showcase', title: 'RecApp in due minuti', subtitle: 'Studiare insieme, un passo alla volta', icon: 'book-open', tone: 0, start: '/', as: STUDENT,
+    async play({ site, url, chapter, say, until, look, click, choose, mark, scroll, top, wait, flick, device, answer }) {
+      const main = site.locator('main');
+      await say('Di quello che leggi una volta sola, dopo pochi giorni ti resta poco. RecApp nasce per questo: ti fa ripassare al momento giusto.', async () => {
+        const curve = site.locator('figure').first();
+        await wait(500);
+        await look(curve, { margin: 34, ms: 1300 });
+        await until('RecApp nasce');
+        await mark(curve.locator('svg').first(), 3);
+      });
+
+      await chapter('Le tue materie', '/subjects');
+      await say('Entri con l’email del Politecnico e trovi già gli insegnamenti del tuo anno: ogni quaderno è una materia.', async () => {
+        await wait(700);
+        await scroll(main.locator('article').nth(4));
+        await until('ogni quaderno');
+        await mark(main.locator('article').nth(4), 1.6);
+      });
+      await say('Dentro ci sono gli appunti e le dispense dei colleghi, con il voto di chi li ha già usati.', async () => {
+        await site.goto(`${url}/subjects/24/materials`, { waitUntil: 'load' });
+        const file = main.locator('li').filter({ has: site.getByRole('heading', { name: 'TCP dalla A alla Z' }) });
+        await scroll(file);
+        await look(file, { margin: 90 });
+        await until('con il voto');
+        await mark(file, 1.8);
+      });
+
+      await chapter('Un piano, un passo alla volta', '/plans/create?course=24');
+      const form = site.locator('form[action$="/plans/create"]');
+      const step = form.locator('div.grid.gap-3.py-4').first();
+      await say('Con quei materiali crei un piano di studio: un PDF dopo l’altro e, dopo ognuno, un quiz.', async () => {
+        await scroll(step);
+        await look(step, { margin: 40 });
+        await choose(menu(step, 'Materiale didattico'), 'TCP dalla A alla Z');
+        await click(step.locator('label').filter({ hasText: 'Associa un quiz' }).first(), { at: [0.1, 0.5] });
+      });
+      await say('Le domande le scrivi tu, oppure le prepara l’intelligenza artificiale, leggendo il PDF.', async () => {
+        await answer('**/ai-quiz/generate', 'quiz.json', 1100);
+        const draft = heading(step, 'Genera bozza con AI').locator('xpath=ancestor::div[contains(@class, "rounded-xl")][1]');
+        await scroll(draft);
+        await look(draft);
+        await until('le prepara');
+        await click(button(draft, 'Genera domande con AI'));
+      });
+      await say('In pochi secondi hai una bozza da controllare, con le spiegazioni già scritte.', async () => {
+        const question = (n) => step.locator('label').filter({ hasText: /^\s*Domanda/ }).nth(n);
+        await scroll(question(0), 'start');
+        await look(step.locator('label').filter({ hasText: 'Opzione B' }).first(), { margin: 230 });
+        await until('con le spiegazioni');
+        await mark(step.locator('label').filter({ hasText: 'Spiegazione' }).first(), 1.8);
+      });
+
+      await chapter('Leggi e mettiti alla prova', '/plans/1');
+      const quiz = main.locator('form[action*="/quiz"]').first();
+      await say('Studi dentro il sito, e il tuo posto resta salvato. All’ultima pagina il file è completato e si apre il quiz.', async () => {
+        await click(button(main, 'Apri documento PDF'));
+        await scroll(site.locator('iframe[title="Visualizzatore PDF"]'));
+        await until('All’ultima pagina');
+        await scroll(site.locator('#pdf_page_input'));
+        await site.locator('#pdf_page_input').fill('3');
+        await click(button(main, /Segna file come completato/));
+      });
+      await say('Rispondi, e scopri subito che cosa ricordi davvero. Dove hai sbagliato trovi la spiegazione.', async () => {
+        const option = (text) => quiz.locator('label').filter({ hasText: new RegExp(`^\\s*${text}\\s*$`) }).first();
+        await scroll(quiz, 'start');
+        await click(option('Tre'));
+        await click(option('I byte'));
+        await click(option('Fast recovery'));
+        await quiz.locator('textarea').fill('Dice quanti byte si possono ancora spedire.');
+        await quiz.evaluate((element) => element.querySelector('input[type=checkbox]').click());
+        await click(button(quiz, 'Invia risposte quiz'));
+        const wrong = site.locator('section[aria-labelledby=quiz-results-title] li').filter({ hasText: 'Sbagliata' }).first();
+        await scroll(wrong);
+        await look(wrong, { margin: 60 });
+        await mark(wrong, 2);
+      });
+
+      await chapter('Il ripasso arriva da solo', '/dashboard');
+      await say('Il quiz ritorna dopo tre giorni, poi dopo una settimana, due settimane, un mese: sempre prima che tu dimentichi.', async () => {
+        const calendar = around(site, 'Prossimi ripassi programmati');
+        await scroll(calendar);
+        await look(calendar);
+        await until('sempre prima');
+        await mark(calendar.locator('ol'), 2);
+      });
+      await say('Ogni giorno la dashboard ti dice da dove cominciare, e come stanno andando i tuoi quiz.', async () => {
+        await look();
+        await top();
+        await look(main.locator('.recapp-squared').first(), { margin: 14 });
+        await until('come stanno andando');
+        await look();
+        await scroll(site.locator('#andamento-quiz'), 'start');
+      });
+
+      await chapter('Insieme ai colleghi', '/threads/1');
+      await say('Hai un dubbio? Chiedi nella Community: chi ha frequentato con te ti risponde, e la soluzione resta in evidenza per tutti.', async () => {
+        const good = main.locator('li').filter({ hasText: 'Luca Moretti' }).last();
+        await until('chi ha frequentato');
+        await scroll(good);
+        await look(good);
+        await until('la soluzione');
+        await click(button(good, 'Segna come soluzione'));
+        await look();
+      });
+      await say('Ogni passo dà punti: sali in classifica e vinci badge da far girare con le dita.', async () => {
+        await site.goto(`${url}/leaderboard`, { waitUntil: 'load' });
+        await look(main.locator('.recapp-squared').first(), { margin: 10 });
+        await until('vinci badge');
+        await look(null, { ms: 1 });
+        await site.goto(`${url}/badges`, { waitUntil: 'load' });
+        await click(link(main, 'Costanza 5'));
+        await look(site.locator('dialog[open]'), { margin: 10 });
+        await flick(site.locator('dialog[open] [data-pin-stage]').first(), 280, 9);
+        await wait(1900);
+      });
+
+      await chapter('Dove vuoi, quando vuoi', async () => {
+        await device(390);
+        await site.goto(`${url}/dashboard`, { waitUntil: 'load' });
+      });
+      await say('RecApp funziona dal computer e dal telefono, di giorno e di sera.', async () => {
+        await until('dal telefono');
+        await site.evaluate(() => window.scrollBy({ top: 520, behavior: 'smooth' }));
+        await until('di sera');
+        await click(site.locator('header').getByRole('button', { name: /tema/i }).first());
+        await wait(1700);
+      });
+
+      await chapter('Un passo alla volta', async () => {
+        await device();
+        await site.page().context().clearCookies();
+        await site.goto(url, { waitUntil: 'load' });
+      });
+      await say('RecApp, per gli studenti del Politecnico di Bari. Ti basta la tua email universitaria.', async () => {
+        await until('Ti basta');
+        await mark(link(main, /Registrati con/), 2.4);
+      });
+    },
+  },
+  {
+    key: 'access', title: 'Registrarsi e accedere', icon: 'lock-keyhole', tone: 2, start: '/',
     async play({ site, url, chapter, say, until, look, click, type, choose, mark, mail, runPhp, wait }) {
       await say('Per usare RecApp ti serve solo la tua email del Politecnico. Vediamo come creare l’account e come entrare.');
 

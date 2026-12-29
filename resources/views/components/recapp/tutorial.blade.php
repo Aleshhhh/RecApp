@@ -1,4 +1,4 @@
-@props(['video'])
+@props(['video', 'label' => 'Video tutorial'])
 
 @php
     $tutorial = \App\Support\Tutorial::find($video);
@@ -41,7 +41,7 @@
             </span>
         </span>
         <span>
-            <span class="block leading-tight font-bold text-ink">Video tutorial</span>
+            <span class="block leading-tight font-bold text-ink">{{ $label }}</span>
             <span class="block text-xs text-muted tabular-nums">{{ $length }}</span>
         </span>
     </button>

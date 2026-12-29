@@ -27,4 +27,12 @@ interface FileStorageContract
      * Zero when the PDF does not let anybody count them: damaged, made to deceive, or closed with a password.
      */
     public function pageCount(string $storagePath): int;
+
+    /**
+     * The text of each page of a PDF, the empty ones included. Empty when there is nothing to read: the pages are
+     * photographs, or the file is damaged or closed with a password.
+     *
+     * @return list<string>
+     */
+    public function pageTexts(string $storagePath): array;
 }

@@ -241,6 +241,27 @@ export async function shoot({ browser, url, scene, voice, folder, account, files
       await film.click(site.locator('[role=option]:visible').filter({ hasText: option }).first());
     },
 
+    /** Mostra il sito largo come un telefono, al centro della scrivania; senza misura torna al computer. */
+    async device(width = SITE.width) {
+      await page.evaluate(([wide, { width: all, height }, density]) => {
+        const phone = wide < all;
+        const edge = phone ? 28 : 0;
+        Object.assign(document.querySelector('iframe').style, {
+          width: `${wide}px`, height: `${height - edge * 2}px`, left: `${((all - wide) / 2) * density}px`, top: `${edge * density}px`,
+          ...(phone ? { borderRadius: '30px', boxShadow: '0 0 0 9px #171b35, 0 30px 60px -10px rgb(23 27 53 / .5)' } : { borderRadius: '', boxShadow: '' }),
+        });
+        document.body.style.background = phone ? '#d9d5fb' : '';
+      }, [width, SITE, DENSITY]);
+    },
+
+    /** La risposta che il sito ha dato prima delle riprese a una richiesta lenta: nel video l'attesa dura `ms`. */
+    async answer(address, file, ms) {
+      await context.route(address, async (route) => {
+        await wait(ms);
+        await route.fulfill({ json: JSON.parse(fs.readFileSync(path.join(import.meta.dirname, file), 'utf8')) });
+      });
+    },
+
     async press(key) {
       await page.keyboard.press(key);
       await wait(260);

@@ -59,6 +59,8 @@
                         @endauth
                     </div>
 
+                    <x-recapp.tutorial video="showcase" label="Guarda RecApp in azione" class="mt-5 flex" />
+
                     <p class="mt-5 max-w-lg text-muted">
                         Per gli studenti del Politecnico di Bari. Quando ti registri trovi già gli insegnamenti del tuo Corso di Laurea.
                     </p>
@@ -119,7 +121,7 @@
                         </ol>
                     </div>
                     <h3 class="mt-4 font-display text-lg font-extrabold tracking-[-.025em]">Un passo apre il successivo</h3>
-                    <p class="mt-1 text-muted">Leggi il PDF, supera il quiz e sblocchi la tappa dopo. RecApp ti dice quando ripassare.</p>
+                    <p class="mt-1 text-muted">Finisci il PDF e sblocchi la tappa dopo, poi ti metti alla prova con il quiz. RecApp ti dice quando ripassare.</p>
                 </li>
                 <li>
                     <div aria-hidden="true" class="grid min-h-52 content-center gap-3 rounded-2xl border border-line bg-panel px-4">

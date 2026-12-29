@@ -34,6 +34,9 @@ final class SiloFileStorageService implements FileStorageContract
 
     private const string ZIP_MAGIC = "PK\x03\x04";
 
+    /** Enough for any handout, and a limit to the memory that one file can take. */
+    private const int MAX_PAGES_READ = 500;
+
     public function __construct(
         private readonly SystemParameterContract $parameters,
         private readonly string $disk = 's3',
@@ -167,28 +170,55 @@ final class SiloFileStorageService implements FileStorageContract
 
     public function pageCount(string $storagePath): int
     {
+        $output = $this->askPoppler($storagePath, static fn (string $file): array => ['pdfinfo', $file]);
+
+        // The last "Pages:" is the real one: before it comes the title, where the author of the PDF can write anything.
+        $pages = preg_match('/.*^Pages:\s+(\d+)/ms', $output, $match) === 1 ? (int) $match[1] : 0;
+
+        return $pages <= self::MAX_PAGES ? $pages : 0;
+    }
+
+    public function pageTexts(string $storagePath): array
+    {
+        $output = $this->askPoppler($storagePath, static fn (string $file): array => ['pdftotext', '-enc', 'UTF-8', '-l', (string) self::MAX_PAGES_READ, $file, '-']);
+
+        $pages = array_map(
+            // Some fonts give control characters in the place of letters.
+            static fn (string $page): string => trim((string) preg_replace('/[^\P{C}\n]+/u', ' ', mb_scrub($page))),
+            explode("\f", rtrim($output, "\f")),
+        );
+
+        return array_filter($pages) === [] ? [] : $pages;
+    }
+
+    /**
+     * What a Poppler program says of a stored PDF, nothing when it cannot read it.
+     *
+     * @param  callable(string): non-empty-list<string>  $command
+     */
+    private function askPoppler(string $storagePath, callable $command): string
+    {
         $stored = Storage::disk($this->disk)->readStream($storagePath);
         $copy = tmpfile();
         if ($stored === null || $copy === false || stream_copy_to_stream($stored, $copy) === false) {
             throw new RuntimeException(sprintf('Impossibile leggere il file [%s] dallo storage [%s].', $storagePath, $this->disk));
         }
 
+        $command = $command(stream_get_meta_data($copy)['uri']);
+
         try {
-            $result = Process::timeout(15)->run(['pdfinfo', stream_get_meta_data($copy)['uri']]);
+            $result = Process::timeout(15)->run($command);
         } catch (ProcessTimedOutException|ProcessSignaledException $exception) {
             // Whoever opens the plan must not pay for a PDF that hangs or crashes the program: the log says which one it is.
-            report(new RuntimeException("pdfinfo si è fermato sul file [{$storagePath}].", previous: $exception));
+            report(new RuntimeException("{$command[0]} si è fermato sul file [{$storagePath}].", previous: $exception));
 
-            return 0;
+            return '';
         }
 
         // Not started at all: a problem of the server, not of the file.
         $result->throwIf(in_array($result->exitCode(), [126, 127], true));
 
-        // The last "Pages:" is the real one: before it comes the title, where the author of the PDF can write anything.
-        $pages = preg_match('/.*^Pages:\s+(\d+)/ms', $result->output(), $match) === 1 ? (int) $match[1] : 0;
-
-        return $pages <= self::MAX_PAGES ? $pages : 0;
+        return $result->output();
     }
 
     private function assertDailyQuotaAvailable(int $uploaderId): void

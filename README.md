@@ -168,6 +168,7 @@ Che cosa cambiare rispetto a `.env.example` ([ADR-021](docs/adr/ADR-021-a-server
 | `AWS_PUBLIC_ENDPOINT` | l'indirizzo `https://` da cui i browser raggiungono Silo: i PDF si aprono da lì |
 | `DB_PASSWORD`, `AWS_SECRET_ACCESS_KEY`, `RECAPP_ADMIN_PASSWORD` | password nuove. Con quella di esempio l'account admin non viene creato |
 | `MAIL_*` | un server SMTP vero: Mailpit non consegna le email |
+| `AI_QUIZ_ENABLED`, `AI_QUIZ_API_KEY`, `AI_QUIZ_MODEL` | facoltative: `true`, la chiave di un servizio compatibile con le API di OpenAI e il nome del modello. Accendono «Genera bozza con AI» nell'editor dei piani, che manda al servizio il testo del PDF scelto ([ADR-028](docs/adr/ADR-028-ai-quizzes-read-the-pdf.md)) |
 
 - **Primo avvio e aggiornamenti:** `php artisan migrate --force --seed` nel container dell'applicazione.
 - **Missioni di mezzanotte e pulizie:** un secondo container della stessa immagine con `php artisan schedule:work`.
