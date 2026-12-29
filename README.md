@@ -218,6 +218,7 @@ node scripts/dev.mjs artisan ... # Qualsiasi comando php artisan nel container
 
 - **`Database file at path [/var/www/html/database/database.sqlite] does not exist`:** stai eseguendo l'app con `DB_CONNECTION=sqlite` (o senza `.env` copiato da `.env.example`). Copia `.env.example` in `.env`, avvia lo stack Docker (`docker compose up -d`) e lancia `node scripts/dev.mjs artisan config:clear`, poi accedi su `http://localhost:8080`.
 - **Pagine senza stile o con lo stile vecchio dopo un `git pull`:** `docker compose up -d` applica le nuove migrazioni e ricompila CSS e JS se `resources/` è cambiata, `docker compose restart nginx queue` ricarica la configurazione di Nginx e il codice della coda. Per ricompilare a mano: `node scripts/dev.mjs build`.
+- **`pdfinfo: not found` aprendo un piano di studio:** l'immagine Docker è più vecchia del codice. `node scripts/dev.mjs up` la ricostruisce.
 - **Errori di permessi su `storage/`, `vendor/` o `public/build/` su Linux:** avvia la build passando `WWWUSER=$(id -u) WWWGROUP=$(id -g) docker compose up -d --build`.
 
 ---

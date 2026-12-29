@@ -31,7 +31,7 @@ class StoredFileFactory extends Factory
             'original_name' => fake()->slug(3).'.'.$format->value,
             'format' => $format,
             'size_bytes' => fake()->numberBetween(1024, 5 * 1024 * 1024),
-            'page_count' => fake()->numberBetween(1, 120),
+            'page_count' => 1,
             'sha256_hash' => hash('sha256', $uuid),
         ];
     }
@@ -46,7 +46,7 @@ class StoredFileFactory extends Factory
                 'storage_path' => sprintf('materials/%s.%s', $uuid, $format->value),
                 'original_name' => fake()->slug(3).'.'.$format->value,
                 'format' => $format,
-                'page_count' => $format === FileFormat::Pdf ? fake()->numberBetween(1, 120) : null,
+                'page_count' => $format === FileFormat::Pdf ? 1 : null,
                 'sha256_hash' => hash('sha256', $uuid),
             ];
         });

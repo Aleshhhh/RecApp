@@ -192,6 +192,7 @@ test('a quiz with as many questions as the editor allows is accepted at the firs
         $answers[$question->id] = 'Sì';
     }
 
+    completeFile($student, $plan, $item);
     $submit = route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]);
     $page = $this->actingAs($student)->get(route('study-plans.show', $plan))->assertOk();
 

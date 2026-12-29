@@ -160,7 +160,6 @@ final class DemoDataSeeder extends Seeder
             description: 'Appunti completi e ordinati con schemi riassuntivi, esempi svolti e definizioni chiave per l\'esame.',
             type: MaterialType::Handouts,
             academicYear: '2025/2026',
-            pageCount: 3,
         );
 
         $material2 = $this->upsertPdfMaterial(
@@ -172,7 +171,6 @@ final class DemoDataSeeder extends Seeder
             description: 'Tracce d\'esame risolte passo dopo passo con commenti sugli errori più frequenti.',
             type: MaterialType::SolvedExercises,
             academicYear: '2025/2026',
-            pageCount: 2,
         );
 
         $material3 = $this->upsertPdfMaterial(
@@ -184,7 +182,6 @@ final class DemoDataSeeder extends Seeder
             description: 'Sintesi rapida di tutte le formule e i teoremi principali da ripassare prima della prova scritta.',
             type: MaterialType::Notes,
             academicYear: '2025/2026',
-            pageCount: 2,
         );
 
         $material4 = $this->upsertPdfMaterial(
@@ -196,7 +193,6 @@ final class DemoDataSeeder extends Seeder
             description: 'Schema introduttivo per il secondo insegnamento del semestre.',
             type: MaterialType::ConceptMaps,
             academicYear: '2025/2026',
-            pageCount: 2,
         );
 
         // 4. Material Reviews
@@ -403,7 +399,6 @@ final class DemoDataSeeder extends Seeder
         string $description,
         MaterialType $type,
         string $academicYear,
-        int $pageCount,
     ): Material {
         $pdfBytes = $this->minimalPdfBytes($title);
 
@@ -421,7 +416,6 @@ final class DemoDataSeeder extends Seeder
                 'format' => FileFormat::Pdf,
                 'size_bytes' => strlen($pdfBytes),
                 'sha256_hash' => hash('sha256', $pdfBytes),
-                'page_count' => $pageCount,
             ],
         );
 
@@ -563,7 +557,7 @@ final class DemoDataSeeder extends Seeder
                 ['study_plan_progress_id' => $progress->id, 'study_plan_item_id' => $item->id],
                 [
                     'status' => $status,
-                    'last_page_viewed' => $status === StudyItemStatus::Completed ? 3 : 1,
+                    'last_page_viewed' => 1,
                     'completed_at' => $status === StudyItemStatus::Completed ? $now->subHours(6) : null,
                 ],
             );

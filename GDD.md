@@ -15,8 +15,8 @@ Questo documento definisce le meccaniche di gamification del modulo `Gamificatio
 | Pubblicazione thread community | `thread_published` | +5 | Cap giornaliero (es. max 3/giorno premiati) |
 | Risposta a un thread | `reply_published` | +10 | Non si guadagnano punti rispondendo ai propri thread |
 | Risposta segnata come corretta | `reply_marked_correct` | +30 | Non assegnabile se autore risposta == autore thread; una sola volta per thread allo stesso autore |
-| Completamento file in piano di studio | `file_completed` | +15 | Assegnato una sola volta per coppia `(user_id, material_id)`, anche se il file sta in più piani |
-| Completamento quiz | `quiz_completed` | +25 | Solo se percentuale >= soglia configurabile (default 75%); assegnato una sola volta per quiz |
+| Completamento file in piano di studio | `file_completed` | +15 | Solo dall'ultima pagina del PDF (ADR-025); assegnato una sola volta per coppia `(user_id, material_id)`, anche se il file sta in più piani |
+| Completamento quiz | `quiz_completed` | +25 | Il quiz si apre a file completato (ADR-025); solo se percentuale >= soglia configurabile (default 75%); assegnato una sola volta per quiz |
 
 ## 3. Streak di Accessi Consecutivi (RF-6.2, RF-6.4)
 - Calcolata al primo `UserLoggedIn` del giorno solare (`Europe/Rome`).

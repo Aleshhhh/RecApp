@@ -57,6 +57,10 @@ final class QuizExecutionService
 
         $state = $this->progressService->assertItemAccessible($student, $plan, $item);
 
+        if (! $state->isCompleted()) {
+            abort(403, 'Il quiz si apre quando completi il file.');
+        }
+
         $item->loadMissing('quiz.questions.questionOptions');
         $quiz = $item->quiz;
 

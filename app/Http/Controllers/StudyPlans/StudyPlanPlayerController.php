@@ -112,12 +112,20 @@ final class StudyPlanPlayerController extends Controller
             ]);
         }
 
-        // At the end of the plan stay on the last file: without an item the player opens the first one.
+        $planCompleted = $result['newly_completed'] && $result['progress']->isCompleted();
+        $opensQuiz = $result['newly_completed'] && $item->quiz()->has('questions')->exists();
+        // The quiz just opened comes before the next file. At the end of the plan stay on the last file: without an item
+        // the player opens the first one.
+        $nextItemId = $opensQuiz ? $item->id : ($result['next_unlocked_item_id'] ?? $item->id);
+
         return redirect()
-            ->route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $result['next_unlocked_item_id'] ?? $item->id])
-            ->with('plan_completed', $result['newly_completed'] && $result['progress']->isCompleted())
+            ->to(route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $nextItemId]).($opensQuiz && ! $planCompleted ? '#quiz' : ''))
+            ->with('plan_completed', $planCompleted)
             ->with('success', match (true) {
                 ! $result['newly_completed'] => 'Questo file era già stato completato.',
+                $opensQuiz && $planCompleted => 'File completato! Hai finito il piano di studio: resta il quiz di questo file.',
+                $opensQuiz && $result['next_unlocked_item_id'] !== null => 'File completato! Ora puoi fare il quiz, e il passaggio successivo è sbloccato.',
+                $opensQuiz => 'File completato! Ora puoi fare il quiz.',
                 $result['next_unlocked_item_id'] !== null => 'File completato! Passaggio successivo sbloccato.',
                 $result['progress']->isCompleted() => 'File completato! Hai finito il piano di studio.',
                 default => 'File completato!',

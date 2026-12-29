@@ -13,6 +13,7 @@ use Aws\S3\S3Client;
 use finfo;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -160,6 +161,21 @@ final class SiloFileStorageService implements FileStorageContract
     public function exists(string $storagePath): bool
     {
         return Storage::disk($this->disk)->exists($storagePath);
+    }
+
+    public function pageCount(string $storagePath): int
+    {
+        $stored = Storage::disk($this->disk)->readStream($storagePath);
+        $copy = tmpfile();
+        if ($stored === null || $copy === false || stream_copy_to_stream($stored, $copy) === false) {
+            throw new RuntimeException(sprintf('Impossibile leggere il file [%s] dallo storage [%s].', $storagePath, $this->disk));
+        }
+
+        $result = Process::run(['pdfinfo', stream_get_meta_data($copy)['uri']]);
+        // 1: the PDF cannot be opened. Anything else is a problem of the server, not of the file.
+        $result->throwIf(! in_array($result->exitCode(), [0, 1], true));
+
+        return preg_match('/^Pages:\s+(\d+)/m', $result->output(), $match) === 1 ? (int) $match[1] : 0;
     }
 
     private function assertDailyQuotaAvailable(int $uploaderId): void

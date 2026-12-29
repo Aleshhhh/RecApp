@@ -47,6 +47,7 @@ test('student submits mixed MCQ and self-verified open-ended quiz, updates space
         'position' => 2,
     ]);
 
+    completeFile($student, $plan, $item);
     $start = microtime(true);
 
     $response = $this->actingAs($student)->postJson(
@@ -111,6 +112,8 @@ test('failing a quiz resets consecutive passes and schedules +1 day review; disa
         'position' => 1,
     ]);
 
+    completeFile($student, $plan, $item);
+
     // First pass -> consecutive = 1
     $this->actingAs($student)->postJson(
         route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]),
@@ -136,6 +139,7 @@ test('failing a quiz resets consecutive passes and schedules +1 day review; disa
         'position' => 1,
     ]);
 
+    completeFile($student, $linearPlan, $linearItem);
     $this->actingAs($student)->postJson(
         route('study-plans.quiz.submit', ['studyPlan' => $linearPlan, 'item' => $linearItem]),
         ['answers' => [$linearQ->id => 'Si']],
@@ -221,6 +225,7 @@ function singleQuestionPlan(array $options = ['Si', 'No'], string $correct = 'Si
         'prompt' => 'Quale unità indica i byte?',
         'explanation' => 'La B maiuscola indica il byte.',
     ]);
+    completeFile($student, $plan, $item);
 
     return compact('student', 'author', 'plan', 'item', 'question');
 }
@@ -468,7 +473,7 @@ test('the score is written the Italian way and the quiz can be tried again', fun
         ->assertSee('Riprova il quiz');
 });
 
-test('after a quiz is passed the next step is next to the result: complete the file, then the next review of today', function (): void {
+test('after a quiz is passed the next step is next to the result, then it is the next review of today', function (): void {
     ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
     $page = route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]);
     $pass = fn () => $this->actingAs($student)
@@ -477,10 +482,7 @@ test('after a quiz is passed the next step is next to the result: complete the f
 
     $this->travelTo('2026-12-01 10:00:00');
     $pass();
-    $first = $this->get($page)->assertOk()->assertSeeInOrder(['Quiz superato.', 'Prossimo ripasso il 4 dicembre.', 'Segna file come completato', 'Rifai il quiz']);
-    expect(substr_count((string) $first->getContent(), 'Segna file come completato'))->toBe(1);
-
-    $this->post(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]));
+    $this->get($page)->assertOk()->assertSeeInOrder(['Quiz superato.', 'Prossimo ripasso il 4 dicembre.', 'Torna alla dashboard', 'Rifai il quiz']);
 
     // Another plan has a review due on the same day: the student goes on from here.
     $otherPlan = StudyPlan::factory()->create(['course_id' => $plan->course_id, 'title' => 'Altro piano']);
@@ -497,4 +499,32 @@ test('after a quiz is passed the next step is next to the result: complete the f
     StudyPlanItemState::query()->where('study_plan_item_id', $otherItem->id)->update(['next_review_date' => null]);
     $pass();
     $this->get($page)->assertOk()->assertDontSee('Fai il prossimo ripasso')->assertSee('Torna alla dashboard');
+});
+
+test('the quiz opens when the file is completed, and the student stays there to do it', function (): void {
+    ['author' => $author, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 2]);
+    $classmate = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $classmate->id, 'course_id' => $plan->course_id]);
+    $page = route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]);
+    $submit = route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]);
+    $complete = route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]);
+
+    $this->actingAs($classmate)->get($page)->assertOk()
+        ->assertSee('Il quiz si apre quando completi il file')
+        ->assertDontSee($question->prompt)
+        ->assertDontSee('Invia risposte quiz')
+        ->assertDontSee('Segnala un errore in una domanda');
+    $this->postJson($submit, ['answers' => [$question->id => 'Si']])->assertForbidden();
+    expect(QuizAttempt::query()->count())->toBe(0);
+
+    $this->post($complete)->assertRedirect($page.'#quiz')->assertSessionHas('success', 'File completato! Ora puoi fare il quiz, e il passaggio successivo è sbloccato.');
+    $this->get($page)->assertOk()->assertSee('Invia risposte quiz')->assertDontSee('Il quiz si apre quando');
+    // Opened again later the plan is on the next file: the index remembers the quiz left behind.
+    $this->get(route('study-plans.show', $plan))->assertOk()->assertSee('Quiz da fare');
+    $this->postJson($submit, ['answers' => [$question->id => 'Si']])->assertOk()->assertJson(['passed' => true]);
+    $this->get($page)->assertDontSee('Quiz da fare');
+
+    // Who wrote the plan can correct its questions without studying the file first.
+    $this->actingAs($author)->get($page)->assertOk()->assertSee('Il quiz si apre quando completi il file')->assertSee('Correggi una domanda');
 });

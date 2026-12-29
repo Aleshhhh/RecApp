@@ -127,7 +127,7 @@ test('end-to-end event chain drives points, streak, badges, notifications and le
     $question = $item->quiz->questions[0];
 
     $this->actingAs($studentA)
-        ->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]), ['page' => 10])
+        ->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]), ['page' => 1])
         ->assertOk()
         ->assertJsonPath('completion_percentage', 100);
 
@@ -200,7 +200,7 @@ test('end-to-end event chain drives points, streak, badges, notifications and le
     $clonedQuestion = $clonedItem->quiz->questions[0];
 
     $this->actingAs($studentB)
-        ->postJson(route('study-plans.items.complete', ['studyPlan' => $clonedPlan, 'item' => $clonedItem]), ['page' => 10])
+        ->postJson(route('study-plans.items.complete', ['studyPlan' => $clonedPlan, 'item' => $clonedItem]), ['page' => 1])
         ->assertOk()
         ->assertJsonPath('completion_percentage', 100);
 

@@ -15,6 +15,7 @@ use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class StudyProgressService
 {
@@ -36,6 +37,7 @@ final class StudyProgressService
      *     progress: StudyPlanProgress,
      *     statesByItem: Collection<int, StudyPlanItemState>,
      *     activeItem: StudyPlanItem|null,
+     *     pageCount: int,
      *     isArchived: bool
      * }
      */
@@ -75,6 +77,7 @@ final class StudyProgressService
                 'progress' => $progress,
                 'statesByItem' => $statesByItem,
                 'activeItem' => $activeItem,
+                'pageCount' => $this->pageCount($activeItem),
                 'isArchived' => true,
             ];
         }
@@ -102,6 +105,7 @@ final class StudyProgressService
             'progress' => $progress,
             'statesByItem' => $statesByItem,
             'activeItem' => $activeItem,
+            'pageCount' => $this->pageCount($activeItem),
             'isArchived' => false,
         ];
     }
@@ -158,6 +162,7 @@ final class StudyProgressService
         }
 
         $state = $this->assertItemAccessible($student, $plan, $item);
+        $this->assertPageExists($pageNumber, $this->pageCount($item));
 
         return DB::transaction(function () use ($state, $pageNumber): StudyPlanItemState {
             $lockedState = StudyPlanItemState::query()
@@ -178,7 +183,7 @@ final class StudyProgressService
     }
 
     /**
-     * Atomically mark an unlocked item completed, unlock the next sequential item,
+     * Atomically mark an unlocked item completed once its last page is reached, unlock the next sequential item,
      * recalculate completion percentage, and dispatch StudyFileCompleted once.
      *
      * @return array{
@@ -201,8 +206,9 @@ final class StudyProgressService
         }
 
         $progress = $this->ensureProgress($student, $plan, withStates: false);
+        $pageCount = $this->pageCount($item);
 
-        $result = DB::transaction(function () use ($progress, $plan, $item, $reachedPage): array {
+        $result = DB::transaction(function () use ($progress, $plan, $item, $reachedPage, $pageCount): array {
             $lockedProgress = StudyPlanProgress::query()
                 ->whereKey($progress->id)
                 ->lockForUpdate()
@@ -227,14 +233,21 @@ final class StudyProgressService
                 ];
             }
 
+            $this->assertPageExists($reachedPage ?? 1, $pageCount);
+            $lastPage = max($lockedState->last_page_viewed, $reachedPage ?? 1);
+
+            if ($lastPage < $pageCount) {
+                throw ValidationException::withMessages([
+                    'page' => "Sei a pagina {$lastPage} di {$pageCount}: il file si completa all’ultima pagina.",
+                ]);
+            }
+
             $now = now();
 
             $lockedState->update([
                 'status' => StudyItemStatus::Completed,
                 'completed_at' => $now,
-                'last_page_viewed' => $reachedPage !== null
-                    ? max($lockedState->last_page_viewed, $reachedPage)
-                    : $lockedState->last_page_viewed,
+                'last_page_viewed' => $pageCount > 0 ? $pageCount : $lastPage,
             ]);
 
             $nextUnlockedItemId = null;
@@ -296,5 +309,28 @@ final class StudyProgressService
         }
 
         return $result;
+    }
+
+    /**
+     * Counted the first time somebody opens the file in a plan, then kept. Zero when nobody can tell (ADR-025).
+     */
+    private function pageCount(?StudyPlanItem $item): int
+    {
+        $file = $item?->loadMissing('material.storedFile')->material?->storedFile;
+
+        if ($file !== null && $file->page_count === null) {
+            $file->update(['page_count' => $this->fileStorage->pageCount($file->storage_path)]);
+        }
+
+        return $file->page_count ?? 0;
+    }
+
+    private function assertPageExists(int $page, int $pageCount): void
+    {
+        if ($pageCount > 0 && $page > $pageCount) {
+            throw ValidationException::withMessages(['page' => $pageCount === 1
+                ? 'Il PDF ha una sola pagina.'
+                : "Il PDF ha {$pageCount} pagine: scrivi un numero da 1 a {$pageCount}."]);
+        }
     }
 }
