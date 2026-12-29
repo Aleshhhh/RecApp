@@ -66,3 +66,4 @@
 | R3-A12 | Release 3 — Bug Fixing & UI | Track A (L'editor dei piani non perde quello che si scrive) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 21:06:43 |
 | R3-A13 | Release 3 — Bug Fixing & UI | Track A (Il sito su un server: HTTPS, link nelle email, password admin) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 21:20:26 |
 | R3-A14 | Release 3 — Bug Fixing & UI | Track A (Domande dei quiz correggibili, limiti per account, solo PDF nei piani) | Completato | alessandrofusaro | track/identity-admin | 2026-12-29 10:37:15 |
+| R3-A15 | Release 3 — Bug Fixing & UI | Track A (Piani: pagine vere del PDF, quiz solo a file finito) | Da iniziare | — | track/identity-admin | — |
