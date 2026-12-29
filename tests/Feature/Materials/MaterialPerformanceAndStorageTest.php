@@ -27,7 +27,7 @@ function makeQuotaTestPdf(string $name): UploadedFile
 {
     $tmpPath = tempnam(sys_get_temp_dir(), 'recapp_f3b1_');
     expect($tmpPath)->not->toBeFalse();
-    file_put_contents((string) $tmpPath, "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF");
+    file_put_contents((string) $tmpPath, "%PDF-1.4\n%{$name}\n1 0 obj<<>>endobj\n%%EOF");
 
     return new UploadedFile((string) $tmpPath, $name, 'application/pdf', null, true);
 }

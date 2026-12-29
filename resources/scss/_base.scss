@@ -5,10 +5,6 @@ html {
     -moz-osx-font-smoothing: grayscale;
 }
 
-html:has(dialog[data-onboarding][open]) {
-    overflow: hidden;
-}
-
 // On a phone the bar at the bottom must not cover the field or the link that has the focus.
 @media (width < 48rem) {
     html {

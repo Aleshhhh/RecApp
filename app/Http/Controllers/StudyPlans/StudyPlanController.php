@@ -27,8 +27,11 @@ final class StudyPlanController extends Controller
 
     public function index(Request $request): View
     {
+        $user = $this->authenticatedUser($request);
+
         return view('study-plans.index', [
-            'plans' => $this->studyPlanService->openablePlans($this->authenticatedUser($request)),
+            'plans' => $this->studyPlanService->openablePlans($user),
+            'uploadableCourses' => $this->studyPlanService->uploadableCourses($user),
         ]);
     }
 

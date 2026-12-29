@@ -29,7 +29,7 @@
                 method="POST"
                 action="{{ route('community.store') }}"
                 enctype="multipart/form-data"
-                class="grid max-w-3xl gap-4 rounded-2xl border border-line bg-panel p-5 sm:p-6"
+                class="grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:p-6 md:grid-cols-2 md:items-start"
             >
                 @csrf
                 <x-ui.honeypot />
@@ -53,7 +53,7 @@
                     <x-ui.field-error name="title" />
                 </x-ui.label>
 
-                <x-ui.label title="Testo della discussione">
+                <x-ui.label title="Testo della discussione" class="md:col-span-2">
                     <x-ui.textarea name="body" required rows="7" minlength="10" maxlength="10000" placeholder="Descrivi il problema, cosa hai già provato e dove ti sei bloccato…">{{ old('body') }}</x-ui.textarea>
                     <x-ui.field-error name="body" />
                 </x-ui.label>
@@ -71,7 +71,7 @@
                     <x-ui.field-error name="attachment" />
                 </x-ui.label>
 
-                <div class="flex flex-wrap gap-2 pt-2">
+                <div class="flex flex-wrap gap-2 pt-2 md:col-span-2">
                     <x-ui.button type="submit" variant="primary">Pubblica discussione</x-ui.button>
                     <x-ui.button variant="secondary" :href="route('community.index')">Annulla</x-ui.button>
                 </div>

@@ -9,7 +9,7 @@
         $correctOption = (int) old('correct_option', $question->questionOptions->search(static fn ($option): bool => $option->is_correct));
     @endphp
 
-    <div class="mx-auto grid w-full max-w-3xl gap-5">
+    <div class="grid gap-5">
         <a href="{{ $back }}" class="inline-flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-bold text-brand hover:underline">
             <x-ui.icon name="arrow-left" :size="16" />
             Torna al piano di studio

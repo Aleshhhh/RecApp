@@ -1,6 +1,6 @@
 # ADR-009 — Reinserimento del tutorial guidato post-registrazione adattato all'app Laravel 13
 
-- **Stato:** Approvato
+- **Stato:** Superato da ADR-026 (restano validi l'avvio dopo la registrazione e il banner dell'editor)
 - **Data:** 2026-12-27
 - **Contesto:** Nelle prime versioni prototipali (`13c82c5`) RecApp includeva un tutorial interattivo al primo accesso per ciascuna funzionalità (`onboarding-dialog.blade.php`) e una guida contestuale nell'editor dei piani di studio (`plan-guide.blade.php`). Entrambi furono rimossi in `c0b7c0a` e `9a067b4` perché strettamente accoppiati allo store demo in `localStorage` (`demo.js`), creavano PDF/thread fittizi e bloccavano la chiusura con `ESC`.
 

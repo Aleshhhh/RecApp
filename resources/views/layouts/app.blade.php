@@ -27,7 +27,7 @@
             </aside>
         </dialog>
 
-        <div class="flex min-w-0 flex-col max-md:pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]">
+        <div class="flex min-h-dvh min-w-0 flex-col max-md:pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]">
             <x-recapp.topbar />
 
             {{-- drafts.js: whose texts to keep, and which form has just arrived. --}}
@@ -51,7 +51,7 @@
         </x-ui.notice>
     </template>
     @auth
-        <x-recapp.onboarding-dialog />
+        <x-recapp.tour />
     @endauth
 
     @stack('scripts')

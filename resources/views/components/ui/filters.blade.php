@@ -32,7 +32,7 @@
 
         <div class="contents max-md:hidden max-md:*:col-span-full" :class="{ 'max-md:hidden': ! filtersOpen }">
             {{ $slot }}
-            <div class="flex flex-wrap gap-2">
+            <div @class(['flex flex-wrap gap-2', 'md:max-xl:col-span-full' => isset($extra)])>
                 <x-ui.button type="submit" variant="primary">{{ $submit }}</x-ui.button>
                 {{ $extra ?? '' }}
                 @if ($reset !== null)

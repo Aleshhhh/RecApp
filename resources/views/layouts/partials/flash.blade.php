@@ -12,7 +12,8 @@
     <x-ui.notice tone="danger" role="alert" class="recapp-enter mb-4">
         <p>Correggi i seguenti errori:</p>
         <ul class="mt-1 list-inside list-disc space-y-1 font-normal">
-            @foreach ($errors->all() as $error)
+            {{-- "duplicate_of" is a number for the link beside the file, not a sentence. --}}
+            @foreach (\Illuminate\Support\Arr::flatten(\Illuminate\Support\Arr::except($errors->getMessages(), 'duplicate_of')) as $error)
                 <li>{{ $error }}</li>
             @endforeach
         </ul>

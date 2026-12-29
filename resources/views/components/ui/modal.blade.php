@@ -16,7 +16,7 @@
         <h2 class="font-display text-lg font-extrabold" @if ($attributes->has('data-title-expr')) x-text="{{ $attributes->get('data-title-expr') }}" @endif>
             {{ $title }}
         </h2>
-        <x-ui.button type="button" variant="icon" aria-label="Chiudi" class="-my-1 -mr-2" x-on:click="{{ $closeExpr }}">
+        <x-ui.button type="button" variant="icon" aria-label="Chiudi" data-tour="modal-close" class="-my-1 -mr-2" x-on:click="{{ $closeExpr }}">
             <x-ui.icon name="x" :size="20" />
         </x-ui.button>
     </div>

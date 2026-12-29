@@ -1,15 +1,9 @@
-import {
-    TUTORIAL_TOUR_ORDER,
-    loadPlanGuideDismissed,
-    loadTutorialState,
-    resolveSiteSection,
-    savePlanGuideDismissed,
-    saveTutorialState,
-} from './guide.js';
-
 // Theme and sidebar are cookies, not localStorage: the server writes them on <html>,
 // so the page is right from the first paint, before any script runs.
 const page = document.documentElement;
+
+// The banner in the plan editor: who hides it does not want it back tomorrow.
+const planGuideKey = () => `recapp.ui.planGuide.v1.user.${document.getElementById('main-content')?.dataset.user}`;
 
 function savePreference(name, value) {
     document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`;
@@ -21,15 +15,7 @@ export function registerRecAppStore(Alpine) {
         darkMode: page.dataset.theme === 'dark',
         mobileOpen: false,
         helpOpen: false,
-        guideOpen: false,
-        guideUserId: null,
-        guideIsAdmin: false,
-        guideRoutes: {},
-        tutorialActive: false,
-        tutorialCompleted: false,
-        tutorialCourseId: null,
-        guideSeen: [],
-        planGuideDismissed: false,
+        planGuideDismissed: localStorage.getItem(planGuideKey()) === '1',
 
         init() {
             window.addEventListener('keydown', (e) => {
@@ -68,100 +54,9 @@ export function registerRecAppStore(Alpine) {
             this.setDarkMode(!this.darkMode);
         },
 
-        persistTutorial() {
-            saveTutorialState(this.guideUserId, {
-                active: this.tutorialActive,
-                completed: this.tutorialCompleted,
-                seen: this.guideSeen,
-                courseId: this.tutorialCourseId,
-            });
-        },
-
-        initGuide(userId, isAdmin = false, routes = {}) {
-            this.guideUserId = userId ? String(userId) : null;
-            this.guideIsAdmin = Boolean(isAdmin);
-            this.guideRoutes = routes || {};
-            const state = loadTutorialState(this.guideUserId);
-            this.tutorialActive = state.active;
-            this.tutorialCompleted = state.completed;
-            this.guideSeen = state.seen;
-            this.tutorialCourseId = state.courseId;
-            this.planGuideDismissed = loadPlanGuideDismissed(this.guideUserId);
-        },
-
-        activateTutorial() {
-            this.tutorialActive = true;
-            this.tutorialCompleted = false;
-            this.guideSeen = [];
-            this.tutorialCourseId = null;
-            this.planGuideDismissed = false;
-            this.persistTutorial();
-            savePlanGuideDismissed(this.guideUserId, false);
-        },
-
-        setTutorialCourseId(courseId) {
-            const clean = String(courseId || '').trim();
-            if (/^\d+$/.test(clean)) {
-                this.tutorialCourseId = clean;
-                this.persistTutorial();
-            }
-        },
-
-        isGuideSectionSeen(key) {
-            return this.guideSeen.includes(key);
-        },
-
-        markGuideSectionSeen(key) {
-            if (!key || this.guideSeen.includes(key)) {
-                return;
-            }
-            this.guideSeen = [...this.guideSeen, key];
-            this.persistTutorial();
-        },
-
-        stopTutorial(markCompleted = false) {
-            this.tutorialActive = false;
-            if (markCompleted) {
-                this.tutorialCompleted = true;
-            }
-            this.persistTutorial();
-        },
-
-        guideTotalCount() {
-            return TUTORIAL_TOUR_ORDER.length;
-        },
-
-        guideCompletedCount() {
-            return this.guideSeen.filter((key) => TUTORIAL_TOUR_ORDER.includes(key)).length;
-        },
-
-        hasCurrentPageGuide() {
-            return resolveSiteSection(window.location.pathname, this.guideIsAdmin) !== null;
-        },
-
-        openCurrentPageGuide() {
-            this.helpOpen = false;
-            this.mobileOpen = false;
-            if (this.hasCurrentPageGuide()) {
-                this.guideOpen = true;
-            }
-        },
-
-        startFullTutorial() {
-            this.activateTutorial();
-            this.helpOpen = false;
-            this.mobileOpen = false;
-            const dashboardUrl = this.guideRoutes.dashboard || '/dashboard';
-            if (window.location.pathname.replace(/\/+$/, '') === '/dashboard') {
-                this.guideOpen = true;
-                return;
-            }
-            window.location.href = dashboardUrl;
-        },
-
-        dismissPlanGuide() {
-            this.planGuideDismissed = true;
-            savePlanGuideDismissed(this.guideUserId, true);
+        setPlanGuideDismissed(value) {
+            this.planGuideDismissed = value;
+            localStorage.setItem(planGuideKey(), value ? '1' : '0');
         },
     });
 }

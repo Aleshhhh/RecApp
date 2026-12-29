@@ -81,6 +81,16 @@ final class StudyPlanService
     }
 
     /**
+     * The courses that accept a new material from this student: the plans page uploads too.
+     *
+     * @return Collection<int, Course>
+     */
+    public function uploadableCourses(User $user): Collection
+    {
+        return Course::accessibleFor($user, $this->enrollmentChecker, includeArchived: false);
+    }
+
+    /**
      * Atomically create a StudyPlan, ordered StudyPlanItems, optional Quizzes/Questions,
      * and the author's initial sequential unlock progress state (RNF-5.3).
      *

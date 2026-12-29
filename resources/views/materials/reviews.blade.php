@@ -83,7 +83,7 @@
                     {{ $userReview !== null ? 'Aggiorna la tua recensione' : 'Lascia una recensione' }}
                 </h2>
 
-                <form method="POST" action="{{ route('materials.reviews.store', $material) }}" class="grid gap-4 max-w-2xl">
+                <form method="POST" action="{{ route('materials.reviews.store', $material) }}" class="grid gap-4">
                     @csrf
                     <x-ui.honeypot />
 

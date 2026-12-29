@@ -2,13 +2,13 @@ import Alpine from 'alpinejs';
 import { registerRecAppBadgeBoard } from './badges/board.js';
 import { initLivePins } from './badges/live.js';
 import { initDrafts } from './drafts.js';
-import { registerRecAppGuide } from './guide.js';
 import { initClientSecurity } from './security.js';
 import { registerRecAppSelect } from './select.js';
 import { registerRecAppStore } from './store.js';
+import { registerRecAppTour } from './tour.js';
 
 registerRecAppStore(Alpine);
-registerRecAppGuide(Alpine);
+registerRecAppTour(Alpine);
 registerRecAppSelect(Alpine);
 registerRecAppBadgeBoard(Alpine);
 
