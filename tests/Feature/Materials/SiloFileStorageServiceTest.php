@@ -10,10 +10,14 @@ use App\Services\Admin\SystemParameterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Process\Exceptions\ProcessFailedException;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Process\Factory as ProcessFactory;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException as SymfonyTimeout;
 use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process as SymfonyProcess;
 
 uses(RefreshDatabase::class);
 
@@ -187,16 +191,22 @@ test('counts the pages of a stored PDF, and says zero when the file cannot be re
         ->and($service->pageCount('materials/rotto.pdf'))->toBe(0);
 })->skip(fn (): bool => (new ExecutableFinder)->find('pdfinfo') === null, 'pdfinfo is only in the Docker image: run this test there.');
 
-test('a server without pdfinfo says so, instead of taking every PDF for a damaged one', function (): void {
+test('a PDF made to deceive the count is a PDF that cannot be counted, a server without pdfinfo is an error', function (): void {
     Storage::fake('s3');
     Storage::disk('s3')->put('materials/tre.pdf', pdfWithPages(3));
-    Process::fake(['*' => Process::sequence()
-        ->push(Process::result("Title: Pages: 9\nPages:           3\n"))
-        ->push(Process::result(errorOutput: 'Command Line Error: Incorrect password', exitCode: 1))
-        ->push(Process::result(errorOutput: 'sh: exec: pdfinfo: not found', exitCode: 127))]);
     $service = app(FileStorageContract::class);
+    $count = static function (mixed $answer) use ($service): int {
+        Process::swap(new ProcessFactory);
+        Process::fake(static fn () => value($answer));
 
-    expect($service->pageCount('materials/tre.pdf'))->toBe(3)
-        ->and($service->pageCount('materials/tre.pdf'))->toBe(0)
-        ->and(static fn (): int => $service->pageCount('materials/tre.pdf'))->toThrow(ProcessFailedException::class);
+        return $service->pageCount('materials/tre.pdf');
+    };
+
+    // The title comes before the real number, and can hold any text.
+    expect($count(Process::result("Title:           Appunti\nPages:           9\nPages:           3\nEncrypted:       no\n")))->toBe(3)
+        ->and($count(Process::result("Pages:           2000000000\n")))->toBe(0)
+        ->and($count(Process::result(errorOutput: 'Command Line Error: Incorrect password', exitCode: 1)))->toBe(0)
+        ->and($count(static fn () => (new SymfonyProcess(['sh', '-c', 'kill -SEGV $$']))->run()))->toBe(0)
+        ->and($count(static fn () => throw new ProcessTimedOutException(new SymfonyTimeout(new SymfonyProcess(['pdfinfo']), SymfonyTimeout::TYPE_GENERAL), Process::result())))->toBe(0)
+        ->and(static fn (): int => $count(Process::result(errorOutput: 'sh: exec: pdfinfo: not found', exitCode: 127)))->toThrow(ProcessFailedException::class);
 });

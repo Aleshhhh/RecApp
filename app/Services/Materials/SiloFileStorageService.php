@@ -13,6 +13,7 @@ use Aws\S3\S3Client;
 use finfo;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -20,6 +21,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
 use ZipArchive;
 
 final class SiloFileStorageService implements FileStorageContract
@@ -171,11 +173,22 @@ final class SiloFileStorageService implements FileStorageContract
             throw new RuntimeException(sprintf('Impossibile leggere il file [%s] dallo storage [%s].', $storagePath, $this->disk));
         }
 
-        $result = Process::run(['pdfinfo', stream_get_meta_data($copy)['uri']]);
-        // 1: the PDF cannot be opened. Anything else is a problem of the server, not of the file.
-        $result->throwIf(! in_array($result->exitCode(), [0, 1], true));
+        try {
+            $result = Process::timeout(15)->run(['pdfinfo', stream_get_meta_data($copy)['uri']]);
+        } catch (ProcessTimedOutException|ProcessSignaledException $exception) {
+            // Whoever opens the plan must not pay for a PDF that hangs or crashes the program: the log says which one it is.
+            report(new RuntimeException("pdfinfo si è fermato sul file [{$storagePath}].", previous: $exception));
 
-        return preg_match('/^Pages:\s+(\d+)/m', $result->output(), $match) === 1 ? (int) $match[1] : 0;
+            return 0;
+        }
+
+        // Not started at all: a problem of the server, not of the file.
+        $result->throwIf(in_array($result->exitCode(), [126, 127], true));
+
+        // The last "Pages:" is the real one: before it comes the title, where the author of the PDF can write anything.
+        $pages = preg_match('/.*^Pages:\s+(\d+)/ms', $result->output(), $match) === 1 ? (int) $match[1] : 0;
+
+        return $pages <= self::MAX_PAGES ? $pages : 0;
     }
 
     private function assertDailyQuotaAvailable(int $uploaderId): void

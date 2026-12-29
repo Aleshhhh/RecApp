@@ -9,6 +9,9 @@ use Illuminate\Http\UploadedFile;
 
 interface FileStorageContract
 {
+    /** A PDF that declares more pages than this is not believed, and nobody can save a page beyond it. */
+    public const int MAX_PAGES = 10000;
+
     public function store(UploadedFile $file, int $uploaderId, string $directory = 'materials'): StoredFileData;
 
     /**
@@ -21,7 +24,7 @@ interface FileStorageContract
     public function exists(string $storagePath): bool;
 
     /**
-     * Zero when the PDF does not let anybody count them: damaged, or closed with a password.
+     * Zero when the PDF does not let anybody count them: damaged, made to deceive, or closed with a password.
      */
     public function pageCount(string $storagePath): int;
 }
