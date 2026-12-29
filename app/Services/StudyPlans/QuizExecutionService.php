@@ -19,12 +19,14 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class QuizExecutionService
 {
     public function __construct(
         private readonly StudyProgressService $progressService,
         private readonly SpacedRetrievalStrategyInterface $spacedRetrieval,
+        private readonly ManualQuizGenerator $questions,
     ) {}
 
     /**
@@ -70,6 +72,13 @@ final class QuizExecutionService
             $submittedRaw = $rawAnswers[$question->id] ?? $rawAnswers[(string) $question->id] ?? null;
 
             [$submittedText, $isCorrect] = $this->evaluateQuestion($question, $submittedRaw);
+
+            // The author corrected the options while the student was answering: not a mistake of the student.
+            if ($submittedText !== '' && $question->questionOptions->isNotEmpty() && ! $question->questionOptions->contains('label', $submittedText)) {
+                throw ValidationException::withMessages([
+                    'answers' => sprintf('La domanda %d è stata corretta mentre rispondevi: rileggila e invia di nuovo.', $question->position),
+                ]);
+            }
 
             if ($isCorrect) {
                 $correctAnswers++;
@@ -188,11 +197,7 @@ final class QuizExecutionService
             abort(403, 'Questo insegnamento è archiviato in sola lettura storica.');
         }
 
-        $question->loadMissing('quiz.studyPlanItem');
-
-        if ($question->quiz?->studyPlanItem?->study_plan_id !== $plan->id) {
-            abort(404, 'Domanda non appartenente a questo piano di studio.');
-        }
+        $this->assertInPlan($plan, $question);
 
         return DB::transaction(function () use ($student, $plan, $question, $reason, $details): QuestionReport {
             $report = QuestionReport::query()->create([
@@ -217,6 +222,49 @@ final class QuizExecutionService
             ]);
 
             return $report;
+        });
+    }
+
+    public function assertInPlan(StudyPlan $plan, Question $question): void
+    {
+        $question->loadMissing('quiz.studyPlanItem');
+
+        if ($question->quiz?->studyPlanItem?->study_plan_id !== $plan->id) {
+            abort(404, 'Domanda non appartenente a questo piano di studio.');
+        }
+    }
+
+    /**
+     * Quizzes already done keep their answers, score and points: an attempt has its own copy of them (ADR-022).
+     *
+     * @param  array{prompt: string, options: list<string|null>|null, correct_answer: string, explanation: string|null}  $correction
+     * @return int how many open reports the correction closed
+     */
+    public function correctQuestion(StudyPlan $plan, Question $question, array $correction): int
+    {
+        $this->assertInPlan($plan, $question);
+
+        [$data] = $this->questions->generate(['questions' => [[...$correction, 'type' => $question->type]]]);
+
+        return DB::transaction(static function () use ($question, $data): int {
+            $question->update([
+                'prompt' => $data['prompt'],
+                'correct_answer' => $data['options'] === null ? $data['correct_answer'] : null,
+                'explanation' => $data['explanation'],
+            ]);
+
+            if ($data['options'] !== null) {
+                $question->questionOptions()->delete();
+                foreach ($data['options'] as $index => $label) {
+                    $question->questionOptions()->create([
+                        'position' => $index + 1,
+                        'label' => $label,
+                        'is_correct' => $label === $data['correct_answer'],
+                    ]);
+                }
+            }
+
+            return $question->reports()->open()->update(['status' => 'resolved', 'resolved_at' => now()]);
         });
     }
 

@@ -6,6 +6,7 @@ namespace App\Services\StudyPlans;
 
 use App\Contracts\EnrollmentCheckerContract;
 use App\Contracts\QuizGeneratorInterface;
+use App\Enums\FileFormat;
 use App\Enums\QuestionType;
 use App\Enums\StudyItemStatus;
 use App\Models\Course;
@@ -59,6 +60,8 @@ final class StudyPlanService
     }
 
     /**
+     * Only the PDFs: a plan is read page by page inside the site (ADR-024).
+     *
      * @return Collection<int, Course>
      */
     public function coursesWithMaterialsForAuthor(User $user): Collection
@@ -66,7 +69,7 @@ final class StudyPlanService
         $query = Course::query()
             ->active()
             ->notArchived()
-            ->with(['materials' => static fn ($q) => $q->orderBy('title')])
+            ->with(['materials' => static fn ($q) => $q->whereRelation('storedFile', 'format', FileFormat::Pdf)->orderBy('title')])
             ->orderBy('name');
 
         if (! $user->isAdmin()) {

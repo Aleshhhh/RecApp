@@ -54,110 +54,50 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiters();
     }
 
+    /**
+     * Every limit belongs to an account, never to an IP address: a whole classroom shares one (ADR-023).
+     */
     private function configureRateLimiters(): void
     {
-        RateLimiter::for('identity.login', static function (Request $request): Limit {
-            $email = self::submittedEmail($request);
-            $key = $email.'|'.(string) $request->ip();
+        $oneEmailEvery30Minutes = static fn (): Limit => Limit::perMinutes(
+            config()->integer('recapp.email_links.rate_limit_window_minutes'),
+            config()->integer('recapp.email_links.max_requests_per_email'),
+        );
 
-            return Limit::perMinute(5)->by($key);
-        });
+        RateLimiter::for('identity.login', static fn (Request $request): Limit => self::perEmail($request, Limit::perMinute(5)));
+        RateLimiter::for('identity.reset-password', static fn (Request $request): Limit => self::perEmail($request, $oneEmailEvery30Minutes()));
 
-        RateLimiter::for('identity.register', static function (Request $request): array {
-            $rawWindow = config('recapp.email_links.rate_limit_window_minutes', 30);
-            $rawMaxPerIp = config('recapp.email_links.max_requests_per_ip', 10);
-            $rawMaxPerEmail = config('recapp.email_links.max_requests_per_email', 1);
-            $windowMinutes = is_numeric($rawWindow) ? max(1, (int) $rawWindow) : 30;
-            $maxPerIp = is_numeric($rawMaxPerIp) ? max(1, (int) $rawMaxPerIp) : 10;
-            $maxPerEmail = is_numeric($rawMaxPerEmail) ? max(1, (int) $rawMaxPerEmail) : 1;
-            $email = self::submittedEmail($request);
+        // Only the forms that did send the email count: a typing mistake must not cost half an hour (ADR-016).
+        RateLimiter::for('identity.register', static fn (Request $request): Limit => self::perEmail($request, $oneEmailEvery30Minutes())
+            ->after(static fn (Response $response): bool => $response->isRedirect(route('identity.login'))));
 
-            $limits = [
-                Limit::perMinutes($windowMinutes, $maxPerIp)->by('register:ip:'.(string) $request->ip()),
-            ];
-
-            if ($email !== '') {
-                // Only the forms that did send the email count: a typing mistake must not cost half an hour (ADR-016).
-                $limits[] = Limit::perMinutes($windowMinutes, $maxPerEmail)->by('register:email:'.$email)
-                    ->after(static fn (Response $response): bool => $response->isRedirect(route('identity.login')));
-            }
-
-            return $limits;
-        });
-
-        RateLimiter::for('identity.reset-password', static function (Request $request): array {
-            $rawWindow = config('recapp.email_links.rate_limit_window_minutes', 30);
-            $rawMaxPerIp = config('recapp.email_links.max_requests_per_ip', 10);
-            $rawMaxPerEmail = config('recapp.email_links.max_requests_per_email', 1);
-            $windowMinutes = is_numeric($rawWindow) ? max(1, (int) $rawWindow) : 30;
-            $maxPerIp = is_numeric($rawMaxPerIp) ? max(1, (int) $rawMaxPerIp) : 10;
-            $maxPerEmail = is_numeric($rawMaxPerEmail) ? max(1, (int) $rawMaxPerEmail) : 1;
-            $email = self::submittedEmail($request);
-
-            $limits = [
-                Limit::perMinutes($windowMinutes, $maxPerIp)->by('reset-password:ip:'.(string) $request->ip()),
-            ];
-
-            if ($email !== '') {
-                $limits[] = Limit::perMinutes($windowMinutes, $maxPerEmail)->by('reset-password:email:'.$email);
-            }
-
-            return $limits;
-        });
-
+        // A link sent by email belongs to one account, which only the server can read in it (ADR-007).
         RateLimiter::for('identity.email-verify', static function (Request $request): Limit {
-            return Limit::perMinute(15)->by('email-verify:ip:'.(string) $request->ip());
+            $token = $request->route('token') ?? $request->input('token');
+
+            return Limit::perMinute(15)->by(is_string($token) ? hash('sha256', $token) : 'no-token');
         });
 
-        RateLimiter::for('study-plans.report', static function (Request $request): Limit {
-            $key = $request->user() !== null
-                ? 'user:'.$request->user()->id
-                : 'ip:'.(string) $request->ip();
-
-            return Limit::perMinute(10)->by($key);
-        });
-
-        RateLimiter::for('study-plans.ai-quiz', static function (Request $request): Limit {
-            $key = $request->user() !== null
-                ? 'user:'.$request->user()->id
-                : 'ip:'.(string) $request->ip();
-
-            return Limit::perMinute(5)->by($key);
-        });
-
-        RateLimiter::for('study-plans.review', static function (Request $request): Limit {
-            $key = $request->user() !== null
-                ? 'user:'.$request->user()->id
-                : 'ip:'.(string) $request->ip();
-
-            return Limit::perMinute(20)->by($key);
-        });
-
-        RateLimiter::for('materials.upload', static function (Request $request): Limit {
-            $key = $request->user() !== null
-                ? 'user:'.$request->user()->id
-                : 'ip:'.(string) $request->ip();
-
-            return Limit::perMinute(10)->by($key);
-        });
-
-        RateLimiter::for('materials.review', static function (Request $request): Limit {
-            $key = $request->user() !== null
-                ? 'user:'.$request->user()->id
-                : 'ip:'.(string) $request->ip();
-
-            return Limit::perMinute(20)->by($key);
-        });
+        foreach ([
+            'study-plans.report' => 10,
+            'study-plans.ai-quiz' => 5,
+            'study-plans.review' => 20,
+            'materials.upload' => 10,
+            'materials.review' => 20,
+        ] as $name => $perMinute) {
+            RateLimiter::for($name, static fn (Request $request): Limit => Limit::perMinute($perMinute)->by('user:'.$request->user()?->id));
+        }
     }
 
     /**
-     * The limiters run before validation, so the field can hold anything, an array included.
+     * The limiters run before validation, so the field can hold anything, an array included. Without an address there
+     * is no account to protect, and the form is refused anyway.
      */
-    private static function submittedEmail(Request $request): string
+    private static function perEmail(Request $request, Limit $limit): Limit
     {
         $email = $request->input('email');
 
-        return is_string($email) ? strtolower(trim($email)) : '';
+        return is_string($email) && trim($email) !== '' ? $limit->by(strtolower(trim($email))) : Limit::none();
     }
 
     /**

@@ -398,7 +398,7 @@ test('authenticated user is redirected away from registration routes', function 
         ->assertRedirect(route('dashboard'));
 });
 
-test('registration sends one email per address every 30 minutes and limits the requests of an IP', function (): void {
+test('registration sends one email per address every 30 minutes, whatever the IP', function (): void {
     Mail::fake();
     $program = DegreeProgram::factory()->create();
     $form = [
@@ -433,23 +433,14 @@ test('registration sends one email per address every 30 minutes and limits the r
         ->post(route('identity.register.submit'), $form)
         ->assertTooManyRequests();
 
-    // Per-IP limit: max 10 requests per 30 minutes across distinct emails
-    for ($i = 0; $i < 10; $i++) {
+    // A whole classroom behind one IP
+    for ($i = 0; $i < 12; $i++) {
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
-            ->post(route('identity.register.submit'), [
-                'email' => sprintf('rate.ip.%d@studenti.poliba.it', $i),
-                'degree_program_id' => $program->id,
-                'year_of_study' => 1,
-            ]);
+            ->post(route('identity.register.submit'), [...$form, 'username' => "aula.{$i}", 'email' => "aula.{$i}@studenti.poliba.it"])
+            ->assertRedirect(route('identity.login'));
     }
 
-    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
-        ->post(route('identity.register.submit'), [
-            'email' => 'rate.ip.overflow@studenti.poliba.it',
-            'degree_program_id' => $program->id,
-            'year_of_study' => 1,
-        ])
-        ->assertTooManyRequests();
+    Mail::assertSentCount(13);
 });
 
 test('clicking an old expired verification link does not delete a newly re-registered pending account', function (): void {

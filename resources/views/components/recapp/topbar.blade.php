@@ -19,6 +19,7 @@
         request()->routeIs('materials.reviews.*', 'study-plans.reviews.*') => 'Recensioni',
         request()->routeIs('study-plans.create') => 'Nuovo piano di studio',
         request()->routeIs('study-plans.show') => 'Lettore del piano',
+        request()->routeIs('study-plans.questions.edit') => 'Correggi la domanda',
         request()->routeIs('community.create') => 'Nuova discussione',
         request()->routeIs('community.show') => 'Discussione',
         request()->routeIs('gamification.leaderboard.study-plan') => 'Classifica piano',

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StudyPlans\GenerateAiQuizRequest;
 use App\Http\Requests\StudyPlans\StoreQuestionReportRequest;
 use App\Http\Requests\StudyPlans\SubmitQuizAttemptRequest;
+use App\Http\Requests\StudyPlans\UpdateQuestionRequest;
 use App\Models\Material;
 use App\Models\Question;
 use App\Models\QuestionReport;
@@ -16,6 +17,7 @@ use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
 use App\Services\StudyPlans\AiQuizDraftService;
 use App\Services\StudyPlans\QuizExecutionService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -113,6 +115,32 @@ final class QuizController extends Controller
             ->route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $item->id])
             ->with($attempt->passed ? 'success' : 'warning', $message)
             ->with('quiz_attempt_id', $attempt->id);
+    }
+
+    public function editQuestion(StudyPlan $studyPlan, Question $question): View
+    {
+        Gate::authorize('update', $studyPlan);
+
+        $this->quizExecutionService->assertInPlan($studyPlan, $question);
+
+        return view('study-plans.question', [
+            'studyPlan' => $studyPlan,
+            'question' => $question->load('questionOptions'),
+            'openReports' => $question->reports()->open()->latest()->get(),
+        ]);
+    }
+
+    public function updateQuestion(UpdateQuestionRequest $request, StudyPlan $studyPlan, Question $question): RedirectResponse
+    {
+        $closedReports = $this->quizExecutionService->correctQuestion($studyPlan, $question, $request->correction());
+
+        return redirect()
+            ->route('study-plans.show', ['studyPlan' => $studyPlan, 'item' => $question->quiz?->study_plan_item_id])
+            ->with('success', match ($closedReports) {
+                0 => 'Domanda corretta.',
+                1 => 'Domanda corretta e segnalazione chiusa.',
+                default => "Domanda corretta e {$closedReports} segnalazioni chiuse.",
+            });
     }
 
     public function resolveReport(StudyPlan $studyPlan, QuestionReport $report): RedirectResponse

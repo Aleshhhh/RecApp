@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\StudyPlans;
 
+use App\Enums\FileFormat;
 use App\Enums\QuestionType;
 use App\Models\Course;
+use App\Models\StoredFile;
 use App\Models\StudyPlan;
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -53,7 +56,8 @@ final class StoreStudyPlanRequest extends FormRequest
             'items.*.material_id' => [
                 'required',
                 'integer',
-                Rule::exists('materials', 'id')->where('course_id', $courseId),
+                Rule::exists('materials', 'id')->where('course_id', $courseId)
+                    ->where(static fn (Builder $query): Builder => $query->whereIn('stored_file_id', StoredFile::query()->ofFormat(FileFormat::Pdf)->select('id'))),
             ],
             'items.*.title' => ['nullable', 'string', 'max:180'],
             'items.*.notes' => ['nullable', 'string', 'max:1000'],
@@ -136,7 +140,7 @@ final class StoreStudyPlanRequest extends FormRequest
             'items.required' => 'Inserisci almeno un materiale nel piano di studio.',
             'items.min' => 'Il piano di studio deve contenere almeno un materiale.',
             'items.*.material_id.required' => 'Ogni elemento del piano deve fare riferimento a un materiale didattico.',
-            'items.*.material_id.exists' => 'Uno o più materiali selezionati non appartengono a questo insegnamento.',
+            'items.*.material_id.exists' => 'Scegli solo materiali PDF di questo insegnamento.',
             'items.*.quiz.title.required_with' => 'Inserisci il titolo del quiz associato al materiale.',
             'items.*.quiz.questions.required_with' => 'Ogni quiz deve contenere almeno una domanda.',
         ];

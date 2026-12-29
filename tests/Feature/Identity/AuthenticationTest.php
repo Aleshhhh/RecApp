@@ -131,20 +131,27 @@ test('unverified student cannot log in and expired unverified account is hard-de
     Event::assertNotDispatched(UserLoggedIn::class);
 });
 
-test('login endpoint enforces rate limiting per email and IP', function (): void {
+test('wrong passwords block one account for a minute, from any IP, and never the classroom around it', function (): void {
     $email = 'bruteforce@studenti.poliba.it';
 
     for ($i = 0; $i < 5; $i++) {
         $this->post(route('identity.login.submit'), [
             'email' => $email,
             'password' => 'wrong-password',
-        ]);
+        ])->assertSessionHasErrors('email');
     }
 
-    $this->post(route('identity.login.submit'), [
-        'email' => $email,
+    $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.9'])->post(route('identity.login.submit'), [
+        'email' => ' BruteForce@studenti.poliba.it',
         'password' => 'wrong-password',
     ])->assertTooManyRequests();
+
+    // The same IP, someone else's account
+    $classmate = User::factory()->create(['email' => 'compagno@studenti.poliba.it', 'password' => 'SuperSicura2026!']);
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->post(route('identity.login.submit'), [
+        'email' => $classmate->email,
+        'password' => 'SuperSicura2026!',
+    ])->assertRedirect(route('dashboard'));
 });
 
 test('authenticated user can log out cleanly and logs SystemEventLog', function (): void {

@@ -312,6 +312,82 @@ test('open reports are shown to who may update the plan, who can resolve them', 
     $this->get($show)->assertDontSee('Risposta ambigua');
 });
 
+test('who may update a plan corrects a question, and quizzes already done do not change', function (): void {
+    ['student' => $student, 'author' => $author, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
+    $submit = route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]);
+    $edit = route('study-plans.questions.edit', ['studyPlan' => $plan, 'question' => $question]);
+    $update = route('study-plans.questions.update', ['studyPlan' => $plan, 'question' => $question]);
+    $show = route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]);
+    $correction = [
+        'prompt' => 'Quale lettera indica i byte?',
+        'options' => ['b minuscola', 'B maiuscola', '', null],
+        'correct_option' => 1,
+        'explanation' => '',
+    ];
+
+    $this->actingAs($student)->postJson($submit, ['answers' => [$question->id => 'Si']])->assertOk()->assertJson(['passed' => true]);
+    $attempt = QuizAttempt::query()->sole();
+    $answers = $attempt->answers;
+    $report = QuestionReport::query()->create([
+        'question_id' => $question->id,
+        'reporter_id' => $student->id,
+        'reason' => 'Risposta ambigua',
+        'status' => 'open',
+    ]);
+
+    $this->get($show)->assertSee('Segnala un errore in una domanda')->assertDontSee($edit);
+    $this->get($edit)->assertForbidden();
+    $this->patch($update, $correction)->assertForbidden();
+
+    $this->actingAs($author)->get($show)->assertOk()->assertSee($edit)->assertDontSee('Segnala un errore in una domanda');
+    $this->get($edit)->assertOk()
+        ->assertSee('Quale unità indica i byte?')
+        ->assertSee('Risposta ambigua')
+        ->assertDontSee($student->name);
+
+    $otherPlan = StudyPlan::factory()->create(['course_id' => $plan->course_id, 'author_id' => $author->id]);
+    $this->get(route('study-plans.questions.edit', ['studyPlan' => $otherPlan, 'question' => $question]))->assertNotFound();
+    $this->patch(route('study-plans.questions.update', ['studyPlan' => $otherPlan, 'question' => $question]), $correction)->assertNotFound();
+
+    $this->from($edit)->patch($update, $correction)->assertRedirect($show)->assertSessionHas('success', 'Domanda corretta e segnalazione chiusa.');
+    $question->refresh();
+    expect($question->prompt)->toBe('Quale lettera indica i byte?')
+        ->and($question->explanation)->toBeNull()
+        ->and($question->questionOptions()->orderBy('position')->pluck('is_correct', 'label')->all())->toBe(['b minuscola' => false, 'B maiuscola' => true])
+        ->and($report->refresh()->status)->toBe('resolved')
+        ->and($attempt->refresh()->answers)->toBe($answers)
+        ->and($attempt->passed)->toBeTrue();
+
+    // An answer chosen among the old options is not a wrong answer, and what was written next to it stays
+    $open = Question::factory()->openEnded()->create(['quiz_id' => $question->quiz_id, 'position' => 2]);
+    $written = [$open->id => ['response' => 'La mia risposta & altro', 'self_verified_correct' => '1']];
+    $this->actingAs($student)->from($show)->post($submit, ['answers' => [$question->id => 'Si'] + $written])->assertRedirect($show)
+        ->assertSessionHasErrors(['answers' => 'La domanda 1 è stata corretta mentre rispondevi: rileggila e invia di nuovo.']);
+    $this->get($show)->assertSee('La mia risposta & altro')->assertSee('hasViewedReference: true', false);
+    expect(QuizAttempt::query()->count())->toBe(1);
+    $this->postJson($submit, ['answers' => [$question->id => 'B maiuscola'] + $written])->assertOk()->assertJson(['passed' => true]);
+});
+
+test('a correction needs two different options, a marked one with a text, and a solution for an open question', function (): void {
+    ['author' => $author, 'plan' => $plan, 'question' => $question] = singleQuestionPlan();
+    $update = route('study-plans.questions.update', ['studyPlan' => $plan, 'question' => $question]);
+    $send = fn (array $fields) => $this->actingAs($author)->patch($update, ['prompt' => 'Nuova?', 'options' => ['Si', 'No'], 'correct_option' => 0, ...$fields]);
+
+    $send(['prompt' => ''])->assertSessionHasErrors('prompt');
+    $send(['options' => ['Si', ' Si ', '']])->assertSessionHasErrors(['options' => 'Scrivi almeno 2 opzioni diverse tra loro.']);
+    $send(['options' => ['Si', 'No', ''], 'correct_option' => 2])->assertSessionHasErrors('correct_option');
+    $send(['correct_option' => 9])->assertSessionHasErrors('correct_option');
+    expect($question->refresh()->prompt)->toBe('Quale unità indica i byte?');
+
+    $open = Question::factory()->openEnded()->create(['quiz_id' => $question->quiz_id, 'position' => 2]);
+    $update = route('study-plans.questions.update', ['studyPlan' => $plan, 'question' => $open]);
+    $this->get(route('study-plans.questions.edit', ['studyPlan' => $plan, 'question' => $open]))->assertOk()
+        ->assertSee('Soluzione di riferimento')->assertDontSee('name="correct_option"', false);
+    $this->patch($update, ['prompt' => 'Perché?'])->assertSessionHasErrors('correct_answer');
+    $this->patch($update, ['prompt' => 'Perché?', 'correct_answer' => 'Perché sì.'])->assertSessionHas('success', 'Domanda corretta.');
+    expect($open->refresh()->correct_answer)->toBe('Perché sì.')->and($open->questionOptions()->count())->toBe(0);
+});
+
 test('who may update a plan gets a prefilled edit dialog and can turn it private', function (): void {
     ['student' => $student, 'author' => $author, 'plan' => $plan] = singleQuestionPlan();
     $show = route('study-plans.show', $plan);
