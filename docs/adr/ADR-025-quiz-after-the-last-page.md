@@ -22,7 +22,7 @@
 
 - **Positive:** points for a file and for its quiz need the whole file, and the page saved always exists.
 - **Trade-off:** the page is still the word of the student: who writes the last number without reading is believed.
-- **Trade-off:** a damaged PDF, or one closed with a password, cannot be counted. It is stored as 0 and keeps the old behaviour, with no limit, so that nobody gets stuck.
+- **Trade-off:** a PDF that is damaged, closed with a password, stops `pdfinfo` (15 seconds at most) or declares more than 10,000 pages cannot be counted. It is stored as 0 and keeps the old behaviour, with no limit, so that nobody gets stuck.
 - **Trade-off:** the Docker image must be built again (`node scripts/dev.mjs up`). With an old image the plans stop with `pdfinfo: not found`.
 - **Trade-off:** the tests on GitHub run without `pdfinfo`. The one that counts real PDFs is skipped there, and runs in the container with `node scripts/dev.mjs check`.
 - **Existing data:** files and quizzes already done keep their state. A page saved beyond the end is shown as the last one.
