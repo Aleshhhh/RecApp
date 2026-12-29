@@ -258,6 +258,8 @@
                                             @else
                                                 ripasso il {{ $state->next_review_date->isoFormat('D MMM') }}
                                             @endif
+                                        @elseif ($isCompleted && ! $isArchived && $state->consecutive_quiz_passes === 0 && $item->quiz?->questions->isNotEmpty()),
+                                            <strong class="text-warning">Quiz da fare</strong>
                                         @endif
                                     </span>
                                 </span>
@@ -285,13 +287,17 @@
                         $activeState = $statesByItem->get($activeItem->id);
                         $activeCompleted = (bool) $activeState?->isCompleted();
                         $justPassed = ! $isArchived && $reviewedAttempt?->passed === true;
+                        $quizLocked = ! $isArchived && ! $activeCompleted;
+                        // Before the pages were counted any number could be saved.
+                        $savedPage = $pageCount > 0 ? min($pageCount, (int) $activeState?->last_page_viewed) : (int) $activeState?->last_page_viewed;
                     @endphp
                     <div
                         x-data="studyPlanPlayer({
                             pdfUrlEndpoint: @js(route('study-plans.items.pdf-url', ['studyPlan' => $studyPlan, 'item' => $activeItem])),
                             savePageEndpoint: @js(route('study-plans.items.page', ['studyPlan' => $studyPlan, 'item' => $activeItem])),
-                            initialPage: {{ (int) ($activeState?->last_page_viewed ?? 1) ?: 1 }},
-                            initialSavedPage: {{ (int) ($activeState?->last_page_viewed ?? 0) }},
+                            initialPage: {{ $savedPage ?: 1 }},
+                            initialSavedPage: {{ $savedPage }},
+                            pageCount: {{ $pageCount }},
                         })"
                         class="grid gap-5"
                     >
@@ -302,7 +308,7 @@
                                     @if ($activeItem->title !== null && $activeItem->title !== $activeItem->material?->title)
                                         Materiale: {{ $activeItem->material?->title }} &middot;
                                     @endif
-                                    Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
+                                    Ultima pagina salvata: <span x-text="savedPage">{{ $savedPage }}</span>{{ $pageCount > 0 ? " di {$pageCount}" : '' }}
                                 </p>
                             </div>
                             @if ($activeCompleted)
@@ -346,10 +352,15 @@
                                                 type="number"
                                                 inputmode="numeric"
                                                 min="1"
+                                                :max="$pageCount > 0 ? $pageCount : null"
+                                                :aria-describedby="$pageCount > 0 ? 'pdf_page_count' : null"
                                                 class="tabular-nums"
                                                 x-model.number="currentPage"
                                             />
                                         </div>
+                                        @if ($pageCount > 0)
+                                            <span id="pdf_page_count" class="font-semibold text-muted tabular-nums">di {{ $pageCount }}</span>
+                                        @endif
                                         <x-ui.button type="button" variant="secondary" x-on:click="savePage()" ::disabled="savingPage">
                                             <span x-text="savingPage ? 'Salvataggio…' : 'Salva pagina'">Salva pagina</span>
                                         </x-ui.button>
@@ -366,11 +377,11 @@
                         </div>
 
                         @if (! $isArchived && ! $justPassed && ! ($activeCompleted && $activeItem->is($studyPlan->items->last())))
-                            <x-recapp.next-step :plan="$studyPlan" :item="$activeItem" :completed="$activeCompleted" />
+                            <x-recapp.next-step :plan="$studyPlan" :item="$activeItem" :completed="$activeCompleted" :page-count="$pageCount" />
                         @endif
 
                         @if ($activeItem->quiz !== null && $activeItem->quiz->questions->isNotEmpty())
-                            <div class="mt-1 grid gap-6 border-t border-line pt-6">
+                            <div id="quiz" class="mt-1 grid scroll-mt-20 gap-6 border-t border-line pt-6">
                                 <div>
                                     <h3 class="font-display text-xl font-extrabold tracking-[-.03em]">{{ $activeItem->quiz->title }}</h3>
                                     @if ($activeItem->quiz->description)
@@ -442,6 +453,9 @@
                                     <h4 class="font-display text-lg font-extrabold tracking-[-.02em]">Riprova il quiz</h4>
                                 @endif
 
+                                @if ($quizLocked)
+                                    <x-ui.notice icon="lock-keyhole">Il quiz si apre quando completi il file: leggilo fino all’ultima pagina, poi premi «Segna file come completato».</x-ui.notice>
+                                @else
                                 <form method="POST" action="{{ route('study-plans.quiz.submit', ['studyPlan' => $studyPlan, 'item' => $activeItem]) }}" class="grid gap-4">
                                     @csrf
                                     <div class="grid gap-7">
@@ -511,11 +525,13 @@
                                         </div>
                                     @endif
                                 </form>
+                                @endif
                                 @if ($justPassed)
                                     </details>
                                 @endif
 
-                                @if (! $isArchived)
+                                {{-- Who wrote the plan corrects its questions at any time, the others report the ones they see. --}}
+                                @if (! $isArchived && ! ($quizLocked && $openReports === null))
                                     <details class="group text-xs text-muted">
                                         <summary class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg font-bold text-muted transition-colors hover:text-brand">
                                             <x-ui.icon name="chevron-right" :size="15" class="transition-[rotate] duration-160 ease-out group-open:rotate-90" />
@@ -552,7 +568,7 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('studyPlanPlayer', ({ pdfUrlEndpoint, savePageEndpoint, initialPage, initialSavedPage }) => ({
+    window.Alpine.data('studyPlanPlayer', ({ pdfUrlEndpoint, savePageEndpoint, initialPage, initialSavedPage, pageCount }) => ({
         pdfUrl: '',
         loadingPdf: false,
         savingPage: false,
@@ -560,6 +576,9 @@ document.addEventListener('alpine:init', () => {
         currentPage: initialPage,
         savedPage: initialSavedPage,
         pageFeedback: '',
+        get atLastPage() {
+            return pageCount === 0 || this.currentPage === pageCount;
+        },
         async loadPdf() {
             this.loadingPdf = true;
             this.pdfError = '';

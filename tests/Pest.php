@@ -1,6 +1,10 @@
 <?php
 
 declare(strict_types=1);
+use App\Models\StudyPlan;
+use App\Models\StudyPlanItem;
+use App\Models\User;
+use App\Services\StudyPlans\StudyProgressService;
 use Tests\TestCase;
 
 /*
@@ -43,4 +47,24 @@ function fastestRun(callable $run): float
     }
 
     return $best;
+}
+
+/**
+ * The quiz of a file opens when the file is completed.
+ */
+function completeFile(User $student, StudyPlan $plan, StudyPlanItem $item): void
+{
+    app(StudyProgressService::class)->completeItem($student, $plan, $item, $item->material?->storedFile?->page_count);
+}
+
+function pdfWithPages(int $pages): string
+{
+    $kids = implode(' ', array_map(static fn (int $page): string => ($page + 2).' 0 R', range(1, $pages)));
+    $pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[{$kids}]/Count {$pages}>>endobj\n";
+
+    foreach (range(1, $pages) as $page) {
+        $pdf .= ($page + 2)." 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n";
+    }
+
+    return $pdf."trailer<</Root 1 0 R>>\n%%EOF";
 }

@@ -9,8 +9,11 @@ use App\Models\User;
 use App\Services\Admin\SystemParameterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Process\Exceptions\ProcessFailedException;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Process\ExecutableFinder;
 
 uses(RefreshDatabase::class);
 
@@ -171,4 +174,29 @@ test('signs temporaryUrl against public_endpoint when configured on S3 disk', fu
 
     expect($query['response-content-disposition'])
         ->toBe('attachment; filename="Relazione finale.pdf"');
+});
+
+test('counts the pages of a stored PDF, and says zero when the file cannot be read', function (): void {
+    Storage::fake('s3');
+    $service = app(FileStorageContract::class);
+
+    Storage::disk('s3')->put('materials/tre.pdf', pdfWithPages(3));
+    Storage::disk('s3')->put('materials/rotto.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF");
+
+    expect($service->pageCount('materials/tre.pdf'))->toBe(3)
+        ->and($service->pageCount('materials/rotto.pdf'))->toBe(0);
+})->skip(fn (): bool => (new ExecutableFinder)->find('pdfinfo') === null, 'pdfinfo is only in the Docker image: run this test there.');
+
+test('a server without pdfinfo says so, instead of taking every PDF for a damaged one', function (): void {
+    Storage::fake('s3');
+    Storage::disk('s3')->put('materials/tre.pdf', pdfWithPages(3));
+    Process::fake(['*' => Process::sequence()
+        ->push(Process::result("Title: Pages: 9\nPages:           3\n"))
+        ->push(Process::result(errorOutput: 'Command Line Error: Incorrect password', exitCode: 1))
+        ->push(Process::result(errorOutput: 'sh: exec: pdfinfo: not found', exitCode: 127))]);
+    $service = app(FileStorageContract::class);
+
+    expect($service->pageCount('materials/tre.pdf'))->toBe(3)
+        ->and($service->pageCount('materials/tre.pdf'))->toBe(0)
+        ->and(static fn (): int => $service->pageCount('materials/tre.pdf'))->toThrow(ProcessFailedException::class);
 });

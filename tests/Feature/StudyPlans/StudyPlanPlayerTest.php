@@ -78,7 +78,7 @@ test('completing items sequentially unlocks the next item, updates completion pe
     $student = User::factory()->create();
     CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
 
-    $file1 = StoredFile::factory()->create(['storage_path' => 'materials/test-1.pdf']);
+    $file1 = StoredFile::factory()->create(['storage_path' => 'materials/test-1.pdf', 'page_count' => 20]);
     $mat1 = Material::factory()->create(['course_id' => $course->id, 'stored_file_id' => $file1->id]);
     $mat2 = Material::factory()->create(['course_id' => $course->id]);
 
@@ -102,7 +102,7 @@ test('completing items sequentially unlocks the next item, updates completion pe
     $this->get(route('study-plans.items.pdf-url', ['studyPlan' => $plan, 'item' => $item2]))->assertForbidden();
 
     // A page typed wrong can be corrected: the last number saved is the one that counts
-    foreach ([140, 14] as $page) {
+    foreach ([17, 14] as $page) {
         $this->actingAs($student)
             ->postJson(route('study-plans.items.page', ['studyPlan' => $plan, 'item' => $item1]), ['page' => $page])
             ->assertOk()
@@ -228,4 +228,61 @@ test('a completed file leads to the next one, and the end of the plan says what 
     $this->get($page($last))->assertSee('E adesso?')->assertSee('Altri piani')->assertDontSee('Vai al prossimo file');
     $this->get($page($last))->assertDontSee('E adesso?')
         ->assertSee(route('gamification.leaderboard.study-plan', $plan));
+});
+
+test('a PDF has the pages it has, and it is completed only on the last one', function (): void {
+    $storage = Mockery::mock(FileStorageContract::class);
+    $storage->shouldReceive('pageCount')->once()->andReturn(11);
+    app()->instance(FileStorageContract::class, $storage);
+
+    $plan = StudyPlan::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $plan->course_id]);
+    $file = StoredFile::factory()->create(['page_count' => null]);
+    $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1, 'material_id' => Material::factory()->create(['course_id' => $plan->course_id, 'stored_file_id' => $file->id])->id]);
+    $state = static fn (): StudyPlanItemState => StudyPlanItemState::query()->where('study_plan_item_id', $item->id)->sole();
+    $show = route('study-plans.show', $plan);
+    $save = route('study-plans.items.page', ['studyPlan' => $plan, 'item' => $item]);
+    $complete = route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]);
+
+    // Counted the first time somebody opens the file, then never again.
+    $this->actingAs($student)->get($show)->assertOk()->assertSee('pageCount: 11', false);
+    expect($file->refresh()->page_count)->toBe(11);
+
+    $this->postJson($save, ['page' => 67])->assertUnprocessable()->assertJsonPath('message', 'Il PDF ha 11 pagine: scrivi un numero da 1 a 11.');
+    expect($state()->last_page_viewed)->toBe(0);
+    $this->postJson($save, ['page' => 10])->assertOk();
+
+    $this->postJson($complete, ['page' => 67])->assertUnprocessable()->assertJsonValidationErrors('page');
+    $this->from($show)->post($complete, ['page' => 5])->assertRedirect($show)
+        ->assertSessionHasErrors(['page' => 'Sei a pagina 10 di 11: il file si completa all’ultima pagina.']);
+    expect($state()->isCompleted())->toBeFalse();
+
+    $this->postJson($complete, ['page' => 11])->assertOk()->assertJson(['newly_completed' => true]);
+    expect($state()->isCompleted())->toBeTrue()->and($state()->last_page_viewed)->toBe(11);
+});
+
+test('a page saved beyond the end, before the pages were counted, is shown as the last one', function (): void {
+    $plan = StudyPlan::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $plan->course_id]);
+    $file = StoredFile::factory()->create(['page_count' => 11]);
+    $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1, 'material_id' => Material::factory()->create(['course_id' => $plan->course_id, 'stored_file_id' => $file->id])->id]);
+    $this->actingAs($student)->get(route('study-plans.show', $plan))->assertOk();
+    StudyPlanItemState::query()->where('study_plan_item_id', $item->id)->update(['last_page_viewed' => 67]);
+
+    $this->get(route('study-plans.show', $plan))->assertOk()->assertSee('initialSavedPage: 11', false);
+    $this->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]))->assertOk();
+    expect(StudyPlanItemState::query()->where('study_plan_item_id', $item->id)->value('last_page_viewed'))->toBe(11);
+});
+
+test('a PDF nobody can count the pages of can still be studied', function (): void {
+    $plan = StudyPlan::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $plan->course_id]);
+    $file = StoredFile::factory()->create(['page_count' => 0]);
+    $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1, 'material_id' => Material::factory()->create(['course_id' => $plan->course_id, 'stored_file_id' => $file->id])->id]);
+
+    $this->actingAs($student)->postJson(route('study-plans.items.page', ['studyPlan' => $plan, 'item' => $item]), ['page' => 40])->assertOk();
+    $this->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]))->assertOk()->assertJson(['newly_completed' => true]);
 });

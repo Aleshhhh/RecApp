@@ -19,4 +19,9 @@ interface FileStorageContract
     public function delete(string $storagePath): void;
 
     public function exists(string $storagePath): bool;
+
+    /**
+     * Zero when the PDF does not let anybody count them: damaged, or closed with a password.
+     */
+    public function pageCount(string $storagePath): int;
 }

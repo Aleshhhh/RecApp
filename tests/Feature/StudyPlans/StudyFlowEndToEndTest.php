@@ -26,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -89,13 +90,14 @@ test('end-to-end study flow from registration and Silo upload through study plan
     $this->actingAs($student);
 
     // 2. Upload 2 real PDF files via FileStorageContract (SiloFileStorageService)
+    Process::fake(['*' => Process::result("Pages:           12\n")]);
     $storageService = app(FileStorageContract::class);
     $materials = [];
 
     foreach ([1 => 'Lezione 1 - Architettura', 2 => 'Lezione 2 - Testing'] as $index => $title) {
         $tmpFile = tempnam(sys_get_temp_dir(), 'recapp_e2e_pdf_');
         expect($tmpFile)->not->toBeFalse();
-        file_put_contents((string) $tmpFile, "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF");
+        file_put_contents((string) $tmpFile, pdfWithPages(12));
 
         $uploaded = new UploadedFile((string) $tmpFile, sprintf('lezione_%d.pdf', $index), 'application/pdf', null, true);
         $dto = $storageService->store($uploaded, $student->id, 'materials');
@@ -248,7 +250,7 @@ test('end-to-end study flow from registration and Silo upload through study plan
     $this->getJson(route('study-plans.items.pdf-url', ['studyPlan' => $plan, 'item' => $item2]))
         ->assertOk();
 
-    $this->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item2]), ['page' => 8])
+    $this->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item2]), ['page' => 12])
         ->assertOk()
         ->assertJsonPath('completion_percentage', 100)
         ->assertJsonPath('next_unlocked_item_id', null);

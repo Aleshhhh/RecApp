@@ -10,6 +10,9 @@ RUN apk add --no-cache \
     && docker-php-ext-enable redis \
     && apk del $PHPIZE_DEPS
 
+# pdfinfo: how many pages a PDF has (ADR-025)
+RUN apk add --no-cache poppler-utils
+
 COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 

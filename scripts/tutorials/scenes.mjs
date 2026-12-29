@@ -350,7 +350,7 @@ export const SCENES = [
       // Reviews are for those who have studied at least a fifth of their copy: while the card is up, Giulia does the first step.
       const copied = () => new URL(site.url()).pathname;
       await chapter('Recensire un piano', async () => {
-        await runPhp(`$plan = App\\Models\\StudyPlan::query()->with('items', 'author')->findOrFail(${copied().split('/').pop()}); app(App\\Services\\StudyPlans\\StudyProgressService::class)->completeItem($plan->author, $plan, $plan->items->first(), 2);`);
+        await runPhp(`$plan = App\\Models\\StudyPlan::query()->with('items.material.storedFile', 'author')->findOrFail(${copied().split('/').pop()}); $item = $plan->items->first(); app(App\\Services\\StudyPlans\\StudyProgressService::class)->completeItem($plan->author, $plan, $item, app(App\\Contracts\\FileStorageContract::class)->pageCount($item->material->storedFile->storage_path));`);
         await site.goto(url + copied(), { waitUntil: 'load' });
       });
       await say('Premi Recensioni per leggere che cosa ne pensano i colleghi.', async () => {
@@ -517,6 +517,17 @@ export const SCENES = [
         await click(button(main, 'Salva pagina'));
       });
 
+      await chapter('Completare un passaggio', top);
+      await say('Finito il file, premi Segna file come completato: si sblocca il passaggio dopo.', async () => {
+        const done = button(main, /Segna file come completato/);
+        await scroll(done);
+        await type(site.locator('#pdf_page_input'), '3');
+        await until('premi Segna');
+        await mark(done, 1.8);
+        await until('si sblocca');
+        await click(done);
+      });
+
       await chapter('Rispondere al quiz', () => scroll(quiz, 'start'));
       await say('Sotto al documento c’è il quiz. Per le domande a scelta premi la risposta che ti sembra giusta.', async () => {
         await scroll(question(1));
@@ -546,16 +557,6 @@ export const SCENES = [
         await mark(wrong, 2.6);
       });
 
-      await chapter('Completare un passaggio', top);
-      await say('Finito il file, premi Segna file come completato: si sblocca il passaggio dopo.', async () => {
-        const done = button(main, /Segna file come completato/);
-        await scroll(done);
-        await until('premi Segna');
-        await mark(done, 1.8);
-        await until('si sblocca');
-        await click(done);
-      });
-
       await chapter('Quando ripassare', top);
       await say('L’indice ricorda la data del prossimo ripasso. Il primo arriva dopo tre giorni, poi dopo circa una settimana, due settimane, un mese.', async () => {
         const first = site.locator('#plan-index li').first();
@@ -565,8 +566,7 @@ export const SCENES = [
       await say('Se invece il quiz non va, torna già domani.');
 
       await chapter('Segnalare una domanda', async () => {
-        await site.locator('#plan-index a').first().click();
-        await site.waitForLoadState('load');
+        await site.goto(await site.locator('#plan-index a').first().getAttribute('href'), { waitUntil: 'load' });
         await scroll(site.locator('details summary').last());
       });
       await say('Se una domanda è sbagliata, apri Segnala un errore e scrivi il motivo: l’autore del piano la troverà nella sua pagina.', async () => {

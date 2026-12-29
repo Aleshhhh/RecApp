@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Contracts\FileStorageContract;
 use App\Enums\MaterialType;
 use App\Enums\QuestionType;
 use App\Enums\UserRole;
@@ -59,6 +60,7 @@ final class TutorialSeeder extends Seeder
     public function __construct(
         private readonly RegistrationService $registration,
         private readonly AuthenticationService $authentication,
+        private readonly FileStorageContract $files,
         private readonly MaterialService $materials,
         private readonly MaterialReviewService $reviews,
         private readonly StudyPlanService $plans,
@@ -282,8 +284,9 @@ final class TutorialSeeder extends Seeder
 
     private function study(int $daysAgo, string $who, StudyPlan $plan, int $step): void
     {
-        $item = $plan->items[$step];
-        $this->on($daysAgo, fn () => $this->progress->completeItem($this->people[$who], $plan, $item, 2));
+        $item = $plan->items[$step]->loadMissing('material.storedFile');
+        $lastPage = $this->files->pageCount($item->material->storedFile->storage_path);
+        $this->on($daysAgo, fn () => $this->progress->completeItem($this->people[$who], $plan, $item, $lastPage));
         $this->points->handleStudyFileCompleted(new StudyFileCompleted($this->people[$who]->id, $plan->id, $item->id, $this->day($daysAgo)));
     }
 
