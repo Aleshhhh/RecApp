@@ -37,6 +37,12 @@ final class SiloFileStorageService implements FileStorageContract
     /** Enough for any handout, and a limit to the memory that one file can take. */
     private const int MAX_PAGES_READ = 500;
 
+    /** More than the text of a book of 500 pages: a small PDF can be made to write without end. */
+    private const int MAX_OUTPUT_BYTES = 2_000_000;
+
+    /** Of the Poppler program, in KB: past it the program stops, not the server. */
+    private const int MAX_MEMORY = 1_000_000;
+
     public function __construct(
         private readonly SystemParameterContract $parameters,
         private readonly string $disk = 's3',
@@ -207,7 +213,21 @@ final class SiloFileStorageService implements FileStorageContract
         $command = $command(stream_get_meta_data($copy)['uri']);
 
         try {
-            $result = Process::timeout(15)->run($command);
+            $process = Process::timeout(15)->start(['sh', '-c', sprintf('ulimit -c 0; ulimit -v %d; exec "$@"', self::MAX_MEMORY), 'sh', ...$command]);
+            $written = 0;
+            $process->waitUntil(static function (string $type, string $chunk) use (&$written): bool {
+                $written += strlen($chunk);
+
+                return $written >= self::MAX_OUTPUT_BYTES;
+            });
+
+            if ($written >= self::MAX_OUTPUT_BYTES) {
+                $process->stop(0);
+
+                return substr($process->output(), 0, self::MAX_OUTPUT_BYTES);
+            }
+
+            $result = $process->wait();
         } catch (ProcessTimedOutException|ProcessSignaledException $exception) {
             // Whoever opens the plan must not pay for a PDF that hangs or crashes the program: the log says which one it is.
             report(new RuntimeException("{$command[0]} si è fermato sul file [{$storagePath}].", previous: $exception));
