@@ -68,4 +68,4 @@
 | R3-A14 | Release 3 — Bug Fixing & UI | Track A (Domande dei quiz correggibili, limiti per account, solo PDF nei piani) | Completato | alessandrofusaro | track/identity-admin | 2026-12-29 10:37:15 |
 | R3-A15 | Release 3 — Bug Fixing & UI | Track A (Piani: pagine vere del PDF, quiz solo a file finito) | Completato | alessandrofusaro | track/identity-admin | 2026-12-29 13:39:36 |
 | R3-A16 | Release 3 — Bug Fixing & UI | Track A (Tutorial da fare con le proprie mani, caricamento dai piani, impaginazione) | Completato | alessandrofusaro | track/identity-admin | 2026-12-29 15:14:04 |
-| R3-A17 | Release 3 — Bug Fixing & UI | Track A (Video showcase, quiz AI che leggono il PDF) | In lavorazione | alessandrofusaro | track/identity-admin | 2026-12-29 15:15:28 |
+| R3-A17 | Release 3 — Bug Fixing & UI | Track A (Video showcase, quiz AI che leggono il PDF) | Completato | alessandrofusaro | track/identity-admin | 2026-12-29 17:07:51 |
