@@ -34,6 +34,7 @@ final class MaterialService
     /**
      * Upload a didactic material atomically to Silo and PostgreSQL, cleaning up orphan
      * S3 objects on any DB failure (RNF-5.5), then dispatch MaterialUploaded.
+     * A course holds each file once (ADR-027).
      *
      * @param  array{
      *     title: string,
@@ -41,6 +42,8 @@ final class MaterialService
      *     type: string,
      *     academic_year: string
      * }  $attributes
+     *
+     * @throws ValidationException
      */
     public function upload(User $uploader, Course $course, array $attributes, UploadedFile $file): Material
     {
@@ -56,10 +59,16 @@ final class MaterialService
             abort(403, 'Devi essere iscritto al corso per caricare materiali didattici.');
         }
 
+        $this->refuseCopy($course, (string) hash_file('sha256', $file->getPathname())); // Before sending the file to Silo for nothing.
+
         $storedFileData = $this->fileStorage->store($file, $uploader->id, 'materials');
 
         try {
-            $material = DB::transaction(static function () use ($uploader, $course, $attributes, $storedFileData): Material {
+            $material = DB::transaction(function () use ($uploader, $course, $attributes, $storedFileData): Material {
+                // Two students can send the same file at the same moment: one at a time for each course.
+                Course::query()->whereKey($course->id)->lock('for no key update')->value('id');
+                $this->refuseCopy($course, (string) $storedFileData->sha256Hash);
+
                 $storedFile = StoredFile::createFromDto($storedFileData, $uploader->id);
 
                 $description = isset($attributes['description']) && trim($attributes['description']) !== ''
@@ -91,6 +100,35 @@ final class MaterialService
         );
 
         return $material->fresh(['course', 'author', 'storedFile']) ?? $material;
+    }
+
+    /**
+     * "duplicate_of" is the material already there, so that the page can lead to it.
+     *
+     * @throws ValidationException
+     */
+    private function refuseCopy(Course $course, string $sha256): void
+    {
+        $twin = Material::query()
+            ->with('author')
+            ->forCourse($course->id)
+            ->whereRelation('storedFile', 'sha256_hash', $sha256)
+            ->oldest('id')
+            ->first();
+
+        if ($twin === null) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'file' => sprintf(
+                'Questo file è già tra i materiali dell\'insegnamento: «%s», caricato da %s il %s. Non serve caricarlo di nuovo.',
+                $twin->title,
+                $twin->author->name ?? 'un utente eliminato',
+                $twin->created_at?->format('d/m/Y'),
+            ),
+            'duplicate_of' => (string) $twin->id,
+        ]);
     }
 
     /**

@@ -2,14 +2,18 @@
 <nav aria-label="Sezioni principali" class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
     @foreach ([
         ['Dashboard', 'house', route('dashboard'), ['dashboard']],
-        ['Materie', 'book-open', route('materials.subjects'), ['subjects', 'subjects/*']],
+        ['Materie', 'book-open', route('materials.subjects'), ['subjects', 'subjects/*'], 'nav-subjects'],
         ['Piani', 'layers-3', route('study-plans.index'), ['plans', 'plans/*']],
-        ['Materiali', 'folder-open', route('materials.index'), ['materials', 'materials/*']],
-        ['Community', 'messages-square', route('community.index'), ['community', 'threads/*']],
-    ] as [$label, $icon, $url, $match])
-        @php($isActive = request()->is(...$match))
+        ['Materiali', 'folder-open', route('materials.index'), ['materials', 'materials/*'], 'nav-materials'],
+        ['Community', 'messages-square', route('community.index'), ['community', 'threads/*'], 'nav-community'],
+    ] as $tab)
+        @php
+            [$label, $icon, $url, $match] = $tab;
+            $isActive = request()->is(...$match);
+        @endphp
         <a
             href="{{ $url }}"
+            @isset($tab[4]) data-tour="{{ $tab[4] }}" @endisset
             @if ($isActive) aria-current="page" @endif
             class="group grid min-h-14 content-center justify-items-center gap-0.5 text-[11px] font-semibold {{ $isActive ? 'text-brand' : 'text-muted' }}"
         >

@@ -28,7 +28,7 @@
                             Pannello Admin
                         </x-ui.button>
                     @endif
-                    <x-ui.button variant="secondary" :href="route('identity.settings')">
+                    <x-ui.button variant="secondary" data-tour="profile-settings" :href="route('identity.settings')">
                         <x-ui.icon name="settings-2" :size="16" />
                         Impostazioni
                     </x-ui.button>
@@ -62,9 +62,9 @@
                     <p class="mt-3 max-w-[65ch]">{{ $profile->bio }}</p>
                 @endif
 
-                <dl class="mt-5 grid gap-x-10 gap-y-3 border-t border-brand/20 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                <dl class="mt-5 grid gap-x-10 gap-y-3 border-t border-brand/20 pt-4 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ($facts as $term => $fact)
-                        <div class="{{ $loop->first && $degreeProgram !== null ? 'sm:col-span-2 lg:col-span-4' : '' }}">
+                        <div class="{{ $loop->first && $degreeProgram !== null ? 'sm:col-span-2 xl:col-span-4' : '' }}">
                             <dt class="text-xs text-muted">{{ $term }}</dt>
                             <dd class="mt-0.5 font-bold tabular-nums">{{ $fact }}</dd>
                         </div>
@@ -90,7 +90,7 @@
                 link="Tutti i badge"
             />
             @if (! empty($badgeShowcase['badges']))
-                <ul class="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border border-line bg-panel px-4 py-5 sm:grid-cols-4 lg:grid-cols-7">
+                <ul class="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl border border-line bg-panel px-4 py-5 sm:grid-cols-4 xl:grid-cols-7">
                     {{-- Prima quelli vinti, dal più difficile, poi i più vicini --}}
                     @foreach (collect($badgeShowcase['badges'])->sortByDesc(static fn (array $badge): array => [$badge['earned'], $badge['earned'] ? $badge['points'] : $badge['progress_percent']])->take(7) as $badge)
                         <li class="recapp-pin-card group relative flex flex-col items-center text-center">

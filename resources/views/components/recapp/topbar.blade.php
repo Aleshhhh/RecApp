@@ -29,7 +29,7 @@
 
 <header class="sticky top-0 z-20 flex h-[74px] items-center justify-between gap-2 border-b border-line bg-panel px-3 sm:px-7 lg:px-8">
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
-        <x-ui.button type="button" variant="icon" aria-label="Apri menu" class="lg:hidden" x-on:click="$store.recapp.mobileOpen = true">
+        <x-ui.button type="button" variant="icon" aria-label="Apri menu" data-tour="menu" class="lg:hidden" x-on:click="$store.recapp.mobileOpen = true">
             <x-ui.icon name="menu" :size="20" />
         </x-ui.button>
 
@@ -90,7 +90,7 @@
                 />
             </form>
 
-            <a href="{{ route('identity.profile') }}" class="group grid size-11 place-items-center rounded-full transition-[scale] duration-160 ease-out motion-safe:active:scale-[0.96]">
+            <a href="{{ route('identity.profile') }}" data-tour="nav-profile" class="group grid size-11 place-items-center rounded-full transition-[scale] duration-160 ease-out motion-safe:active:scale-[0.96]">
                 <x-ui.avatar :name="auth()->user()?->name" aria-hidden="true" class="transition-shadow group-hover:ring-4 group-hover:ring-brand/15" />
                 <span class="sr-only">Profilo studente</span>
             </a>

@@ -7,7 +7,7 @@
 >
     <div class="flex items-start justify-between gap-6">
         <p class="pt-3 text-xs font-bold text-brand tabular-nums">Guida alla creazione<span x-text="`, passaggio ${guideStageIndex + 1} di 4`"></span></p>
-        <x-ui.button type="button" variant="quiet" class="-mr-2 !px-3 hover:!bg-panel/70 max-sm:min-w-11" x-on:click="$store.recapp.dismissPlanGuide()">
+        <x-ui.button type="button" variant="quiet" class="-mr-2 !px-3 hover:!bg-panel/70 max-sm:min-w-11" x-on:click="$store.recapp.setPlanGuideDismissed(true)">
             <x-ui.icon name="x" :size="16" />
             <span class="max-sm:sr-only">Nascondi guida</span>
         </x-ui.button>

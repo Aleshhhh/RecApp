@@ -188,13 +188,3 @@ html[data-theme='dark'] .recapp-select-menu {
     background-color: color-mix(in srgb, var(--color-brand) 60%, transparent);
 }
 
-/* Interactive site guide */
-.recapp-guide-dialog {
-    border-color: var(--color-panel);
-    box-shadow: 0 26px 100px rgb(31 24 87 / 0.31);
-}
-
-html[data-theme='dark'] .recapp-guide-dialog {
-    border-color: var(--color-line);
-    box-shadow: 0 28px 90px rgb(0 0 0 / 0.72);
-}

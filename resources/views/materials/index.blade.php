@@ -4,12 +4,6 @@
 
 @section('content')
     @php
-        $currentMonth = (int) date('n');
-        $currentYear = (int) date('Y');
-        $defaultAcademicYear = $currentMonth < 9
-            ? ($currentYear - 1).'/'.$currentYear
-            : $currentYear.'/'.($currentYear + 1);
-
         $advancedFilterCount = collect([
             $filters['academic_year'] !== '',
             $filters['author'] !== '',
@@ -24,9 +18,6 @@
             || $filters['q'] !== ''
             || $filters['course'] !== null
             || $filters['type'] !== '';
-
-        $maxUploadMb = (int) app(\App\Contracts\SystemParameterContract::class)->getInt('upload.max_file_size_mb', 100);
-        $dailyQuota = (int) app(\App\Contracts\SystemParameterContract::class)->getInt('upload.daily_quota_per_student', 10);
     @endphp
 
     <div
@@ -62,68 +53,7 @@
             <x-ui.panel id="carica" x-show="uploadOpen" x-cloak class="recapp-enter scroll-mt-24 p-5 sm:p-6">
                 <h2 class="mb-4 font-display text-lg font-extrabold text-ink">Carica un nuovo materiale didattico</h2>
 
-                <form method="POST" action="{{ route('materials.store') }}" enctype="multipart/form-data" class="grid gap-4 md:grid-cols-2">
-                    @csrf
-                    <x-ui.honeypot />
-
-                    <x-ui.label title="Insegnamento">
-                        <x-ui.select name="course_id" required>
-                            @if ($uploadableCourses->count() > 1)
-                                <option value="">Scegli l'insegnamento…</option>
-                            @endif
-                            @foreach ($uploadableCourses as $course)
-                                <option value="{{ $course->id }}" @selected((int) old('course_id', $filters['course']) === $course->id)>
-                                    {{ $course->code }} · {{ $course->name }}
-                                </option>
-                            @endforeach
-                        </x-ui.select>
-                        <x-ui.field-error name="course_id" />
-                    </x-ui.label>
-
-                    <x-ui.label title="Tipologia">
-                        <x-ui.select name="type" required>
-                            <option value="">Scegli la tipologia…</option>
-                            @foreach ($materialTypes as $type)
-                                <option value="{{ $type->value }}" @selected(old('type') === $type->value)>
-                                    {{ $type->label() }}
-                                </option>
-                            @endforeach
-                        </x-ui.select>
-                        <x-ui.field-error name="type" />
-                    </x-ui.label>
-
-                    <x-ui.label title="Titolo">
-                        <x-ui.input name="title" required minlength="3" maxlength="180" value="{{ old('title') }}" placeholder="Es. Dispensa Alberi Bilanciati" />
-                        <x-ui.field-error name="title" />
-                    </x-ui.label>
-
-                    <x-ui.label title="Anno accademico (es. {{ $defaultAcademicYear }})">
-                        <x-ui.input name="academic_year" required pattern="\d{4}/\d{4}" value="{{ old('academic_year', $defaultAcademicYear) }}" />
-                        <x-ui.field-error name="academic_year" />
-                    </x-ui.label>
-
-                    <div class="md:col-span-2">
-                        <x-ui.label title="Descrizione (facoltativa)">
-                            <x-ui.textarea name="description" rows="2" maxlength="2000" placeholder="Breve sintesi del contenuto o degli argomenti trattati…">{{ old('description') }}</x-ui.textarea>
-                            <x-ui.field-error name="description" />
-                        </x-ui.label>
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <x-ui.label title="File (PDF, DOCX, PPTX, PNG, JPG)">
-                            <x-ui.input :safe="false" type="file" name="file" required data-max-mb="{{ $maxUploadMb }}" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
-                            <span class="text-xs font-normal text-muted">
-                                Dimensione massima: {{ $maxUploadMb }} MB &middot; Quota giornaliera: fino a {{ $dailyQuota }} caricamenti al giorno. Nei piani di studio si usano solo i PDF.
-                            </span>
-                            <x-ui.field-error name="file" />
-                        </x-ui.label>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2 md:col-span-2">
-                        <x-ui.button type="submit" variant="primary">Pubblica materiale</x-ui.button>
-                        <x-ui.button type="button" variant="secondary" x-on:click="uploadOpen = false">Annulla</x-ui.button>
-                    </div>
-                </form>
+                <x-recapp.material-form :courses="$uploadableCourses" :selected="$filters['course']" cancel="uploadOpen = false" />
             </x-ui.panel>
         @endif
 
@@ -133,7 +63,7 @@
             :in-use="$advancedFilterCount + (int) ($filters['course'] !== null) + (int) ($filters['type'] !== '')"
             :reset="$hasAnyFilter ? route('materials.index') : null"
             submit="Applica filtri"
-            class="md:grid-cols-[1.4fr_1fr_1fr_auto]"
+            class="md:grid-cols-3 xl:grid-cols-[1.4fr_1fr_1fr_auto]"
         >
             <x-slot:search>
                 <x-ui.label title="Titolo o parola chiave">

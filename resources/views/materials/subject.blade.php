@@ -111,6 +111,7 @@
                     @endphp
                     <a
                         href="{{ $tabUrl }}"
+                        @if ($tabItem['key'] === 'plans') data-tour="course-plans" @endif
                         @if ($isActive) aria-current="page" @endif
                         class="flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 font-bold transition-colors {{ $isActive ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-brand' }}"
                     >
@@ -189,7 +190,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-display text-xl font-extrabold">Piani di studio</h2>
                         @if (! $isArchived)
-                            <x-ui.button variant="primary" :href="route('study-plans.create', ['course' => $course->id])">
+                            <x-ui.button variant="primary" data-tour="new-plan" :href="route('study-plans.create', ['course' => $course->id])">
                                 Nuovo piano di studio
                             </x-ui.button>
                         @endif

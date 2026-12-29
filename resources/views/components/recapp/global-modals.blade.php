@@ -1,5 +1,32 @@
 <x-ui.modal title="Guida rapida a RecApp" open-expr="$store.recapp.helpOpen" close-expr="$store.recapp.helpOpen = false">
     <div class="grid gap-4 text-sm">
+        <x-recapp.page-help />
+
+        @auth
+            <div class="grid gap-3 rounded-xl border border-brand/20 bg-brand-soft p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-extrabold text-ink">Tutorial guidato</h3>
+                    <span
+                        role="status"
+                        class="text-xs font-bold text-brand tabular-nums"
+                        x-text="$store.tour.done ? 'Completato' : ($store.tour.index > 0 ? `Sei al passaggio ${$store.tour.index + 1} di ${$store.tour.total}` : `${$store.tour.total} passaggi`)"
+                    ></span>
+                </div>
+                <p class="text-xs text-muted">
+                    Ti accompagna nelle pagine vere del sito: illumina una cosa alla volta, e per andare avanti premi quella.
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <x-ui.button type="button" x-show="$store.tour.index > 0" x-on:click="$store.tour.begin($store.tour.index)">
+                        <x-ui.icon name="play" :size="15" />
+                        Riprendi il tutorial
+                    </x-ui.button>
+                    <x-ui.button type="button" variant="secondary" x-on:click="$store.tour.begin()">
+                        <span x-text="$store.tour.done || $store.tour.index > 0 ? 'Ricomincia dall’inizio' : 'Avvia il tutorial'"></span>
+                    </x-ui.button>
+                </div>
+            </div>
+        @endauth
+
         <p class="text-muted">
             RecApp organizza lo studio universitario al Politecnico di Bari in quattro passaggi. In ogni pagina il pulsante «Video tutorial» ti mostra come si fa.
         </p>
@@ -22,41 +49,6 @@
                 <dd class="mt-0.5 text-muted">Fai domande nei tuoi corsi, segna le risposte corrette come soluzione e accumula punti e streak giornaliere.</dd>
             </div>
         </dl>
-
-        @auth
-            <div class="grid gap-3 rounded-xl border border-brand/20 bg-brand-soft p-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="inline-flex items-center gap-1.5 font-extrabold text-ink">
-                        Tutorial guidato dell’app
-                    </span>
-                    <span
-                        class="text-xs font-bold text-brand tabular-nums"
-                        x-text="`${$store.recapp.guideCompletedCount()} di ${$store.recapp.guideTotalCount()} tappe completate`"
-                    ></span>
-                </div>
-                <p class="text-xs text-muted">
-                    Il tutorial si avvia automaticamente al termine della registrazione e ti accompagna passo dopo passo tra materie, piani di studio, editor, materiali, community, classifiche, badge, profilo e impostazioni.
-                </p>
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button
-                        type="button"
-                        variant="primary"
-                        x-on:click="$store.recapp.startFullTutorial()"
-                    >
-                        <x-ui.icon name="play" :size="15" />
-                        <span x-text="$store.recapp.tutorialActive || $store.recapp.tutorialCompleted ? 'Riavvia tutorial guidato' : 'Avvia tutorial guidato'"></span>
-                    </x-ui.button>
-                    <x-ui.button
-                        type="button"
-                        variant="secondary"
-                        x-show="$store.recapp.hasCurrentPageGuide()"
-                        x-on:click="$store.recapp.openCurrentPageGuide()"
-                    >
-                        Guida di questa pagina
-                    </x-ui.button>
-                </div>
-            </div>
-        @endauth
 
         <div class="flex flex-wrap gap-2">
             <x-ui.button variant="secondary" :href="route('materials.subjects')" x-on:click="$store.recapp.helpOpen = false">

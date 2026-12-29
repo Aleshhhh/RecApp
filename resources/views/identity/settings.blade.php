@@ -7,7 +7,7 @@
         <x-ui.title icon="settings-2" :tone="11" video="settings" title="Impostazioni" description="Gestisci la sessione attiva, il tema di studio e la sicurezza del tuo account." />
 
         {{-- On the left what it is, on the right what can be done. --}}
-        <x-ui.panel class="max-w-5xl divide-y divide-line">
+        <x-ui.panel class="divide-y divide-line">
             <section class="grid gap-x-10 gap-y-4 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
                 <div>
                     <h2 class="font-display text-lg font-extrabold tracking-[-.025em]">Aspetto e tema di studio</h2>

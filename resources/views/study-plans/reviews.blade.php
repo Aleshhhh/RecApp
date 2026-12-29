@@ -93,7 +93,7 @@
                     Hai importato questo piano e completato il {{ str_replace('.', ',', (string) $eligibility['completion_percentage']) }}%. Puoi lasciare una valutazione in stelle, un commento o entrambi.
                 </p>
 
-                <form method="POST" action="{{ route('study-plans.reviews.store', $studyPlan) }}" class="grid max-w-2xl gap-4">
+                <form method="POST" action="{{ route('study-plans.reviews.store', $studyPlan) }}" class="grid gap-4">
                     @csrf
                     <x-ui.honeypot />
 

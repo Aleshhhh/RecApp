@@ -380,6 +380,39 @@ html[data-theme='dark'] [class*='recapp-tone-'] {
     }
 }
 
+// All three inside the space they are given, in its middle, instead of coming in from a side.
+.recapp-desk-whole {
+    position: relative;
+    inset: auto;
+    justify-self: center;
+    width: 500px;
+    height: 316px;
+    zoom: 0.86;
+
+    .recapp-cover:nth-last-child(n) {
+        display: block;
+    }
+
+    .recapp-cover:nth-last-child(1) {
+        right: 118px;
+        bottom: 10px;
+    }
+
+    .recapp-cover:nth-last-child(2) {
+        top: 26px;
+        right: 10px;
+    }
+
+    .recapp-cover:nth-last-child(3) {
+        top: 20px;
+        right: 226px;
+    }
+
+    @media (width < 80rem) {
+        zoom: 0.72;
+    }
+}
+
 // What is left after studying once, and what the reviews keep. Drawn when the page opens.
 .recapp-curve {
     fill: none;

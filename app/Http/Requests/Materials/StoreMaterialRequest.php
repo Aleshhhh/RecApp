@@ -30,6 +30,8 @@ final class StoreMaterialRequest extends FormRequest
             'type' => ['required', Rule::enum(MaterialType::class)],
             'academic_year' => ['required', 'string', 'regex:/^\d{4}\/\d{4}$/'],
             'file' => ['required', 'file'],
+            // The page to go back to, when it is not the one of the course.
+            'from' => ['nullable', Rule::in(['study-plans'])],
         ];
     }
 

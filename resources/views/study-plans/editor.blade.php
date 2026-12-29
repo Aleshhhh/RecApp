@@ -113,7 +113,7 @@
                     <x-ui.label title="Insegnamento">
                         <x-ui.select name="course_id" required x-model="courseId">
                             @foreach ($courses as $course)
-                                <option value="{{ $course->id }}">{{ $course->name }} ({{ $course->code }}), {{ trans_choice('{0}nessun PDF|[1,*]:count PDF', $course->materials->count()) }}</option>
+                                <option value="{{ $course->id }}" x-text="courseLabel({{ $course->id }})">{{ $course->name }} ({{ $course->code }}), {{ trans_choice('{0}nessun PDF|[1,*]:count PDF', $course->materials->count()) }}</option>
                             @endforeach
                         </x-ui.select>
                         <x-ui.field-error name="course_id" />
@@ -160,11 +160,11 @@
                         role="status"
                         class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-soft/40 px-4 py-3 text-sm text-warning"
                     >
-                        <span>Nessun materiale PDF disponibile per questo insegnamento. Carica prima un PDF nel catalogo.</span>
-                        <a href="{{ route('materials.index') }}#carica" x-bind:href="`{{ route('materials.index') }}?course=${courseId}#carica`" class="inline-flex min-h-11 items-center gap-1.5 font-bold underline">
-                            Vai ai materiali
-                            <x-ui.icon name="arrow-right" :size="14" />
-                        </a>
+                        <span>Nessun materiale PDF disponibile per questo insegnamento: carica il primo.</span>
+                        <button type="button" class="inline-flex min-h-11 items-center gap-1.5 font-bold underline" x-on:click="askPdf(items[0])">
+                            <x-ui.icon name="upload" :size="15" />
+                            Carica un PDF
+                        </button>
                     </div>
 
                     <div class="divide-y divide-line rounded-xl bg-surface/70 px-4">
@@ -185,19 +185,29 @@
                                     </div>
                                 </div>
 
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <x-ui.label title="Materiale didattico">
-                                        <x-ui.select
-                                            x-bind:name="`items[${idx}][material_id]`"
-                                            x-model="item.material_id"
-                                            required
-                                        >
-                                            <option value="">Seleziona un PDF…</option>
-                                            <template x-for="m in currentMaterials" :key="m.id">
-                                                <option :value="String(m.id)" x-text="`${m.title} (${m.type})`"></option>
-                                            </template>
-                                        </x-ui.select>
-                                    </x-ui.label>
+                                <div class="grid items-start gap-3 sm:grid-cols-2">
+                                    <div class="grid gap-1">
+                                        <x-ui.label title="Materiale didattico">
+                                            <x-ui.select
+                                                x-bind:name="`items[${idx}][material_id]`"
+                                                x-model="item.material_id"
+                                                required
+                                            >
+                                                <option value="">Seleziona un PDF…</option>
+                                                <template x-for="m in currentMaterials" :key="m.id">
+                                                    <option :value="String(m.id)" x-text="`${m.title} (${m.type})`"></option>
+                                                </template>
+                                            </x-ui.select>
+                                        </x-ui.label>
+                                        <x-ui.button type="button" variant="subtle" data-tour="plan-upload" class="justify-self-start !px-2.5" x-on:click="askPdf(item)">
+                                            <x-ui.icon name="upload" :size="15" />
+                                            Carica un PDF
+                                        </x-ui.button>
+                                        <p x-show="uploadDone === item" x-cloak role="status" class="recapp-enter flex items-center gap-1.5 px-2.5 text-xs font-bold text-success">
+                                            <x-ui.icon name="check" :size="15" />
+                                            Materiale didattico caricato con successo! È già scelto qui sopra.
+                                        </p>
+                                    </div>
 
                                     <x-ui.label title="Titolo personalizzato (facoltativo)">
                                         <x-ui.input
@@ -421,6 +431,19 @@
                     </x-ui.button>
                 </div>
             </form>
+
+            {{-- Outside the plan: a form cannot hold another one. --}}
+            <x-ui.modal title="Carica un PDF per il piano" open-expr="uploadFor !== null" close-expr="uploadFor = null">
+                <x-recapp.material-form in-plan cancel="uploadFor = null" x-on:submit.prevent="uploadPdf($event)">
+                    <div x-show="uploadError !== ''" x-cloak class="grid gap-2 md:col-span-2">
+                        <x-ui.notice tone="danger" role="alert"><span x-text="uploadError"></span></x-ui.notice>
+                        <x-ui.button type="button" variant="soft" class="justify-self-start" x-show="uploadTwin !== null" x-on:click="useMaterial(uploadTwin)">
+                            <x-ui.icon name="check" :size="16" />
+                            Usa quello già presente
+                        </x-ui.button>
+                    </div>
+                </x-recapp.material-form>
+            </x-ui.modal>
         @endif
     </div>
 @endsection
@@ -483,14 +506,24 @@ document.addEventListener('alpine:init', () => {
         aiQuizEndpoint,
         items: initialItems.length > 0 ? initialItems : [blankItem()],
         removed: [], // What was taken away and can still come back, the latest at the end.
+        uploadFor: null, // The step waiting for a new PDF.
+        uploadError: '',
+        uploadTwin: null, // The material that already holds the chosen file.
+        uploadDone: null, // The step that has just received its PDF.
         init() {
             this.items.forEach((item) => item.questions.forEach((q) => { q.correctKey = this.keyOfAnswer(q); }));
             // The old course's materials are not offered anymore: forget them.
             this.$watch('courseId', () => this.items.forEach((item) => { item.material_id = ''; }));
         },
+        get currentCourse() {
+            return this.courses.find((c) => String(c.id) === String(this.courseId));
+        },
         get currentMaterials() {
-            const match = this.courses.find((c) => String(c.id) === String(this.courseId));
-            return match ? match.materials : [];
+            return this.currentCourse?.materials ?? [];
+        },
+        courseLabel(id) {
+            const { name, code, materials } = this.courses.find((c) => c.id === id);
+            return `${name} (${code}), ${materials.length === 0 ? 'nessun' : materials.length} PDF`;
         },
         get guideHasMeta() {
             return String(this.courseId ?? '').trim() !== '' && String(this.planTitle ?? '').trim().length >= 3;
@@ -597,6 +630,71 @@ document.addEventListener('alpine:init', () => {
         },
         removeQuestion(itemIndex, qIndex) {
             this.takeOut(this.items[itemIndex].questions, qIndex, blankQuestion(), `Domanda ${qIndex + 1} del passaggio ${itemIndex + 1} eliminata.`);
+        },
+        askPdf(item) {
+            this.uploadError = '';
+            this.uploadTwin = null;
+            this.uploadDone = null;
+            this.uploadFor = item;
+        },
+        async useMaterial(material) {
+            const item = this.uploadFor;
+            this.uploadFor = null;
+            await this.$nextTick(); // The list of the select has it now.
+            item.material_id = String(material.id);
+        },
+        // The same request as the form of the materials page, but the plan being written stays where it is.
+        async uploadPdf({ target: form, submitter }) {
+            const { ok, message } = window.RecAppSecurity.guardForm(form);
+            this.uploadError = message;
+            this.uploadTwin = null;
+            if (!ok || 'sending' in form.dataset) {
+                return;
+            }
+
+            const course = this.currentCourse;
+            const type = form.elements.type.selectedOptions[0].text.trim();
+            const body = new FormData(form);
+            // These serve once: after a refusal the same form must be able to try again. The header proves who sends.
+            body.delete('_token');
+            body.delete('_form_nonce');
+
+            form.dataset.sending = '';
+            submitter?.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': window.RecAppSecurity.getCsrfToken() },
+                    body,
+                });
+                const answer = response.headers.get('Content-Type')?.includes('json') ? await response.json() : {};
+
+                if (!response.ok) {
+                    const { duplicate_of: twin, ...errors } = answer.errors ?? {};
+                    this.uploadTwin = course.materials.find((m) => String(m.id) === twin?.[0]) ?? null;
+                    this.uploadError = [401, 419].includes(response.status)
+                        ? 'La sessione è scaduta. Ricarica la pagina: quello che hai scritto resta qui.'
+                        : Object.values(errors).flat().join(' ') || answer.message || `Il server non ha accettato il file (errore ${response.status}).`;
+                    return;
+                }
+
+                form.reset();
+                form.dispatchEvent(new Event('input', { bubbles: true })); // Empty again: there is no draft to keep.
+                if (answer.format !== 'pdf') {
+                    this.uploadError = 'Il file è nel catalogo dei materiali, ma nei piani di studio si usano solo i PDF.';
+                    return;
+                }
+                const material = { id: answer.id, title: answer.title, type };
+                course.materials.push(material);
+                this.uploadDone = this.uploadFor;
+                await this.useMaterial(material);
+            } catch (error) {
+                this.uploadError = 'Errore di rete durante il caricamento: il file non è stato inviato.';
+                throw error;
+            } finally {
+                delete form.dataset.sending;
+                submitter?.removeAttribute('aria-busy');
+            }
         },
         async generateAiQuiz(itemIndex) {
             const item = this.items[itemIndex];

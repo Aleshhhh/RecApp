@@ -1,0 +1,118 @@
+[
+    {
+        "id": "subjects",
+        "target": "nav-subjects",
+        "opener": "menu",
+        "title": "Benvenuto su RecApp!",
+        "text": "Questa è la tua Dashboard: ripassi di oggi, piani in corso e punti. Si comincia dalle materie: quelle obbligatorie del tuo Corso di Laurea sono già pronte.",
+        "action": "Premi «Le mie materie»"
+    },
+    {
+        "id": "course",
+        "target": "course",
+        "on": ["materials.subjects"],
+        "title": "Ogni materia è un quaderno",
+        "text": "Dentro trovi i suoi piani di studio, i materiali, le discussioni e la classifica. Gli esami a scelta si aggiungono da «Tutti i corsi».",
+        "action": "Apri questo quaderno",
+        "missing": "Non sei ancora iscritto a nessuna materia. Quando ti iscrivi a una di questo elenco, il suo quaderno si apre da qui."
+    },
+    {
+        "id": "course-plans",
+        "target": "course-plans",
+        "on": ["materials.subject", "materials.subject/materials", "materials.subject/community", "materials.subject/leaderboard"],
+        "title": "Tutto della stessa materia",
+        "text": "Queste schede dividono piani, materiali, discussioni e classifiche. I piani di studio sono il cuore di RecApp: PDF in ordine, con un quiz alla fine di ognuno.",
+        "action": "Apri «Piani di studio»",
+        "missing": "Le schede compaiono solo nelle materie a cui sei iscritto: con «Iscriviti» le trovi qui."
+    },
+    {
+        "id": "new-plan",
+        "target": "new-plan",
+        "on": ["materials.subject/plans", "study-plans.index"],
+        "title": "Segui un piano o creane uno",
+        "text": "Puoi aprire i piani dei colleghi e importarli, oppure costruire il tuo percorso.",
+        "action": "Premi «Nuovo piano di studio»",
+        "missing": "Questa materia è archiviata: si può consultare, ma non accetta nuovi piani."
+    },
+    {
+        "id": "plan-upload",
+        "target": "plan-upload",
+        "on": ["study-plans.create"],
+        "title": "Costruisci il percorso",
+        "text": "Scegli la materia, dai un titolo e metti i PDF nell’ordine in cui vuoi studiarli. Se un PDF non c’è ancora lo carichi da qui, senza lasciare il piano.",
+        "action": "Premi «Carica un PDF»",
+        "missing": "Per creare un piano serve almeno una materia a cui sei iscritto: aggiungila da «Le mie materie»."
+    },
+    {
+        "id": "plan-upload-close",
+        "target": "modal-close",
+        "on": ["study-plans.create"],
+        "opened": true,
+        "title": "Il caricamento è uno solo",
+        "text": "È lo stesso modulo della sezione Materiali: titolo, tipologia, anno e file. Se il file c’è già, RecApp te lo dice invece di farne una copia.",
+        "action": "Per ora chiudi la finestra"
+    },
+    {
+        "id": "materials",
+        "target": "nav-materials",
+        "opener": "menu",
+        "title": "I materiali di tutti",
+        "text": "Dispense, appunti ed esercizi caricati da te e dai colleghi stanno insieme in una sezione, con filtri e recensioni.",
+        "action": "Premi «Materiali»"
+    },
+    {
+        "id": "community",
+        "target": "nav-community",
+        "opener": "menu",
+        "title": "Cerca, scarica, valuta",
+        "text": "Qui filtri i materiali per materia, tipologia e anno, e ne carichi di nuovi. Se invece hai un dubbio, lo chiedi ai colleghi.",
+        "action": "Premi «Community»"
+    },
+    {
+        "id": "new-thread",
+        "target": "new-thread",
+        "on": ["community.index"],
+        "title": "Domande e risposte",
+        "text": "Ogni discussione appartiene a una materia. Chi l’ha aperta segna la risposta giusta come soluzione, utile anche a chi arriva dopo.",
+        "action": "Premi «Nuova discussione»"
+    },
+    {
+        "id": "leaderboard",
+        "target": "nav-leaderboard",
+        "opener": "menu",
+        "title": "Una domanda chiara",
+        "text": "Materia, titolo preciso e, se serve, un allegato: si pubblica da qui. Studiare, caricare e rispondere fa guadagnare punti.",
+        "action": "Premi «Classifiche»"
+    },
+    {
+        "id": "badges",
+        "target": "leaderboard-badges",
+        "on": ["gamification.leaderboard"],
+        "title": "Punti e classifiche",
+        "text": "C’è la classifica generale e una per ogni piano di studio. I traguardi più importanti diventano badge.",
+        "action": "Premi «I miei badge»"
+    },
+    {
+        "id": "profile",
+        "target": "nav-profile",
+        "title": "Badge e missioni",
+        "text": "I badge si sbloccano da soli quando raggiungi il traguardo. In fondo trovi le missioni del giorno, che danno punti in più.",
+        "action": "Apri il tuo profilo"
+    },
+    {
+        "id": "settings",
+        "target": "profile-settings",
+        "on": ["identity.profile"],
+        "title": "I tuoi dati",
+        "text": "Da qui aggiorni nome, username e anno di corso, e vedi i tuoi progressi.",
+        "action": "Premi «Impostazioni»"
+    },
+    {
+        "id": "help",
+        "target": "help",
+        "opener": "menu",
+        "title": "Ultimo passaggio",
+        "text": "Nelle impostazioni scegli il tema chiaro o scuro. Se ti perdi, la guida spiega la pagina in cui sei e fa ripartire questo tutorial.",
+        "action": "Premi «Guida RecApp» per finire"
+    }
+]

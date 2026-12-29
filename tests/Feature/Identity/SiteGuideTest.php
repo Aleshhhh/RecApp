@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
-test('completing registration flashes start_site_tutorial and activates tutorial autostart on dashboard', function (): void {
+test('the guided tour starts by itself once, right after the registration', function (): void {
     Mail::fake();
 
     $program = DegreeProgram::factory()->create([
@@ -56,99 +56,86 @@ test('completing registration flashes start_site_tutorial and activates tutorial
 
     $this->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('data-onboarding', false)
-        ->assertSee('data-tutorial-autostart="1"', false)
-        ->assertSee('startTutorial: true', false)
-        ->assertSee('data-tutorial-dock', false)
-        ->assertSee('Tutorial guidato RecApp')
-        ->assertSee('Termina tutorial');
+        ->assertSee('data-tour-layer', false)
+        ->assertSee('data-autostart', false);
+
+    // Only the first time: the page loaded again must not start it from the beginning.
+    $this->get(route('dashboard'))->assertOk()->assertDontSee('data-autostart', false);
 });
 
-test('regular authenticated visit does not autostart tutorial and renders manual restart controls without demo copy', function (): void {
-    $student = User::factory()->create([
-        'role' => UserRole::Student,
-    ]);
+/**
+ * @return list<array{id: string, target: string, on?: list<string>, opener?: string, opened?: bool, title: string, text: string, action: string, missing?: string}>
+ */
+function tourSteps(): array
+{
+    return json_decode((string) file_get_contents(resource_path('data/tour.json')), true, flags: JSON_THROW_ON_ERROR);
+}
+
+function studentOfCourse(): array
+{
+    $course = Course::factory()->create(['degree_program_id' => DegreeProgram::factory()->create()->id]);
+    $student = User::factory()->create(['role' => UserRole::Student]);
+    CourseEnrollment::query()->create(['user_id' => $student->id, 'course_id' => $course->id, 'is_elective' => false]);
+
+    return [$student, $course];
+}
+
+test('a normal visit does not start the tour, and the guide offers it and explains the page', function (): void {
+    [$student] = studentOfCourse();
 
     $this->actingAs($student)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('data-onboarding', false)
-        ->assertSee('data-guide-user-id="'.$student->id.'"', false)
-        ->assertSee('data-guide-is-admin="0"', false)
-        ->assertSee('data-tutorial-autostart="0"', false)
-        ->assertSee('startTutorial: false', false)
-        ->assertSee('recappSiteGuide(', false)
-        ->assertSee('startFullTutorial()', false)
-        ->assertSee('Guida di questa pagina')
-        ->assertDontSee('Ricomincia le missioni')
-        ->assertDontSee('RECAPP è una demo locale');
+        ->assertSee('data-tour-layer', false)
+        ->assertSee('data-page="dashboard"', false)
+        ->assertSee('data-user="'.$student->id.'"', false)
+        ->assertDontSee('data-autostart', false)
+        ->assertSee('$store.tour.begin()', false)
+        ->assertSee('In questa pagina: Dashboard');
 });
 
-test('subjects page exposes real enrolled course attributes for the tutorial course picker', function (): void {
-    $program = DegreeProgram::factory()->create();
-    $course = Course::factory()->create([
-        'degree_program_id' => $program->id,
-        'name' => 'Fondamenti di Informatica',
-        'code' => 'INF-101',
-    ]);
-    $student = User::factory()->create([
-        'role' => UserRole::Student,
-    ]);
+test('every step of the tour finds what it points at, in every page it is made for', function (): void {
+    [$student, $course] = studentOfCourse();
+    $this->actingAs($student);
 
-    CourseEnrollment::query()->create([
-        'user_id' => $student->id,
-        'course_id' => $course->id,
-        'is_elective' => false,
-    ]);
+    $open = function (string $page) use ($course): string {
+        [$route, $tab] = [...explode('/', $page), null];
+        $html = (string) $this->get($route === 'materials.subject' ? route($route, ['course' => $course, 'tab' => $tab]) : route($route))->assertOk()->getContent();
+        expect($html)->toContain('data-page="'.$page.'"');
 
-    $this->actingAs($student)
-        ->get(route('materials.subjects'))
-        ->assertOk()
-        ->assertSee('data-tutorial-course-id="'.$course->id.'"', false)
-        ->assertSee('data-tutorial-course-name="Fondamenti di Informatica (INF-101)"', false)
-        ->assertSee('data-tutorial-course-enrolled="1"', false);
+        return $html;
+    };
+
+    foreach (tourSteps() as $step) {
+        // Without "on" the step belongs to every page: the menus are the same everywhere.
+        foreach ($step['on'] ?? ['dashboard'] as $page) {
+            $html = $open($page);
+
+            foreach (array_filter([$step['target'], $step['opener'] ?? null]) as $name) {
+                expect($html)->toContain('data-tour="'.$name.'"');
+            }
+        }
+    }
 });
 
-test('admin users receive admin flag in tutorial metadata', function (): void {
-    $admin = User::factory()->create([
-        'role' => UserRole::Admin,
-    ]);
+test('the steps are different from each other and each one says what to press', function (): void {
+    $steps = collect(tourSteps());
 
-    $this->actingAs($admin)
-        ->get(route('admin.dashboard'))
-        ->assertOk()
-        ->assertSee('data-guide-user-id="'.$admin->id.'"', false)
-        ->assertSee('data-guide-is-admin="1"', false);
+    expect($steps->pluck('id')->duplicates()->all())->toBe([])
+        ->and($steps->first())->not->toHaveKey('on') // It starts from any page.
+        ->and($steps->last())->not->toHaveKey('on') // What cannot be done always has a step to go on to.
+        ->and($steps->every(static fn (array $step): bool => $step['title'] !== '' && $step['text'] !== '' && $step['action'] !== ''))->toBeTrue();
 });
 
-test('guest pages do not render authenticated interactive tutorial or dock', function (): void {
-    $this->get(route('home'))
+test('guest pages have no tour', function (string $route): void {
+    $this->get(route($route))
         ->assertOk()
-        ->assertDontSee('data-onboarding', false)
-        ->assertDontSee('data-tutorial-dock', false)
-        ->assertDontSee('recappSiteGuide(', false);
-
-    $this->get(route('identity.login'))
-        ->assertOk()
-        ->assertDontSee('data-onboarding', false)
-        ->assertDontSee('data-tutorial-dock', false)
-        ->assertDontSee('recappSiteGuide(', false);
-});
+        ->assertDontSee('data-tour-layer', false)
+        ->assertDontSee('$store.tour', false);
+})->with(['home', 'identity.login']);
 
 test('study plan editor renders contextual plan guide when student is enrolled in a course', function (): void {
-    $program = DegreeProgram::factory()->create();
-    $course = Course::factory()->create([
-        'degree_program_id' => $program->id,
-    ]);
-    $student = User::factory()->create([
-        'role' => UserRole::Student,
-    ]);
-
-    CourseEnrollment::query()->create([
-        'user_id' => $student->id,
-        'course_id' => $course->id,
-        'is_elective' => false,
-    ]);
+    [$student] = studentOfCourse();
 
     $this->actingAs($student)
         ->get(route('study-plans.create'))

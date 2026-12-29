@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-28
-- **Extends:** ADR-009 (guided tour), ADR-013 (every section is a notebook)
+- **Extends:** ADR-026 (guided tour), ADR-013 (every section is a notebook)
 - **Context:** The guided tour says what a page is for, not how to use it. The request was a video in every section that shows how to do everything that can be done there.
 
 ## Options
@@ -12,7 +12,7 @@
 | **The real site filmed by a script** | **Chosen.** When a page changes, one command records its video again. Nobody has to be good at speaking or editing. |
 | A person recording the screen | Better in one thing, a human voice. But fourteen videos to redo by hand at every change of the interface: they would soon show an old site. |
 | An online service | A subscription, the videos outside the repository, and a third party that sees who watches them. |
-| An interactive tour instead of a video | Already there (ADR-009), and it cannot show a whole operation, such as an email that arrives. |
+| An interactive tour instead of a video | Already there (ADR-026), and it cannot show a whole operation, such as an email that arrives. |
 
 | Voice | Natural (NISQA-TTS, 1 to 5) | Words understood (Whisper) | Verdict |
 | --- | --- | --- | --- |

@@ -68,13 +68,8 @@
                         $plansCount = (int) ($course->getAttribute('study_plans_count') ?? 0);
                         $threadsCount = (int) ($course->getAttribute('threads_count') ?? 0);
                     @endphp
-                    <article
-                        data-tutorial-course-id="{{ $course->id }}"
-                        data-tutorial-course-name="{{ $course->name }} ({{ $course->code }})"
-                        data-tutorial-course-enrolled="{{ $isEnrolled ? '1' : '0' }}"
-                        class="group flex min-w-0 flex-col"
-                    >
-                        <x-recapp.course-cover :id="$course->id" :name="$course->name" class="recapp-cover-lift min-h-36 p-5 pl-8 sm:min-h-40">
+                    <article class="group flex min-w-0 flex-col">
+                        <x-recapp.course-cover :id="$course->id" :name="$course->name" :data-tour="$isEnrolled || auth()->user()->isAdmin() ? 'course' : null" class="recapp-cover-lift min-h-36 p-5 pl-8 sm:min-h-40">
                             <h2 class="font-display {{ mb_strlen($course->name) > 45 ? 'text-sm' : 'text-[17px]' }} leading-tight font-extrabold tracking-[-.02em]">
                                 <a href="{{ route('materials.subject', $course) }}">{{ $course->name }}</a>
                             </h2>

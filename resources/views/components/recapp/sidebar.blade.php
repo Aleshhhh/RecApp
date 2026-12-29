@@ -4,15 +4,15 @@
     $authUser = auth()->user();
     $mainLinks = [
         ['title' => 'Dashboard', 'to' => route('dashboard'), 'icon' => 'house', 'match' => ['dashboard']],
-        ['title' => 'Le mie materie', 'to' => route('materials.subjects'), 'icon' => 'book-open', 'match' => ['subjects', 'subjects/*']],
+        ['title' => 'Le mie materie', 'to' => route('materials.subjects'), 'icon' => 'book-open', 'match' => ['subjects', 'subjects/*'], 'tour' => 'nav-subjects'],
         ['title' => 'Piani di studio', 'to' => route('study-plans.index'), 'icon' => 'layers-3', 'match' => ['plans', 'plans/*']],
-        ['title' => 'Materiali', 'to' => route('materials.index'), 'icon' => 'folder-open', 'match' => ['materials', 'materials/*']],
-        ['title' => 'Community', 'to' => route('community.index'), 'icon' => 'messages-square', 'match' => ['community', 'threads/*']],
-        ['title' => 'Classifiche', 'to' => route('gamification.leaderboard'), 'icon' => 'trophy', 'match' => ['leaderboard', 'leaderboard/*']],
+        ['title' => 'Materiali', 'to' => route('materials.index'), 'icon' => 'folder-open', 'match' => ['materials', 'materials/*'], 'tour' => 'nav-materials'],
+        ['title' => 'Community', 'to' => route('community.index'), 'icon' => 'messages-square', 'match' => ['community', 'threads/*'], 'tour' => 'nav-community'],
+        ['title' => 'Classifiche', 'to' => route('gamification.leaderboard'), 'icon' => 'trophy', 'match' => ['leaderboard', 'leaderboard/*'], 'tour' => 'nav-leaderboard'],
         ['title' => 'Badge', 'to' => route('gamification.badges'), 'icon' => 'star', 'match' => ['badges']],
     ];
     $accountLinks = [
-        ['title' => 'Profilo', 'to' => route('identity.profile'), 'icon' => 'user-round', 'match' => ['profile']],
+        ['title' => 'Profilo', 'to' => route('identity.profile'), 'icon' => 'user-round', 'match' => ['profile'], 'tour' => 'nav-profile'],
         ['title' => 'Impostazioni', 'to' => route('identity.settings'), 'icon' => 'settings-2', 'match' => ['settings']],
     ];
     if ($authUser !== null && $authUser->isAdmin()) {
@@ -57,6 +57,7 @@
                         x-on:click="$store.recapp.mobileOpen = false"
                         title="{{ $link['title'] }}"
                         aria-label="{{ $link['title'] }}"
+                        @isset($link['tour']) data-tour="{{ $link['tour'] }}" @endisset
                         @if ($isActive) aria-current="page" @endif
                         class="recapp-row flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold low:min-h-9 lg:compact:justify-center lg:compact:px-0 {{ $isActive ? 'bg-brand-soft !font-bold text-brand' : 'text-muted hover:text-ink' }}"
                     >
@@ -74,6 +75,7 @@
         type="button"
         x-on:click="$store.recapp.mobileOpen = false; $store.recapp.helpOpen = true"
         title="Guida RecApp"
+        data-tour="help"
         class="recapp-row mb-3 flex min-h-11 w-full low:mb-1 low:min-h-9 items-center gap-3 rounded-xl px-3 text-left font-semibold text-muted hover:text-ink lg:compact:justify-center lg:compact:px-0"
     >
         <x-ui.icon name="circle-help" :size="19" />

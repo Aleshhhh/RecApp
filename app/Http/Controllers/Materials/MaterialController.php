@@ -87,7 +87,7 @@ final class MaterialController extends Controller
     {
         $user = $this->authenticatedUser($request);
 
-        /** @var array{course_id: int|string, title: string, description?: string|null, type: string, academic_year: string} $validated */
+        /** @var array{course_id: int|string, title: string, description?: string|null, type: string, academic_year: string, from?: string|null} $validated */
         $validated = $request->validated();
         $course = Course::query()->findOrFail((int) $validated['course_id']);
 
@@ -116,12 +116,15 @@ final class MaterialController extends Controller
                 'title' => $material->title,
                 'type' => $material->type->value,
                 'academic_year' => $material->academic_year,
+                'format' => $material->storedFile?->format->value,
             ], 201);
         }
 
-        return redirect()
-            ->route('materials.subject', ['course' => $course, 'tab' => 'materials'])
-            ->with('success', 'Materiale didattico caricato con successo!');
+        $redirect = ($validated['from'] ?? null) === 'study-plans'
+            ? redirect()->route('study-plans.index')
+            : redirect()->route('materials.subject', ['course' => $course, 'tab' => 'materials']);
+
+        return $redirect->with('success', 'Materiale didattico caricato con successo!');
     }
 
     public function download(Request $request, Material $material): RedirectResponse|JsonResponse

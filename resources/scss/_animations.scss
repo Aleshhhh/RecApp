@@ -1,14 +1,3 @@
-@keyframes recapp-guide-enter {
-    from {
-        opacity: 0;
-        transform: translateY(12px) scale(0.97);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
 @keyframes recapp-wait {
     from {
         transform: translateX(-100%);
@@ -106,7 +95,7 @@ html[data-switching] :not(.recapp-swap *) {
 }
 
 // Dialogs leave the way they came: centred ones shrink slightly, the phone menu slides back to its edge.
-dialog:not([data-onboarding]) {
+dialog {
     --recapp-away: scale(0.96);
     --recapp-ease: var(--ease-out);
 
