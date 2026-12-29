@@ -284,6 +284,7 @@
                     @php
                         $activeState = $statesByItem->get($activeItem->id);
                         $activeCompleted = (bool) $activeState?->isCompleted();
+                        $maxPages = $activeItem->material?->storedFile?->page_count;
                         $justPassed = ! $isArchived && $reviewedAttempt?->passed === true;
                     @endphp
                     <div
@@ -292,6 +293,7 @@
                             savePageEndpoint: @js(route('study-plans.items.page', ['studyPlan' => $studyPlan, 'item' => $activeItem])),
                             initialPage: {{ (int) ($activeState?->last_page_viewed ?? 1) ?: 1 }},
                             initialSavedPage: {{ (int) ($activeState?->last_page_viewed ?? 0) }},
+                            maxPages: @js($maxPages),
                         })"
                         class="grid gap-5"
                     >
@@ -302,7 +304,7 @@
                                     @if ($activeItem->title !== null && $activeItem->title !== $activeItem->material?->title)
                                         Materiale: {{ $activeItem->material?->title }} &middot;
                                     @endif
-                                    Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
+                                    Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>@if ($maxPages !== null) / {{ $maxPages }}@endif
                                 </p>
                             </div>
                             @if ($activeCompleted)
@@ -346,10 +348,14 @@
                                                 type="number"
                                                 inputmode="numeric"
                                                 min="1"
+                                                :max="$maxPages"
                                                 class="tabular-nums"
                                                 x-model.number="currentPage"
                                             />
                                         </div>
+                                        @if ($maxPages !== null)
+                                            <span class="text-xs font-semibold text-muted tabular-nums">di {{ $maxPages }}</span>
+                                        @endif
                                         <x-ui.button type="button" variant="secondary" x-on:click="savePage()" ::disabled="savingPage">
                                             <span x-text="savingPage ? 'Salvataggio…' : 'Salva pagina'">Salva pagina</span>
                                         </x-ui.button>
@@ -378,6 +384,11 @@
                                     @endif
                                 </div>
 
+                                @if (! $isArchived && ! $activeCompleted)
+                                    <x-ui.notice tone="warning" icon="lock-keyhole">
+                                        Completa prima il PDF di questo passaggio (cliccando su «Segna file come completato») per sbloccare il quiz.
+                                    </x-ui.notice>
+                                @else
                                 @if ($reviewedAttempt !== null)
                                     <section tabindex="-1" autofocus aria-labelledby="quiz-results-title" class="scroll-mt-24 overflow-clip rounded-xl border {{ $reviewedAttempt->passed ? 'border-success/35' : 'border-danger/35' }}">
                                         <div class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-5 {{ $reviewedAttempt->passed ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' }}">
@@ -541,6 +552,7 @@
                                         </div>
                                     </details>
                                 @endif
+                                @endif
                             </div>
                         @endif
                     </div>
@@ -552,13 +564,14 @@
 
 @script
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('studyPlanPlayer', ({ pdfUrlEndpoint, savePageEndpoint, initialPage, initialSavedPage }) => ({
+    window.Alpine.data('studyPlanPlayer', ({ pdfUrlEndpoint, savePageEndpoint, initialPage, initialSavedPage, maxPages = null }) => ({
         pdfUrl: '',
         loadingPdf: false,
         savingPage: false,
         pdfError: '',
         currentPage: initialPage,
         savedPage: initialSavedPage,
+        maxPages,
         pageFeedback: '',
         async loadPdf() {
             this.loadingPdf = true;
@@ -580,9 +593,18 @@ document.addEventListener('alpine:init', () => {
             }
         },
         async savePage() {
-            this.savingPage = true;
             this.pageFeedback = '';
             this.pdfError = '';
+            const page = Number(this.currentPage);
+            if (!Number.isInteger(page) || page < 1) {
+                this.pdfError = 'Il numero di pagina deve essere un intero positivo.';
+                return;
+            }
+            if (this.maxPages !== null && page > this.maxPages) {
+                this.pdfError = `Il numero di pagina non può superare il totale delle pagine del documento (${this.maxPages}).`;
+                return;
+            }
+            this.savingPage = true;
             try {
                 const res = await fetch(savePageEndpoint, {
                     method: 'POST',
@@ -591,7 +613,7 @@ document.addEventListener('alpine:init', () => {
                         Accept: 'application/json',
                         'X-CSRF-TOKEN': window.RecAppSecurity.getCsrfToken(),
                     },
-                    body: JSON.stringify({ page: this.currentPage }),
+                    body: JSON.stringify({ page }),
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) {

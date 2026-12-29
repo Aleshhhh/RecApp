@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\StudyPlans;
 
 use App\Contracts\FileStorageContract;
+use App\Enums\FileFormat;
 use App\Enums\StudyItemStatus;
 use App\Events\StudyFileCompleted;
 use App\Models\StudyPlan;
@@ -12,9 +13,12 @@ use App\Models\StudyPlanItem;
 use App\Models\StudyPlanItemState;
 use App\Models\StudyPlanProgress;
 use App\Models\User;
+use App\Support\PdfPageCounter;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 final class StudyProgressService
 {
@@ -97,6 +101,10 @@ final class StudyProgressService
             ) ?? $studyPlan->items->first();
         }
 
+        if ($activeItem !== null) {
+            $this->resolveMaxPages($activeItem);
+        }
+
         return [
             'studyPlan' => $studyPlan,
             'progress' => $progress,
@@ -158,6 +166,7 @@ final class StudyProgressService
         }
 
         $state = $this->assertItemAccessible($student, $plan, $item);
+        $this->assertPageWithinLimit($item, $pageNumber);
 
         return DB::transaction(function () use ($state, $pageNumber): StudyPlanItemState {
             $lockedState = StudyPlanItemState::query()
@@ -198,6 +207,10 @@ final class StudyProgressService
 
         if ($item->study_plan_id !== $plan->id) {
             abort(404, 'Elemento del piano di studio non trovato.');
+        }
+
+        if ($reachedPage !== null) {
+            $this->assertPageWithinLimit($item, $reachedPage);
         }
 
         $progress = $this->ensureProgress($student, $plan, withStates: false);
@@ -296,5 +309,46 @@ final class StudyProgressService
         }
 
         return $result;
+    }
+
+    public function resolveMaxPages(StudyPlanItem $item): ?int
+    {
+        $item->loadMissing('material.storedFile');
+        $storedFile = $item->material?->storedFile;
+
+        if ($storedFile === null || $storedFile->format !== FileFormat::Pdf) {
+            return null;
+        }
+
+        if ($storedFile->page_count !== null && $storedFile->page_count > 0) {
+            return $storedFile->page_count;
+        }
+
+        if ($storedFile->storage_path === '' || ! Storage::disk($storedFile->disk)->exists($storedFile->storage_path)) {
+            return null;
+        }
+
+        $content = Storage::disk($storedFile->disk)->get($storedFile->storage_path);
+        if (! is_string($content) || $content === '') {
+            return null;
+        }
+
+        $counted = PdfPageCounter::countFromContent($content);
+        if ($counted !== null && $counted > 0) {
+            $storedFile->update(['page_count' => $counted]);
+        }
+
+        return $counted;
+    }
+
+    private function assertPageWithinLimit(StudyPlanItem $item, int $pageNumber): void
+    {
+        $maxPages = $this->resolveMaxPages($item);
+
+        if ($maxPages !== null && $pageNumber > $maxPages) {
+            throw ValidationException::withMessages([
+                'page' => sprintf('Il numero di pagina non può superare il totale delle pagine del documento (%d).', $maxPages),
+            ]);
+        }
     }
 }

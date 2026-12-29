@@ -16,6 +16,7 @@ use App\Models\StudyPlanItemState;
 use App\Models\StudyPlanProgress;
 use App\Models\SystemEventLog;
 use App\Models\User;
+use App\Services\StudyPlans\StudyProgressService;
 use Database\Seeders\SystemParameterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -46,6 +47,8 @@ test('student submits mixed MCQ and self-verified open-ended quiz, updates space
         'quiz_id' => $quiz->id,
         'position' => 2,
     ]);
+
+    app(StudyProgressService::class)->completeItem($student, $plan, $item);
 
     $start = microtime(true);
 
@@ -111,6 +114,8 @@ test('failing a quiz resets consecutive passes and schedules +1 day review; disa
         'position' => 1,
     ]);
 
+    app(StudyProgressService::class)->completeItem($student, $plan, $item);
+
     // First pass -> consecutive = 1
     $this->actingAs($student)->postJson(
         route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]),
@@ -136,6 +141,8 @@ test('failing a quiz resets consecutive passes and schedules +1 day review; disa
         'position' => 1,
     ]);
 
+    app(StudyProgressService::class)->completeItem($student, $linearPlan, $linearItem);
+
     $this->actingAs($student)->postJson(
         route('study-plans.quiz.submit', ['studyPlan' => $linearPlan, 'item' => $linearItem]),
         ['answers' => [$linearQ->id => 'Si']],
@@ -156,6 +163,22 @@ test('submitting quiz on a locked item returns 403 Forbidden', function (): void
     $this->actingAs($student)->postJson(
         route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $lockedItem]),
         ['answers' => [$q->id => 'Opzione A']],
+    )->assertForbidden();
+});
+
+test('submitting quiz on an unlocked item before completing the PDF returns 403 Forbidden', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+
+    $plan = StudyPlan::factory()->create(['course_id' => $course->id]);
+    $item = StudyPlanItem::factory()->create(['study_plan_id' => $plan->id, 'position' => 1]);
+    $quiz = Quiz::factory()->create(['study_plan_item_id' => $item->id]);
+    $q = Question::factory()->withOptions(['Si', 'No'], 'Si')->create(['quiz_id' => $quiz->id, 'position' => 1]);
+
+    $this->actingAs($student)->postJson(
+        route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]),
+        ['answers' => [$q->id => 'Si']],
     )->assertForbidden();
 });
 
@@ -221,6 +244,8 @@ function singleQuestionPlan(array $options = ['Si', 'No'], string $correct = 'Si
         'prompt' => 'Quale unità indica i byte?',
         'explanation' => 'La B maiuscola indica il byte.',
     ]);
+
+    app(StudyProgressService::class)->completeItem($student, $plan, $item);
 
     return compact('student', 'author', 'plan', 'item', 'question');
 }
@@ -468,7 +493,7 @@ test('the score is written the Italian way and the quiz can be tried again', fun
         ->assertSee('Riprova il quiz');
 });
 
-test('after a quiz is passed the next step is next to the result: complete the file, then the next review of today', function (): void {
+test('after a quiz is passed the next step is next to the result: next review of today or back to dashboard', function (): void {
     ['student' => $student, 'plan' => $plan, 'item' => $item, 'question' => $question] = singleQuestionPlan();
     $page = route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]);
     $pass = fn () => $this->actingAs($student)
@@ -477,10 +502,7 @@ test('after a quiz is passed the next step is next to the result: complete the f
 
     $this->travelTo('2026-12-01 10:00:00');
     $pass();
-    $first = $this->get($page)->assertOk()->assertSeeInOrder(['Quiz superato.', 'Prossimo ripasso il 4 dicembre.', 'Segna file come completato', 'Rifai il quiz']);
-    expect(substr_count((string) $first->getContent(), 'Segna file come completato'))->toBe(1);
-
-    $this->post(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]));
+    $this->get($page)->assertOk()->assertSeeInOrder(['Quiz superato.', 'Prossimo ripasso il 4 dicembre.', 'Torna alla dashboard', 'Rifai il quiz']);
 
     // Another plan has a review due on the same day: the student goes on from here.
     $otherPlan = StudyPlan::factory()->create(['course_id' => $plan->course_id, 'title' => 'Altro piano']);

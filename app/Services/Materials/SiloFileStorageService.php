@@ -9,6 +9,7 @@ use App\Contracts\FileStorageContract;
 use App\Contracts\SystemParameterContract;
 use App\Enums\FileFormat;
 use App\Models\StoredFile;
+use App\Support\PdfPageCounter;
 use Aws\S3\S3Client;
 use finfo;
 use Illuminate\Filesystem\AwsS3V3Adapter;
@@ -59,6 +60,7 @@ final class SiloFileStorageService implements FileStorageContract
 
         $computedHash = hash_file('sha256', $realPath);
         $sha256Hash = is_string($computedHash) ? $computedHash : null;
+        $pageCount = $format === FileFormat::Pdf ? PdfPageCounter::countFromFile($realPath) : null;
 
         $stream = fopen($realPath, 'rb');
         if ($stream === false) {
@@ -84,6 +86,7 @@ final class SiloFileStorageService implements FileStorageContract
             sizeBytes: $sizeBytes,
             disk: $this->disk,
             sha256Hash: $sha256Hash,
+            pageCount: $pageCount,
         );
     }
 

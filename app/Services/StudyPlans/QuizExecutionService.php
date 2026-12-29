@@ -57,6 +57,10 @@ final class QuizExecutionService
 
         $state = $this->progressService->assertItemAccessible($student, $plan, $item);
 
+        if (! $state->isCompleted()) {
+            abort(403, 'Completa prima il PDF di questo passaggio per sbloccare il quiz.');
+        }
+
         $item->loadMissing('quiz.questions.questionOptions');
         $quiz = $item->quiz;
 

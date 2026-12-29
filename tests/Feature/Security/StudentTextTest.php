@@ -71,6 +71,9 @@ test('a quiz about HTML can be written and answered', function (): void {
     expect($question->prompt)->toBe('Quale tag sta fuori da <tr>?')
         ->and($question->questionOptions->pluck('label')->all())->toBe(['<td>', '<table>', '<th>']);
 
+    $this->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $plan->items[0]]))
+        ->assertOk();
+
     $this->postJson(route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $plan->items[0]]), [
         'answers' => [$question->id => '<table>'],
     ])->assertOk()->assertJson(['passed' => true]);

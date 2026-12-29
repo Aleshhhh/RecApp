@@ -118,6 +118,7 @@ class StoredFile extends Model
             'original_name' => $data->originalName,
             'format' => $data->format,
             'size_bytes' => $data->sizeBytes,
+            'page_count' => $data->pageCount,
             'sha256_hash' => $data->sha256Hash,
         ]);
     }
@@ -133,6 +134,7 @@ class StoredFile extends Model
             sizeBytes: $this->size_bytes,
             disk: $this->disk,
             sha256Hash: $this->sha256_hash,
+            pageCount: $this->page_count,
         );
     }
 

@@ -13,6 +13,7 @@ use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
 use App\Models\Thread;
 use App\Models\User;
+use App\Services\StudyPlans\StudyProgressService;
 use Database\Seeders\SystemParameterSeeder;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -191,6 +192,8 @@ test('a quiz with as many questions as the editor allows is accepted at the firs
         $question = Question::factory()->withOptions(['Sì', 'No'], 'Sì')->create(['quiz_id' => $quiz->id, 'position' => $position, 'type' => QuestionType::MultipleChoice]);
         $answers[$question->id] = 'Sì';
     }
+
+    app(StudyProgressService::class)->completeItem($student, $plan, $item);
 
     $submit = route('study-plans.quiz.submit', ['studyPlan' => $plan, 'item' => $item]);
     $page = $this->actingAs($student)->get(route('study-plans.show', $plan))->assertOk();

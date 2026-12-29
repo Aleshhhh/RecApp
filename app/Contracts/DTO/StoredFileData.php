@@ -17,5 +17,6 @@ final readonly class StoredFileData
         public int $sizeBytes,
         public string $disk = 's3',
         public ?string $sha256Hash = null,
+        public ?int $pageCount = null,
     ) {}
 }

@@ -13,6 +13,7 @@ use App\Models\CourseEnrollment;
 use App\Models\DegreeProgram;
 use App\Models\Material;
 use App\Models\Reply;
+use App\Models\StoredFile;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanProgress;
 use App\Models\Thread;
@@ -51,6 +52,7 @@ test('end-to-end event chain drives points, streak, badges, notifications and le
     ]);
     $material = Material::factory()->create([
         'course_id' => $course->id,
+        'stored_file_id' => StoredFile::factory()->create(['page_count' => 20])->id,
         'title' => 'Dispensa Pipeline RISC-V',
     ]);
 

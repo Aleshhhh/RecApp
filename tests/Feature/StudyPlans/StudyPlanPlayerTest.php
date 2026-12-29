@@ -8,6 +8,8 @@ use App\Events\StudyFileCompleted;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Material;
+use App\Models\Question;
+use App\Models\Quiz;
 use App\Models\StoredFile;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
@@ -15,7 +17,9 @@ use App\Models\StudyPlanItemState;
 use App\Models\StudyPlanProgress;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -78,7 +82,7 @@ test('completing items sequentially unlocks the next item, updates completion pe
     $student = User::factory()->create();
     CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
 
-    $file1 = StoredFile::factory()->create(['storage_path' => 'materials/test-1.pdf']);
+    $file1 = StoredFile::factory()->create(['storage_path' => 'materials/test-1.pdf', 'page_count' => 150]);
     $mat1 = Material::factory()->create(['course_id' => $course->id, 'stored_file_id' => $file1->id]);
     $mat2 = Material::factory()->create(['course_id' => $course->id]);
 
@@ -209,6 +213,90 @@ test('study plan player renders reactive savedPage counter and rejects non-numer
     $this->actingAs($student)
         ->get('/plans/non-esistente')
         ->assertNotFound();
+});
+
+test('saving or completing a page beyond the PDF page count returns 422', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+
+    $file = StoredFile::factory()->create(['page_count' => 15]);
+    $material = Material::factory()->create(['course_id' => $course->id, 'stored_file_id' => $file->id]);
+    $plan = StudyPlan::factory()->create(['course_id' => $course->id]);
+    $item = StudyPlanItem::factory()->create([
+        'study_plan_id' => $plan->id,
+        'material_id' => $material->id,
+        'position' => 1,
+    ]);
+
+    $this->actingAs($student)
+        ->postJson(route('study-plans.items.page', ['studyPlan' => $plan, 'item' => $item]), ['page' => 16])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['page']);
+
+    $this->actingAs($student)
+        ->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]), ['page' => 20])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['page']);
+
+    $this->actingAs($student)
+        ->postJson(route('study-plans.items.page', ['studyPlan' => $plan, 'item' => $item]), ['page' => 15])
+        ->assertOk()
+        ->assertJson(['last_page_viewed' => 15]);
+});
+
+test('player enforces max page attribute and locks quiz UI until the PDF is completed', function (): void {
+    $course = Course::factory()->create();
+    $student = User::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+
+    $file = StoredFile::factory()->create(['page_count' => 12]);
+    $material = Material::factory()->create(['course_id' => $course->id, 'stored_file_id' => $file->id]);
+    $plan = StudyPlan::factory()->create(['course_id' => $course->id]);
+    $item = StudyPlanItem::factory()->create([
+        'study_plan_id' => $plan->id,
+        'material_id' => $material->id,
+        'position' => 1,
+    ]);
+    $quiz = Quiz::factory()->create(['study_plan_item_id' => $item->id]);
+    Question::factory()->withOptions(['A', 'B'], 'A')->create(['quiz_id' => $quiz->id, 'position' => 1]);
+
+    $this->actingAs($student)
+        ->get(route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]))
+        ->assertOk()
+        ->assertSee('max="12"', false)
+        ->assertSee('Completa prima il PDF')
+        ->assertDontSee('Invia risposte quiz');
+
+    $this->actingAs($student)
+        ->postJson(route('study-plans.items.complete', ['studyPlan' => $plan, 'item' => $item]), ['page' => 12])
+        ->assertOk();
+
+    $this->actingAs($student)
+        ->get(route('study-plans.show', ['studyPlan' => $plan, 'item' => $item->id]))
+        ->assertOk()
+        ->assertSee('Invia risposte quiz')
+        ->assertDontSee('Completa prima il PDF');
+});
+
+test('uploading a PDF via FileStorageContract extracts and stores page_count', function (): void {
+    Storage::fake('s3');
+    $student = User::factory()->create();
+
+    $tmpFile = tempnam(sys_get_temp_dir(), 'recapp_pdf_upload_');
+    expect($tmpFile)->not->toBeFalse();
+    file_put_contents((string) $tmpFile, "%PDF-1.4\n1 0 obj << /Type /Pages /Count 9 >> endobj\n%%EOF");
+
+    try {
+        $uploaded = new UploadedFile((string) $tmpFile, 'dispensa.pdf', 'application/pdf', null, true);
+        $dto = app(FileStorageContract::class)->store($uploaded, $student->id, 'materials');
+        $storedFile = StoredFile::createFromDto($dto, $student->id);
+
+        expect($dto->pageCount)->toBe(9)
+            ->and($storedFile->page_count)->toBe(9);
+    } finally {
+        @unlink((string) $tmpFile);
+    }
 });
 
 test('a completed file leads to the next one, and the end of the plan says what to do next', function (): void {
