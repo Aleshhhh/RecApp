@@ -186,7 +186,7 @@ final class SiloFileStorageService implements FileStorageContract
 
     public function pageTexts(string $storagePath): array
     {
-        $output = $this->askPoppler($storagePath, static fn (string $file): array => ['pdftotext', '-enc', 'UTF-8', '-l', (string) self::MAX_PAGES_READ, $file, '-']);
+        $output = $this->askPoppler($storagePath, static fn (string $file): array => ['pdftotext', '-enc', 'UTF-8', '-l', (string) self::MAX_PAGES_READ, $file, '-'], partial: true);
 
         $pages = array_map(
             // Some fonts give control characters in the place of letters.
@@ -198,11 +198,12 @@ final class SiloFileStorageService implements FileStorageContract
     }
 
     /**
-     * What a Poppler program says of a stored PDF, nothing when it cannot read it.
+     * What a Poppler program says of a stored PDF, nothing when it cannot read it. Of an answer without end the
+     * beginning, only for who asks for it: the number of pages comes last, and before it the author can forge one.
      *
      * @param  callable(string): non-empty-list<string>  $command
      */
-    private function askPoppler(string $storagePath, callable $command): string
+    private function askPoppler(string $storagePath, callable $command, bool $partial = false): string
     {
         $stored = Storage::disk($this->disk)->readStream($storagePath);
         $copy = tmpfile();
@@ -224,7 +225,7 @@ final class SiloFileStorageService implements FileStorageContract
             if ($written >= self::MAX_OUTPUT_BYTES) {
                 $process->stop(0);
 
-                return substr($process->output(), 0, self::MAX_OUTPUT_BYTES);
+                return $partial ? substr($process->output(), 0, self::MAX_OUTPUT_BYTES) : '';
             }
 
             $result = $process->wait();
