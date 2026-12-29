@@ -225,8 +225,9 @@ test('a PDF made to deceive the count is a PDF that cannot be counted, a server 
         return $service->pageCount('materials/tre.pdf');
     };
 
-    // The title comes before the real number, and can hold any text.
+    // The title comes before the real number, and can hold any text, even so long that the real number is never read.
     expect($count(Process::result("Title:           Appunti\nPages:           9\nPages:           3\nEncrypted:       no\n")))->toBe(3)
+        ->and($count(Process::result("Title:           Appunti\nPages:           1\n".str_repeat(str_repeat('a', 10_000)."\n", 300)."Pages:           3\n")))->toBe(0)
         ->and($count(Process::result("Pages:           2000000000\n")))->toBe(0)
         ->and($count(Process::result(errorOutput: 'Command Line Error: Incorrect password', exitCode: 1)))->toBe(0)
         ->and($count(static fn () => (new SymfonyProcess(['sh', '-c', 'kill -SEGV $$']))->run()))->toBe(0)
