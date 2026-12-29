@@ -204,6 +204,16 @@ test('reads the text of a stored PDF page by page, and nothing from one without 
         ->and($service->pageTexts('materials/rotto.pdf'))->toBe([]);
 })->skip(fn (): bool => (new ExecutableFinder)->find('pdftotext') === null, 'pdftotext is only in the Docker image: run this test there.');
 
+test('a PDF that writes without end is read up to a limit', function (): void {
+    Storage::fake('s3');
+    Storage::disk('s3')->put('materials/infinito.pdf', pdfWithPages(1));
+    Process::fake(['*' => Process::result(implode("\n", array_fill(0, 400, str_repeat('a', 10_000))))]);
+
+    $pages = app(FileStorageContract::class)->pageTexts('materials/infinito.pdf');
+
+    expect(strlen(implode($pages)))->toBeGreaterThan(1_900_000)->toBeLessThanOrEqual(2_000_000);
+});
+
 test('a PDF made to deceive the count is a PDF that cannot be counted, a server without pdfinfo is an error', function (): void {
     Storage::fake('s3');
     Storage::disk('s3')->put('materials/tre.pdf', pdfWithPages(3));
