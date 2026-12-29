@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\FileFormat;
 use App\Enums\QuestionType;
 use App\Enums\StudyItemStatus;
 use App\Models\Course;
@@ -9,6 +10,7 @@ use App\Models\CourseEnrollment;
 use App\Models\Material;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Models\StoredFile;
 use App\Models\StudyPlan;
 use App\Models\StudyPlanItem;
 use App\Models\StudyPlanItemState;
@@ -213,6 +215,33 @@ test('enrolled peer can clone a public StudyPlan with deep-copied items and quiz
         ->and($cloned->fresh()?->source_study_plan_id)->toBeNull();
 });
 
+test('a plan is made of PDF files only: others are not offered and the server refuses them', function (): void {
+    $student = User::factory()->create();
+    $course = Course::factory()->create();
+    CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
+    $pdf = Material::factory()->create(['course_id' => $course->id, 'title' => 'Dispensa in PDF']);
+    $word = Material::factory()->create([
+        'course_id' => $course->id,
+        'title' => 'Appunti in Word',
+        'stored_file_id' => StoredFile::factory()->format(FileFormat::Docx),
+    ]);
+    $form = static fn (Material $material): array => [
+        'course_id' => $course->id,
+        'title' => 'Piano di prova',
+        'items' => [['material_id' => $material->id]],
+    ];
+
+    $this->actingAs($student)->get(route('study-plans.create'))->assertOk()
+        ->assertSee('Dispensa in PDF')->assertDontSee('Appunti in Word');
+
+    $this->post(route('study-plans.store'), $form($word))
+        ->assertSessionHasErrors(['items.0.material_id' => 'Scegli solo materiali PDF di questo insegnamento.']);
+    expect(StudyPlan::query()->count())->toBe(0);
+
+    $this->post(route('study-plans.store'), $form($pdf))->assertSessionHasNoErrors();
+    expect(StudyPlan::query()->count())->toBe(1);
+});
+
 test('the editor starts from a course that has materials and says how many each one has', function (): void {
     $student = User::factory()->create();
     [$empty, $full] = Course::factory()->count(2)->sequence(['name' => 'Algebra', 'code' => 'ALG'], ['name' => 'Zoologia', 'code' => 'ZOO'])->create()->all();
@@ -225,7 +254,7 @@ test('the editor starts from a course that has materials and says how many each 
     Material::factory()->count(2)->create(['course_id' => $full->id]);
     $this->get(route('study-plans.create'))->assertOk()
         ->assertViewHas('selectedCourseId', $full->id)
-        ->assertSeeInOrder(['Algebra (ALG), nessun materiale', 'Zoologia (ZOO), 2 materiali']);
+        ->assertSeeInOrder(['Algebra (ALG), nessun PDF', 'Zoologia (ZOO), 2 PDF']);
     $this->get(route('study-plans.create', ['course' => $empty->id]))->assertViewHas('selectedCourseId', $empty->id);
 });
 
@@ -235,7 +264,7 @@ test('the editor does not save on Enter and offers back what is removed', functi
     CourseEnrollment::factory()->create(['user_id' => $student->id, 'course_id' => $course->id]);
     Material::factory()->create(['course_id' => $course->id]);
 
-    // A saved plan cannot change its files and quizzes: Enter in the title of a step must not save half of it.
+    // A saved plan cannot change its files: Enter in the title of a step must not save half of it.
     $this->actingAs($student)->get(route('study-plans.create'))->assertOk()
         ->assertSee('x-on:keydown.enter="$event.target.matches(\'input\') && $event.preventDefault()"', false)
         ->assertSee('id="give-back"', false)

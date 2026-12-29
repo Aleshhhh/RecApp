@@ -1,6 +1,6 @@
 # ADR-021 — A server knows its own address
 
-- **Status:** Accepted
+- **Status:** Accepted. Since ADR-023 no limit looks at the IP address: it is only written in the access log.
 - **Date:** 2026-12-28
 - **Context:** The production image was built at every push and never started. Started behind an HTTPS entrance, its pages asked for styles, scripts and forms over `http://` and the browser refused them: no style, no sign-in. And Laravel builds its links with the site name written in the request: whoever asked for a password reset with `Host: evil.example` made RecApp send the student a real email whose link gave the reset code to that site.
 

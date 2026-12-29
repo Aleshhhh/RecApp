@@ -113,7 +113,7 @@
                         <x-ui.label title="File (PDF, DOCX, PPTX, PNG, JPG)">
                             <x-ui.input :safe="false" type="file" name="file" required data-max-mb="{{ $maxUploadMb }}" accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg" />
                             <span class="text-xs font-normal text-muted">
-                                Dimensione massima: {{ $maxUploadMb }} MB &middot; Quota giornaliera: fino a {{ $dailyQuota }} caricamenti al giorno.
+                                Dimensione massima: {{ $maxUploadMb }} MB &middot; Quota giornaliera: fino a {{ $dailyQuota }} caricamenti al giorno. Nei piani di studio si usano solo i PDF.
                             </span>
                             <x-ui.field-error name="file" />
                         </x-ui.label>

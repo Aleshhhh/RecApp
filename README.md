@@ -164,7 +164,7 @@ Che cosa cambiare rispetto a `.env.example` ([ADR-021](docs/adr/ADR-021-a-server
 | `APP_ENV`, `APP_DEBUG` | `production` e `false` |
 | `APP_KEY` | una chiave nuova: `php artisan key:generate --show` |
 | `APP_URL` | l'indirizzo vero, con `https://`. Il sito risponde solo a questo nome e ai suoi sottodomini, agli altri dà errore 400 |
-| `TRUSTED_PROXIES` | chi gestisce HTTPS davanti a Nginx (Caddy, Traefik, un bilanciatore): il suo indirizzo IP, o `private_ranges` se è nella stessa rete Docker. Se manca, le pagine chiedono CSS e JS in `http`, il browser li blocca, e tutti gli studenti contano come uno solo nei limiti di accesso e registrazione |
+| `TRUSTED_PROXIES` | chi gestisce HTTPS davanti a Nginx (Caddy, Traefik, un bilanciatore): il suo indirizzo IP, o `private_ranges` se è nella stessa rete Docker. Se manca, le pagine chiedono CSS e JS in `http`, il browser li blocca, e nel registro degli accessi tutti gli studenti hanno lo stesso indirizzo |
 | `AWS_PUBLIC_ENDPOINT` | l'indirizzo `https://` da cui i browser raggiungono Silo: i PDF si aprono da lì |
 | `DB_PASSWORD`, `AWS_SECRET_ACCESS_KEY`, `RECAPP_ADMIN_PASSWORD` | password nuove. Con quella di esempio l'account admin non viene creato |
 | `MAIL_*` | un server SMTP vero: Mailpit non consegna le email |

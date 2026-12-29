@@ -10,7 +10,6 @@ return [
         'ttl_minutes' => (int) env('RECAPP_MAIL_TOKEN_TTL_MINUTES', 30),
         'rate_limit_window_minutes' => 30,
         'max_requests_per_email' => 1,
-        'max_requests_per_ip' => 10,
     ],
 
     'admin' => [

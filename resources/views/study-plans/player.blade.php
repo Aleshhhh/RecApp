@@ -151,12 +151,18 @@
                                 @endif
                                 <p class="text-xs text-muted tabular-nums">Segnalata il {{ $report->created_at?->timezone(config('app.timezone'))->format('d/m/Y') }}</p>
                             </div>
-                            <form method="POST" action="{{ route('study-plans.reports.resolve', ['studyPlan' => $studyPlan, 'report' => $report]) }}">
-                                @csrf
-                                @method('PATCH')
-                                <x-ui.honeypot />
-                                <x-ui.button type="submit" variant="secondary">Segna come risolta</x-ui.button>
-                            </form>
+                            <div class="flex flex-wrap gap-2">
+                                <x-ui.button variant="soft" :href="route('study-plans.questions.edit', ['studyPlan' => $studyPlan, 'question' => $report->question])">
+                                    <x-ui.icon name="pencil" :size="16" />
+                                    Correggi la domanda
+                                </x-ui.button>
+                                <form method="POST" action="{{ route('study-plans.reports.resolve', ['studyPlan' => $studyPlan, 'report' => $report]) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <x-ui.honeypot />
+                                    <x-ui.button type="submit" variant="secondary">Segna come risolta</x-ui.button>
+                                </form>
+                            </div>
                         </li>
                     @endforeach
                 </ul>
@@ -278,8 +284,6 @@
                     @php
                         $activeState = $statesByItem->get($activeItem->id);
                         $activeCompleted = (bool) $activeState?->isCompleted();
-                        $activeFormat = $activeItem->material?->storedFile?->format;
-                        $isPdf = $activeFormat === null || $activeFormat === \App\Enums\FileFormat::Pdf;
                         $justPassed = ! $isArchived && $reviewedAttempt?->passed === true;
                     @endphp
                     <div
@@ -296,11 +300,9 @@
                                 <h2 class="font-display text-2xl leading-tight font-extrabold tracking-[-.03em] tabular-nums">{{ $activeItem->position }}. {{ $activeItem->title ?? $activeItem->material?->title }}</h2>
                                 <p class="mt-1 text-xs text-muted tabular-nums">
                                     @if ($activeItem->title !== null && $activeItem->title !== $activeItem->material?->title)
-                                        Materiale: {{ $activeItem->material?->title }} @if ($isPdf) &middot; @endif
+                                        Materiale: {{ $activeItem->material?->title }} &middot;
                                     @endif
-                                    @if ($isPdf)
-                                        Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
-                                    @endif
+                                    Ultima pagina salvata: <span x-text="savedPage">{{ $activeState?->last_page_viewed ?? 0 }}</span>
                                 </p>
                             </div>
                             @if ($activeCompleted)
@@ -313,14 +315,7 @@
                         <div class="rounded-xl bg-surface p-4">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex flex-wrap items-center gap-3">
-                                    <x-recapp.file-sheet :format="$activeFormat" />
-                                    @if (! $isPdf)
-                                        <x-ui.button :href="route('materials.download', $activeItem->material)">
-                                            <x-ui.icon name="download" :size="16" />
-                                            Scarica il file
-                                        </x-ui.button>
-                                        <p class="flex-[1_1_16rem] text-pretty text-muted">Solo i PDF si leggono qui dentro: apri questo dal tuo dispositivo, poi torna a segnarlo come completato.</p>
-                                    @else
+                                    <x-recapp.file-sheet :format="$activeItem->material?->storedFile?->format" />
                                     @php
                                         $pdfPage = route('study-plans.items.pdf-url', ['studyPlan' => $studyPlan, 'item' => $activeItem]);
                                     @endphp
@@ -340,10 +335,9 @@
                                             <x-ui.icon name="arrow-right" :size="15" />
                                         </x-ui.button>
                                     </template>
-                                    @endif
                                 </div>
 
-                                @if (! $isArchived && $isPdf)
+                                @if (! $isArchived)
                                     <div class="flex flex-wrap items-center gap-2">
                                         <label class="font-semibold text-muted" for="pdf_page_input">Sei a pagina</label>
                                         <div class="w-20 max-sm:w-18">
@@ -460,14 +454,14 @@
                                                         <div class="grid gap-2 {{ $question->questionOptions->max(static fn ($option): int => mb_strlen($option->label)) <= 42 ? 'sm:grid-cols-2' : '' }}">
                                                             @foreach ($question->questionOptions as $option)
                                                                 <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-3.5 py-2 transition-[background-color,border-color,scale] duration-160 ease-out hover:border-brand/50 motion-safe:active:scale-[0.985] has-checked:border-brand has-checked:bg-brand-soft has-checked:font-semibold has-disabled:cursor-default has-disabled:hover:border-line">
-                                                                    <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" @disabled($isArchived) required>
+                                                                    <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->label }}" @checked(old("answers.{$question->id}") === $option->label) @disabled($isArchived) required>
                                                                     <span class="min-w-0">{{ $option->label }}</span>
                                                                 </label>
                                                             @endforeach
                                                         </div>
                                                     </fieldset>
                                                 @else
-                                                    <div x-data="{ showReference: false, hasViewedReference: false }" class="grid gap-2.5">
+                                                    <div x-data="{ showReference: false, hasViewedReference: @js(old("answers.{$question->id}.self_verified_correct") === '1') }" class="grid gap-2.5">
                                                         <label class="text-base font-bold text-pretty text-ink tabular-nums" for="open_answer_{{ $question->id }}">
                                                             {{ $question->position }}. {{ $question->prompt }}
                                                         </label>
@@ -478,7 +472,7 @@
                                                             :disabled="$isArchived"
                                                             required
                                                             placeholder="Scrivi la tua risposta prima di confrontarla con la soluzione…"
-                                                        ></x-ui.textarea>
+                                                        >{{ old("answers.{$question->id}.response") }}</x-ui.textarea>
                                                         <input type="hidden" name="answers[{{ $question->id }}][self_verified_correct]" value="0">
                                                         <div class="flex flex-wrap items-center gap-3">
                                                             <x-ui.button
@@ -495,7 +489,7 @@
                                                                     Confronta prima con la soluzione per abilitare l'auto-verifica.
                                                                 </span>
                                                                 <label x-show="hasViewedReference" x-cloak class="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-bold text-ink">
-                                                                    <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1">
+                                                                    <input type="checkbox" name="answers[{{ $question->id }}][self_verified_correct]" value="1" @checked(old("answers.{$question->id}.self_verified_correct") === '1')>
                                                                     <span>Auto-verifica: la mia risposta è corretta</span>
                                                                 </label>
                                                             @endif
@@ -525,10 +519,17 @@
                                     <details class="group text-xs text-muted">
                                         <summary class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg font-bold text-muted transition-colors hover:text-brand">
                                             <x-ui.icon name="chevron-right" :size="15" class="transition-[rotate] duration-160 ease-out group-open:rotate-90" />
-                                            Segnala un errore in una domanda
+                                            {{ $openReports === null ? 'Segnala un errore in una domanda' : 'Correggi una domanda' }}
                                         </summary>
                                         <div class="mt-2 divide-y divide-line rounded-xl bg-surface/70 px-3">
                                             @foreach ($activeItem->quiz->questions as $question)
+                                                @if ($openReports !== null)
+                                                    <a href="{{ route('study-plans.questions.edit', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="group/fix flex min-h-11 items-center gap-2 py-2.5 text-ink hover:text-brand">
+                                                        <span class="min-w-0 flex-1 truncate"><strong class="tabular-nums">{{ $question->position }}.</strong> {{ $question->prompt }}</span>
+                                                        <x-ui.icon name="pencil" :size="15" class="shrink-0 text-muted group-hover/fix:text-brand" />
+                                                    </a>
+                                                    @continue
+                                                @endif
                                                 <form method="POST" action="{{ route('study-plans.questions.report', ['studyPlan' => $studyPlan, 'question' => $question]) }}" class="flex flex-wrap items-center gap-2 py-2.5">
                                                     @csrf
                                                     <x-ui.honeypot />

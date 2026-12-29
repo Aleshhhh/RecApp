@@ -125,7 +125,7 @@ test('password reset rejects non-institutional emails', function (): void {
     Mail::assertNothingSent();
 });
 
-test('password reset enforces rate limiting of max 1 request per 30 minutes per email regardless of IP, and per IP', function (): void {
+test('password reset allows 1 request per 30 minutes per email, whatever the IP', function (): void {
     Mail::fake();
 
     $user = User::factory()->create([
@@ -155,19 +155,14 @@ test('password reset enforces rate limiting of max 1 request per 30 minutes per 
         ])
         ->assertRedirect();
 
-    // Per-IP limit across distinct emails
-    for ($i = 0; $i < 10; $i++) {
+    // A whole classroom behind one IP
+    for ($i = 0; $i < 12; $i++) {
         $this->withServerVariables(['REMOTE_ADDR' => '10.1.0.99'])
             ->post(route('identity.reset-password.submit'), [
-                'email' => sprintf('ip.limit.%d@studenti.poliba.it', $i),
-            ]);
+                'email' => sprintf('aula.%d@studenti.poliba.it', $i),
+            ])
+            ->assertRedirect();
     }
-
-    $this->withServerVariables(['REMOTE_ADDR' => '10.1.0.99'])
-        ->post(route('identity.reset-password.submit'), [
-            'email' => 'ip.limit.overflow@studenti.poliba.it',
-        ])
-        ->assertTooManyRequests();
 });
 
 test('a new password signs out the sessions opened with the old one', function (): void {

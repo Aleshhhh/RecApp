@@ -101,7 +101,7 @@
                 action="{{ route('study-plans.store') }}"
                 class="grid gap-5 rounded-2xl border border-line bg-panel p-5 sm:p-6"
                 x-init="$watch('items', () => $el.dispatchEvent(new Event('input', { bubbles: true })))"
-                {{-- Enter in a field must not save a plan half written: its files and quizzes cannot change afterwards. --}}
+                {{-- Enter in a field must not save a plan half written: its files cannot change afterwards. --}}
                 x-on:keydown.enter="$event.target.matches('input') && $event.preventDefault()"
                 x-on:recapp-draft-keep="$event.detail.state = items"
                 x-on:recapp-draft-back="$nextTick(() => { items = $event.detail.state.map((item) => ({ ...item, aiLoading: false })); })"
@@ -113,7 +113,7 @@
                     <x-ui.label title="Insegnamento">
                         <x-ui.select name="course_id" required x-model="courseId">
                             @foreach ($courses as $course)
-                                <option value="{{ $course->id }}">{{ $course->name }} ({{ $course->code }}), {{ trans_choice('{0}nessun materiale|{1}:count materiale|[2,*]:count materiali', $course->materials->count()) }}</option>
+                                <option value="{{ $course->id }}">{{ $course->name }} ({{ $course->code }}), {{ trans_choice('{0}nessun PDF|[1,*]:count PDF', $course->materials->count()) }}</option>
                             @endforeach
                         </x-ui.select>
                         <x-ui.field-error name="course_id" />
@@ -160,7 +160,7 @@
                         role="status"
                         class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-soft/40 px-4 py-3 text-sm text-warning"
                     >
-                        <span>Nessun materiale PDF disponibile per questo insegnamento. Carica prima almeno un file nel catalogo.</span>
+                        <span>Nessun materiale PDF disponibile per questo insegnamento. Carica prima un PDF nel catalogo.</span>
                         <a href="{{ route('materials.index') }}#carica" x-bind:href="`{{ route('materials.index') }}?course=${courseId}#carica`" class="inline-flex min-h-11 items-center gap-1.5 font-bold underline">
                             Vai ai materiali
                             <x-ui.icon name="arrow-right" :size="14" />
@@ -192,7 +192,7 @@
                                             x-model="item.material_id"
                                             required
                                         >
-                                            <option value="">Seleziona materiale…</option>
+                                            <option value="">Seleziona un PDF…</option>
                                             <template x-for="m in currentMaterials" :key="m.id">
                                                 <option :value="String(m.id)" x-text="`${m.title} (${m.type})`"></option>
                                             </template>
@@ -536,7 +536,7 @@ document.addEventListener('alpine:init', () => {
                 return 'Compila insegnamento e titolo (almeno 3 caratteri).';
             }
             if (this.currentMaterials.length === 0) {
-                return 'Carica prima un materiale per questo insegnamento.';
+                return 'Carica prima un PDF per questo insegnamento.';
             }
             if (!this.guideHasMaterials) {
                 return 'Seleziona un materiale didattico in ogni passaggio.';

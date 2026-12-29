@@ -39,7 +39,7 @@ final class StudyPlanController extends Controller
 
         return view('study-plans.editor', [
             'courses' => $courses,
-            // Without materials there is nothing to put in a plan: start from a course that has some.
+            // Without PDFs there is nothing to put in a plan: start from a course that has some.
             'selectedCourseId' => is_numeric($request->query('course'))
                 ? (int) $request->query('course')
                 : ($courses->first(static fn (Course $course): bool => $course->materials->isNotEmpty()) ?? $courses->first())?->id,

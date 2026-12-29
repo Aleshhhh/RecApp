@@ -13,13 +13,11 @@ uses(RefreshDatabase::class);
 // What a server has and a developer's computer does not: somebody else ends HTTPS, and anybody can ask anything (ADR-021).
 beforeEach(function (): void {
     app()->detectEnvironment(static fn (): string => 'production');
-    $_ENV['TRUSTED_PROXIES'] = 'private_ranges';
-    config(['app.url' => 'https://recapp.example', 'trustedproxy' => require config_path('trustedproxy.php')]);
+    config(['app.url' => 'https://recapp.example', 'trustedproxy.proxies' => 'private_ranges']);
 });
 
 // Both lists are kept by the request class, not by the application: the next test would find them.
 afterEach(function (): void {
-    unset($_ENV['TRUSTED_PROXIES']);
     Request::setTrustedHosts([]);
     Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
 });
@@ -33,7 +31,7 @@ test('behind the HTTPS entrance every address of a page starts with https', func
         ->assertDontSee('http://recapp.example', false);
     expect(request()->ip())->toBe('203.0.113.7');
 
-    // Whoever reaches the site directly cannot choose the address the limits look at.
+    // Whoever reaches the site directly cannot choose the address written in the access log.
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.9'])->get('http://recapp.example/login', $forwarded)->assertOk();
     expect(request()->ip())->toBe('198.51.100.9');
 });

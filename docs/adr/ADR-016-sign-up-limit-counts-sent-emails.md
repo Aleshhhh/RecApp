@@ -1,6 +1,6 @@
 # ADR-016 — The sign-up limit counts the emails sent
 
-- **Status:** Accepted
+- **Status:** Accepted. The limit per IP address is removed by ADR-023.
 - **Date:** 2026-12-28
 - **Changes:** ADR-007, "Rate limiting", for `identity.register`
 - **Context:** One request per email every 30 minutes counted every form sent, wrong ones too. A student who mistyped the password confirmation had to wait half an hour to try again.

@@ -11,7 +11,7 @@
             </div>
             <div>
                 <dt class="font-bold text-ink">2. Piani di studio sequenziali</dt>
-                <dd class="mt-0.5 text-muted">Completa ogni documento per sbloccare automaticamente il passaggio successivo oppure importa un piano pubblico di un collega.</dd>
+                <dd class="mt-0.5 text-muted">Un piano è fatto di PDF. Completa ogni documento per sbloccare automaticamente il passaggio successivo oppure importa un piano pubblico di un collega.</dd>
             </div>
             <div>
                 <dt class="font-bold text-ink">3. Quiz e Spaced Retrieval</dt>
