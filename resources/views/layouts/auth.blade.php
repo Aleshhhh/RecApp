@@ -36,7 +36,10 @@
                 <h1 class="font-display text-3xl font-extrabold tracking-[-0.03em]">@yield('auth_title')</h1>
                 <p class="mt-2 mb-6 text-muted">@yield('auth_description')</p>
                 @yield('content')
-                <x-recapp.tutorial video="access" class="mt-5 flex border-t border-line pt-5" />
+                <div class="mt-5 flex flex-wrap gap-3 border-t border-line pt-5">
+                    <x-recapp.tutorial video="showcase" label="Scopri RecApp" />
+                    <x-recapp.tutorial video="access" label="Come si accede" />
+                </div>
             </div>
         </div>
     </main>

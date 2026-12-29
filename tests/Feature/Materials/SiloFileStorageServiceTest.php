@@ -191,6 +191,19 @@ test('counts the pages of a stored PDF, and says zero when the file cannot be re
         ->and($service->pageCount('materials/rotto.pdf'))->toBe(0);
 })->skip(fn (): bool => (new ExecutableFinder)->find('pdfinfo') === null, 'pdfinfo is only in the Docker image: run this test there.');
 
+test('reads the text of a stored PDF page by page, and nothing from one without text', function (): void {
+    Storage::fake('s3');
+    $service = app(FileStorageContract::class);
+    $page = static fn (string $text): string => "BT /F1 12 Tf 72 720 Td ({$text}) Tj ET";
+    Storage::disk('s3')->put('materials/testo.pdf', pdfWithPages(3, [$page('Prima pagina'), '', $page('Terza pagina')]));
+    Storage::disk('s3')->put('materials/foto.pdf', pdfWithPages(2));
+    Storage::disk('s3')->put('materials/rotto.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF");
+
+    expect($service->pageTexts('materials/testo.pdf'))->toBe(['Prima pagina', '', 'Terza pagina'])
+        ->and($service->pageTexts('materials/foto.pdf'))->toBe([])
+        ->and($service->pageTexts('materials/rotto.pdf'))->toBe([]);
+})->skip(fn (): bool => (new ExecutableFinder)->find('pdftotext') === null, 'pdftotext is only in the Docker image: run this test there.');
+
 test('a PDF made to deceive the count is a PDF that cannot be counted, a server without pdfinfo is an error', function (): void {
     Storage::fake('s3');
     Storage::disk('s3')->put('materials/tre.pdf', pdfWithPages(3));

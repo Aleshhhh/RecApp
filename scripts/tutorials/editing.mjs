@@ -38,7 +38,7 @@ export async function drawCards({ browser, url, scene, chapters }) {
 
   const cards = {};
   for (const [title, cover] of [[scene.title, true], ...chapters.map((chapter) => [chapter, false])]) {
-    await page.evaluate(([text, isCover, tone, svg]) => {
+    await page.evaluate(([text, isCover, tone, svg, subtitle]) => {
       const card = document.createElement('div');
       card.className = `${isCover ? 'recapp-cover cover' : 'sheet'} recapp-tone-${tone}`;
       const heading = document.createElement('h1');
@@ -48,11 +48,11 @@ export async function drawCards({ browser, url, scene, chapters }) {
       label.append(heading);
       if (isCover) {
         label.className = 'recapp-cover-label';
-        label.append(Object.assign(document.createElement('p'), { textContent: 'Video tutorial' }));
+        label.append(Object.assign(document.createElement('p'), { textContent: subtitle }));
       }
       card.append(document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true), label);
       document.body.replaceChildren(card);
-    }, [title, cover, scene.tone % 8, drawing(scene.icon)]);
+    }, [title, cover, scene.tone % 8, drawing(scene.icon), scene.subtitle ?? 'Video tutorial']);
     await page.evaluate(() => document.fonts.ready);
     const shot = await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: 1500, height: 800 } });
     const size = await page.locator('body > div').evaluate((card) => ({ width: card.offsetWidth, height: card.offsetHeight }));

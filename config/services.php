@@ -40,8 +40,8 @@ return [
         'driver' => (string) env('AI_QUIZ_DRIVER', 'manual'),
         'base_url' => rtrim((string) env('AI_QUIZ_API_URL', 'https://api.openai.com/v1'), '/'),
         'api_key' => env('AI_QUIZ_API_KEY'),
-        'model' => (string) env('AI_QUIZ_MODEL', 'gpt-4o-mini'),
-        'timeout_seconds' => max(1, (int) env('AI_QUIZ_TIMEOUT_SECONDS', 30)),
+        'model' => (string) env('AI_QUIZ_MODEL', 'gpt-6-luna'),
+        'timeout_seconds' => max(1, (int) env('AI_QUIZ_TIMEOUT_SECONDS', 60)),
     ],
 
 ];

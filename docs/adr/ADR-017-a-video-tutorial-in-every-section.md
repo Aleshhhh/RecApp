@@ -32,6 +32,10 @@ Both columns were measured on 2026-12-28 on sentences of our scripts, by program
 5. **Accessibility**, following the W3C guide to media [2]: captions [3], on from the start, and the whole text on the page [4], divided by chapter. The voice names what it does ("Premi Carica materiale"), so whoever cannot see the picture can still follow [5]. Nothing plays until the student opens the video.
 6. **H.264 and AAC in MP4**, which all the main browsers play [6], at 1600 x 900: the player of the page is at most 1180 px wide, so the text stays sharp, and a video weighs half of what it weighed at 1920 x 1080. The browser asks for the video only when it is opened; the page itself loads a cover of about 6 KB.
 
+## Extended on 2026-12-29: the showcase
+
+A fifteenth video, `showcase`, presents RecApp in two minutes to who does not know it. It is in the home and in the pages to register and sign in, beside the tutorial that explains them, and it is also the video handed in with the project. It is a scene like the others (`scenes.mjs`), so it is recorded again with the same command. Two things are only its own: the site shown as wide as a phone (`device`), and the quiz written by the AI (`answer`), which is a real answer of the site kept in `scripts/tutorials/quiz.json`: only the wait is shorter.
+
 ## Consequences
 
 - **Positive:** no new dependency for the site. Recording needs Chrome, ffmpeg and Python, only on the computer of whoever records; the voice model is downloaded the first time, then no text leaves the computer.

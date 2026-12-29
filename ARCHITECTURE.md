@@ -11,7 +11,7 @@ RecApp segue rigorosamente la **struttura standard di Laravel 13**, organizzando
 - **Cache, Sessioni & Code:** Redis 7
 - **Object Storage:** Silo (S3-compatibile, fork community di MinIO)
 - **Web Server:** Nginx (reverse proxy + static assets verso PHP-FPM)
-- **Frontend:** Laravel Blade (fornito dal team) + Tailwind CSS + Alpine.js (interazioni leggere) + PDF.js (viewer piani di studio) + three.js (badge 3D da girare, caricato solo nelle pagine che ne mostrano) + un video tutorial per sezione (`public/videos`, rigirabile con `node scripts/record-tutorials.mjs`, ADR-017)
+- **Frontend:** Laravel Blade (fornito dal team) + Tailwind CSS + Alpine.js (interazioni leggere) + PDF.js (viewer piani di studio) + three.js (badge 3D da girare, caricato solo nelle pagine che ne mostrano) + un video tutorial per sezione e uno di presentazione (`public/videos`, rigirabile con `node scripts/record-tutorials.mjs`, ADR-017)
 - **Autenticazione:** Sessioni Laravel su Redis (sostituisce il JWT dei vecchi diagrammi di sequenza; vedi `ADR-001`)
 
 ## 3. Struttura delle Cartelle (Standard Laravel 13)
@@ -87,7 +87,7 @@ Per mantenere il codice pulito ed evitare dipendenze circolari e conflitti tra i
 - **Allegati su Thread/Reply (UML 3.5 / 3.6):** se l'allegato opzionale non supera la validazione, il thread/risposta viene comunque salvato e l'errore viene restituito in sessione/JSON solo sul campo `attachment`.
 
 ## 6. Estensibilità (RNF-6.2)
-- **Quiz:** implementare `App\Contracts\QuizGeneratorInterface`. Per la Release 1 usare `App\Services\StudyPlans\ManualQuizGenerator`; un futuro generatore AI richiederà solo una nuova classe bindata in `AppServiceProvider`.
+- **Quiz:** implementare `App\Contracts\QuizGeneratorInterface`. `App\Services\StudyPlans\ManualQuizGenerator` controlla le domande scritte a mano, `App\Services\StudyPlans\AiQuizGenerator` le fa scrivere a un modello compatibile con le API di OpenAI, che legge il testo del PDF (ADR-028).
 - **Spaced Retrieval:** implementare `App\Contracts\SpacedRetrievalStrategyInterface` (algoritmo deterministico basato su percentuale di risposte corrette e soglia configurabile in `SystemParameter`).
 
 ## 7. Registro ADR Iniziali (da creare in Fase 0)
