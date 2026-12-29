@@ -67,4 +67,4 @@
 | R3-A13 | Release 3 — Bug Fixing & UI | Track A (Il sito su un server: HTTPS, link nelle email, password admin) | Completato | alessandrofusaro | track/identity-admin | 2026-12-28 21:20:26 |
 | R3-A14 | Release 3 — Bug Fixing & UI | Track A (Domande dei quiz correggibili, limiti per account, solo PDF nei piani) | Completato | alessandrofusaro | track/identity-admin | 2026-12-29 10:37:15 |
 | R3-A15 | Release 3 — Bug Fixing & UI | Track A (Piani: pagine vere del PDF, quiz solo a file finito) | Completato | alessandrofusaro | track/identity-admin | 2026-12-29 13:39:36 |
-| R3-A16 | Release 3 — Bug Fixing & UI | Track A (Tutorial da fare con le proprie mani, caricamento dai piani, impaginazione) | Da iniziare | — | track/identity-admin | — |
+| R3-A16 | Release 3 — Bug Fixing & UI | Track A (Tutorial da fare con le proprie mani, caricamento dai piani, impaginazione) | In lavorazione | alessandrofusaro | track/identity-admin | 2026-12-29 14:06:36 |
