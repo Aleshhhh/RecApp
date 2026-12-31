@@ -1,0 +1,95 @@
+# Demo pubblica dietro un reverse proxy già esistente. Nessuna porta aperta sull'host.
+# Istruzioni: docs/deploy-demo.md
+name: recapp-demo
+
+x-app: &app
+  image: recapp-demo-app:latest
+  restart: unless-stopped
+  env_file: .env.demo
+  networks: [internal]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    silo: { condition: service_healthy }
+
+services:
+  app:
+    <<: *app
+    build: { context: ., dockerfile: docker/php/Dockerfile, target: prod }
+
+  queue:
+    <<: *app
+    pull_policy: never
+    command: ["php", "artisan", "queue:work", "--tries=1", "--timeout=90"]
+
+  scheduler:
+    <<: *app
+    pull_policy: never
+    command: ["php", "artisan", "schedule:work"]
+
+  nginx:
+    image: recapp-demo-web:latest
+    build: { context: ., dockerfile: docker/php/Dockerfile, target: web }
+    container_name: recapp-demo-web
+    restart: unless-stopped
+    depends_on: [app]
+    networks: [internal, edge]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 5s
+      retries: 10
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    networks: [internal]
+
+  silo:
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    container_name: recapp-demo-silo
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY}
+    volumes: [silodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 10
+    networks: [internal, edge]
+
+  # Lanciato dagli script: crea il bucket o lo svuota.
+  mc:
+    image: pgsty/mc:latest
+    profiles: [tools]
+    environment:
+      S3_USER: ${AWS_ACCESS_KEY_ID}
+      S3_PASSWORD: ${AWS_SECRET_ACCESS_KEY}
+      S3_BUCKET: ${AWS_BUCKET}
+    entrypoint: ["/bin/sh", "-c"]
+    networks: [internal]
+
+volumes:
+  pgdata:
+  silodata:
+
+networks:
+  internal:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-pangolin}

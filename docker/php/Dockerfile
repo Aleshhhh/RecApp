@@ -64,3 +64,8 @@ RUN composer dump-autoload --optimize --classmap-authoritative \
 USER www-data
 ENTRYPOINT ["/usr/local/bin/recapp-entrypoint"]
 CMD ["php-fpm"]
+
+# --- Nginx con la cartella public/ della stessa versione (compose.demo.yml) ---
+FROM nginx:1.27-alpine AS web
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=prod /var/www/html/public /var/www/html/public
