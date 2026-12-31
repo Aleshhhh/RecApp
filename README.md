@@ -4,11 +4,24 @@ Piattaforma web collaborativa per l'apprendimento attivo rivolta agli studenti d
 
 ---
 
+## Ambiente dimostrativo online
+
+È disponibile un'istanza dimostrativa pubblica raggiungibile dall'Italia al seguente indirizzo:
+
+**<https://recapp.alecloud.engineer>**
+
+| Profilo | Email | Password |
+| :--- | :--- | :--- |
+| Studente demo | `marco.rossi@studenti.poliba.it` | `Password2026!` |
+
+> **Avvertenza:** i dati presenti nell'ambiente dimostrativo possono essere ripristinati in qualsiasi momento; si raccomanda di non caricare documenti personali o riservati. Le specifiche di installazione e manutenzione della demo sono riportate in [`docs/deploy-demo.md`](docs/deploy-demo.md).
+
+---
+
 ## Indice
 
 - [Panoramica del progetto](#panoramica-del-progetto)
 - [Architettura e stack tecnologico](#architettura-e-stack-tecnologico)
-- [Ambiente dimostrativo online](#ambiente-dimostrativo-online)
 - [Prerequisiti](#prerequisiti)
 - [Avvio rapido con Docker Compose](#avvio-rapido-con-docker-compose)
 - [Avvio manuale con Docker](#avvio-manuale-con-docker)
@@ -48,20 +61,6 @@ Il sistema adotta un'architettura monolitica modulare conforme alla struttura st
 | **Web server** | Nginx 1.27 | Reverse proxy verso PHP-FPM e distribuzione degli asset statici |
 | **Posta in sviluppo** | Mailpit | Server SMTP locale e interfaccia web per le email di test |
 | **Qualità del codice** | Laravel Pint, PHPStan / Larastan, Pest | Stile del codice, analisi statica e suite di test automatizzati |
-
----
-
-## Ambiente dimostrativo online
-
-È disponibile un'istanza dimostrativa pubblica raggiungibile dall'Italia al seguente indirizzo:
-
-**<https://recapp.alecloud.engineer>**
-
-| Profilo | Email | Password |
-| :--- | :--- | :--- |
-| Studente demo | `marco.rossi@studenti.poliba.it` | `Password2026!` |
-
-> **Avvertenza:** i dati presenti nell'ambiente dimostrativo possono essere ripristinati in qualsiasi momento; si raccomanda di non caricare documenti personali o riservati. Le specifiche di installazione e manutenzione della demo sono riportate in [`docs/deploy-demo.md`](docs/deploy-demo.md).
 
 ---
 
