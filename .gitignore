@@ -37,3 +37,6 @@ yarn-error.log
 **/.impeccable/live/*.png
 # impeccable-ignore-end
 
+
+# Password della demo pubblica
+.env.demo
