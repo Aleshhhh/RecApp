@@ -4,6 +4,18 @@ Piattaforma web di apprendimento attivo per gli studenti del **Politecnico di Ba
 
 ---
 
+## Demo online
+
+**<https://recapp.alecloud.engineer>** (raggiungibile dall'Italia)
+
+| Account | Email | Password |
+|---|---|---|
+| Studente demo | `marco.rossi@studenti.poliba.it` | `Password2026!` |
+
+I dati della demo possono essere azzerati in qualsiasi momento: non caricare file personali. Come è installata: [`docs/deploy-demo.md`](docs/deploy-demo.md).
+
+---
+
 ## Prerequisiti
 
 - **Docker** e **Docker Compose v2** (`docker compose`)
